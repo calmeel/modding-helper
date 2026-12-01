@@ -797,7 +797,11 @@
                 <input type="checkbox" id="spectrogramSeekToggle">
                 <span data-i18n="spectrogramShowSeek">Show seek bar</span>
               </label>
-              <select id="spectrogramColorSelect">
+              <label class="spectrogram-seek-label">
+                <span data-i18n="spectrogramChannel">Channel</span>
+                <select id="spectrogramChannelSelect" disabled><option value="0">1 / 1</option></select>
+              </label>
+              <select id="spectrogramColorSelect" aria-label="Spectrogram palette">
                 <option value="spek" data-i18n="spectrogramColorMagma">Magma</option>
                 <option value="alt" data-i18n="spectrogramColorRainbow">Rainbow</option>
               </select>
@@ -806,6 +810,7 @@
 
           <div class="volume-compare-chart-wrap spectrogram-chart-wrap" id="spectrogramChartWrap" hidden>
             <canvas id="spectrogramCanvas"></canvas>
+            <div id="spectrogramStatus" role="status" hidden></div>
           </div>
 
           <div class="volume-compare-chart-empty" id="spectrogramEmpty" data-i18n="spectrogramNoAudio">

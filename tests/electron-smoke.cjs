@@ -146,6 +146,104 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'document.getElementById("tab-srCalculator")'), null);
   assert.equal(await evaluate(main, `document.querySelector('.tab-button[data-tab="spectrogram"]').hasAttribute("data-electron-only")`), false);
   console.log('PASS file loading, clipboard IPC and desktop tools');
+  await evaluate(main, `(() => {
+    const sr = 44100, length = sr * 3;
+    const wav = new ArrayBuffer(44 + length * 4), view = new DataView(wav);
+    const text = (offset, value) => [...value].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); view.setUint32(4, wav.byteLength - 8, true); text(8, 'WAVE');
+    text(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 2, true); view.setUint32(24, sr, true); view.setUint32(28, sr * 4, true);
+    view.setUint16(32, 4, true); view.setUint16(34, 16, true); text(36, 'data');
+    view.setUint32(40, length * 4, true);
+    for (let i = 0; i < length; i++) {
+      view.setInt16(44 + i * 4, Math.round(16000 * Math.sin(2 * Math.PI * i / 32)), true);
+      view.setInt16(46 + i * 4, Math.round(8000 * Math.sin(2 * Math.PI * i / 16)), true);
+    }
+    const originalDraw = window.drawTaikoSpectrogram;
+    const originalCompute = window.computeTaikoSpectrogramAsync;
+    window.__smokeSpecCalls = 0;
+    window.computeTaikoSpectrogramAsync = async (...args) => {
+      window.__smokeSpecCalls++;
+      // Keep analysis pending longer than the resize debounce, as real songs do.
+      await new Promise(resolve => setTimeout(resolve, 180));
+      return originalCompute(...args);
+    };
+    window.drawTaikoSpectrogram = (canvas, data, opts) => {
+      window.__smokeSpec = { cols: data.cols, channel: data.channel, sampleRate: data.sampleRate,
+        bins: data.bins, duration: data.duration,
+        low: data.mag[(Math.floor(data.cols / 2) * data.bins) + 64],
+        high: data.mag[(Math.floor(data.cols / 2) * data.bins) + 128] };
+      originalDraw(canvas, data, opts);
+    };
+    const previousAudio = window.__loadedAudio;
+    const url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+    window.__loadedAudio = { url };
+    window.__smokeRestoreSpec = () => {
+      window.__loadedAudio = previousAudio; URL.revokeObjectURL(url);
+      window.drawTaikoSpectrogram = originalDraw;
+      window.computeTaikoSpectrogramAsync = originalCompute;
+    };
+    document.querySelector('.tab-button[data-tab="spectrogram"]').click();
+  })()`);
+  await until(async () => await evaluate(main, `window.__smokeSpec?.channel === 0 && !document.getElementById('spectrogramChartWrap').hidden`), 'spectrogram float decode and render');
+  const settledSpecCalls = await evaluate(main, 'window.__smokeSpecCalls');
+  await evaluate(main, 'new Promise(resolve => setTimeout(resolve, 1200))');
+  assert.equal(await evaluate(main, 'window.__smokeSpecCalls'), settledSpecCalls, 'completed spectrogram does not repeatedly analyze after layout changes');
+  const specAspect = () => evaluate(main, `(() => {
+    const canvas = document.getElementById('spectrogramCanvas'), plot = canvas.__playheadGeom.plot;
+    return { ratio: plot.width / plot.height, height: canvas.clientHeight,
+      expectedHeight: plot.height + 32 };
+  })()`);
+  const originalAspect = await specAspect();
+  assert.ok(Math.abs(originalAspect.ratio - 5 / 3) < 0.001);
+  assert.ok(Math.abs(originalAspect.height - originalAspect.expectedHeight) < 1);
+  const spec = await evaluate(main, 'window.__smokeSpec');
+  assert.equal(spec.sampleRate, 44100);
+  assert.equal(spec.bins, 1025);
+  assert.equal(spec.duration, 3);
+  assert.ok(spec.low > spec.high + 0.3);
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramChannelSelect').options.length`), 2);
+  await evaluate(main, `(() => { const el = document.getElementById('spectrogramChannelSelect'); el.value = '1'; el.dispatchEvent(new Event('change')); })()`);
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramChartWrap').hidden`), false, 'analysis preserves plot layout');
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramStatus').hidden`), false, 'analysis status overlays the plot');
+  await until(async () => await evaluate(main, `window.__smokeSpec?.channel === 1 && !document.getElementById('spectrogramChartWrap').hidden`), 'spectrogram channel selection');
+  assert.ok(await evaluate(main, 'window.__smokeSpec.high > window.__smokeSpec.low + 0.3'));
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramStatus').hidden`), true);
+  const originalBounds = main.getBounds();
+  main.setSize(originalBounds.width - 160, originalBounds.height);
+  await until(async () => await evaluate(main, `window.__smokeSpec?.cols !== ${spec.cols} && window.__smokeSpec?.cols === window.taikoSpectrogramColumns(document.getElementById('spectrogramCanvas'))`), 'spectrogram reanalysis on resize');
+  const resizedAspect = await specAspect();
+  assert.ok(Math.abs(resizedAspect.ratio - 5 / 3) < 0.001);
+  assert.notEqual(resizedAspect.height, originalAspect.height, 'height tracks width rather than staying fixed');
+  await evaluate(main, `(() => {
+    const el = document.getElementById('spectrogramChannelSelect');
+    for (const value of ['0', '1', '0']) { el.value = value; el.dispatchEvent(new Event('change')); }
+  })()`);
+  await until(async () => await evaluate(main, `window.__smokeSpec?.channel === 0 && !document.getElementById('spectrogramChartWrap').hidden`), 'latest spectrogram channel wins');
+  assert.ok(await evaluate(main, 'window.__smokeSpec.low > window.__smokeSpec.high + 0.3'));
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramChannelSelect').value`), '0');
+  // Wait for the compositor to present the completed analysis before capturing it.
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'spectrogram.png'), (await main.webContents.capturePage()).toPNG());
+  // High-DPI bitmaps must not grow the CSS canvas or feed back into analysis.
+  await main.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', {
+    width: 1100, height: 600, deviceScaleFactor: 2, mobile: false,
+  });
+  await until(async () => await evaluate(main, `window.devicePixelRatio === 2 &&
+    window.__smokeSpec?.cols === window.taikoSpectrogramColumns(document.getElementById('spectrogramCanvas')) &&
+    document.getElementById('spectrogramChartWrap').getAttribute('aria-busy') !== 'true'`), 'high DPI spectrogram settled');
+  const dpiState = await evaluate(main, `({ calls: window.__smokeSpecCalls,
+    height: document.getElementById('spectrogramCanvas').clientHeight,
+    cssHeight: parseFloat(document.getElementById('spectrogramChartWrap').style.height) })`);
+  await evaluate(main, 'new Promise(resolve => setTimeout(resolve, 1200))');
+  assert.equal(await evaluate(main, 'window.__smokeSpecCalls'), dpiState.calls, 'high DPI layout does not restart analysis');
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramCanvas').clientHeight`), dpiState.height);
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramCanvas').height`), Math.round(dpiState.cssHeight * 2));
+  assert.ok(Math.abs((await specAspect()).ratio - 5 / 3) < 0.001);
+  await main.webContents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+  main.setBounds(originalBounds);
+  await evaluate(main, `window.__smokeRestoreSpec(); true`);
+  console.log('PASS spectrogram calibration, channels, resizing and cancellation');
   await evaluate(main, `document.getElementById('etb-tab-preview').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 1`), 'preview canvas drawing');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
@@ -388,7 +486,7 @@ app.whenReady().then(async () => {
   assert.deepEqual(runtimeErrors, []);
   console.log(JSON.stringify({ status: 'passed', versions: process.versions,
     checks: ['startup', 'sandbox/preload', '.osu native paths and folder actions', 'clipboard IPC', 'preview drawing', 'preview settings', 'notepad', 'browser file loading',
-      'external links', 'osu timestamp clicks and chart navigation', 'timing/chart popouts', 'metadata card escaping', 'hidden test windows', 'chart synchronization', '.osz loading', 'language switching', 'multiple-audio mapset policy and persistence'] }));
+      'spectrogram decode/channels/resize', 'external links', 'osu timestamp clicks and chart navigation', 'timing/chart popouts', 'metadata card escaping', 'hidden test windows', 'chart synchronization', '.osz loading', 'language switching', 'multiple-audio mapset policy and persistence'] }));
   clearTimeout(deadline);
   app.exit(0);
 }).catch(error => {

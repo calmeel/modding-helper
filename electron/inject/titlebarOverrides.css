@@ -44,10 +44,17 @@
         background: #353535 !important;
       }
 
-      /* スペクトログラム: キャンバスを入れ物いっぱいに広げる（描画側が clientHeight を見る）。
-         入れ物 .volume-compare-chart-wrap は既定 340px、分離窓/ワイドでは flex で伸びる。 */
-      #spectrogramChartWrap { min-height: 300px !important; }
-      #spectrogramCanvas { display: block; width: 100%; height: 100%; }
+      /* 高さは描画側が横幅から決定する。通常表示・分離窓ともグラフ本体を5:3に保つ。
+         共通チャートの最小高さや分離窓のflex拡張で縦横比を変えない。 */
+      #spectrogramChartWrap { min-height: 0 !important; flex: 0 0 auto !important; }
+      /* intrinsic bitmap size (including DPR) must never change the wrapper's layout. */
+      #spectrogramCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+      #spectrogramStatus:not([hidden]) {
+        position: absolute; inset: 0; z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(32, 32, 41, 0.8); color: #b8b8c2;
+        font-size: 13px; pointer-events: none;
+      }
       /* .volume-compare-chart-section は margin-top:20px を持つが、音声波形タブに揃えて
          見出しの上の余白を詰める（audio waveform 節は margin-top を持たない）。 */
       #spectrogramChartSection { margin-top: 0 !important; }
@@ -59,7 +66,7 @@
         display: flex; align-items: center; gap: 5px;
         font-size: 12px; color: #cfcfe0; cursor: pointer; white-space: nowrap;
       }
-      #spectrogramColorSelect {
+      #spectrogramColorSelect, #spectrogramChannelSelect {
         background: #2a2a34; color: #ddd; border: 1px solid #45454f;
         border-radius: 5px; padding: 3px 6px; font-size: 12px; cursor: pointer;
       }

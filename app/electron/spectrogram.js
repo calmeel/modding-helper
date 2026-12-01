@@ -1,5 +1,5 @@
 // スペクトログラム（音声の周波数成分の時間変化）を描くコア。
-// exe 専用タブから使う。FFT もカラーマップも自前実装（外部ライブラリ非依存＝ライセンス問題なし）。
+// exe 専用タブから使う。Spek 0.8.5 の数値仕様に合わせた独立実装。
 //
 // モッディング用途の主眼は「高音がどこでカットされているか」の可視化。
 // 低品質な MP3 の再エンコード（例: 128kbps で 16kHz 以上がバッサリ落ちる）を目で見つける。
@@ -81,104 +81,155 @@ function taikoFFT(re, im) {
   }
 }
 
-// スペクトログラムの dB 範囲（Spek に合わせた絶対 dBFS）。0 = フルスケール。
+// Spek の表示範囲。FFT長による正規化のみで、片側振幅・窓ゲインの補正はしない。
 const TAIKO_SPEC_FLOOR_DB = -120;
 const TAIKO_SPEC_CEIL_DB = 0;
 
 // AudioBuffer からスペクトログラム行列を作る。
 //   opts.fftSize    … FFT長（2のべき乗。既定 2048 → 周波数分解能 約21Hz@44.1k）
-//   opts.targetCols … 目標の時間方向の列数（キャンバス幅より多め。既定 1600）
-// 強度は **絶対 dBFS**（Spek と同じ）。フルスケール正弦波 ≒ 0dB。
+//   opts.targetCols … 時間区間数（表示幅のCSSピクセル数）
+//   opts.channel    … 0始まりのチャンネル。Spekと同じく既定はチャンネル1。
+// Hann窓のビン中心フルスケール正弦波は約 -12.05 dB（2048点）。
 // 戻り値: { cols, bins, mag (Float32Array cols*bins, 0..1 正規化済), sampleRate, duration, nyquist }
-function computeTaikoSpectrogram(audioBuffer, opts) {
+function* taikoSpectrogramFrames(audioBuffer, opts) {
   opts = opts || {};
   const fftSize = opts.fftSize || 2048;
-  const targetCols = opts.targetCols || 1600;
+  const targetCols = opts.targetCols == null ? 1600 : opts.targetCols;
+  const channel = opts.channel == null ? 0 : opts.channel;
+  if (!Number.isInteger(fftSize) || fftSize < 2 || fftSize > 32768 || (fftSize & (fftSize - 1))) {
+    throw new RangeError('FFT size must be a power of two between 2 and 32768');
+  }
+  if (!Number.isInteger(targetCols) || targetCols < 1 ||
+      !Number.isInteger(channel) || channel < 0 || channel >= audioBuffer.numberOfChannels) {
+    throw new RangeError('Invalid spectrogram columns or channel');
+  }
   const floorDb = TAIKO_SPEC_FLOOR_DB, ceilDb = TAIKO_SPEC_CEIL_DB;
 
   const sr = audioBuffer.sampleRate;
   const total = audioBuffer.length;
-  // モノラル化（全チャンネル平均）
-  const ch = audioBuffer.numberOfChannels;
-  const mono = new Float32Array(total);
-  for (let c = 0; c < ch; c++) {
-    const data = audioBuffer.getChannelData(c);
-    for (let i = 0; i < total; i++) mono[i] += data[i] / ch;
-  }
-
-  const bins = fftSize / 2;                       // 0〜ナイキストの有効ビン数
-  const hop = Math.max(fftSize / 4, Math.floor((total - fftSize) / Math.max(1, targetCols)));
-  const cols = Math.max(1, Math.floor((total - fftSize) / hop) + 1);
+  const samples = audioBuffer.getChannelData(channel);
+  const bins = fftSize / 2 + 1; // DCとナイキストを含む。
+  const cols = total ? Math.min(targetCols, total) : 0;
 
   // Hann窓（スペクトル漏れを抑える）
   const win = new Float32Array(fftSize);
-  let winSum = 0;
-  for (let i = 0; i < fftSize; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1)); winSum += win[i]; }
-  const norm = 2 / winSum;                        // 窓のゲインを打ち消す振幅正規化（→ dBFS）
+  for (let i = 0; i < fftSize; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1));
 
   const re = new Float32Array(fftSize), im = new Float32Array(fftSize);
   const mag = new Float32Array(cols * bins);
+  const sums = new Float64Array(bins);
   const range = ceilDb - floorDb;                 // 120
 
   for (let cidx = 0; cidx < cols; cidx++) {
-    const start = cidx * hop;
-    for (let i = 0; i < fftSize; i++) { re[i] = mono[start + i] * win[i]; im[i] = 0; }
-    taikoFFT(re, im);
+    const begin = Math.floor(cidx * total / cols);
+    const end = Math.floor((cidx + 1) * total / cols);
+    const count = Math.max(1, Math.floor((end - begin) / fftSize));
+    sums.fill(0);
+    // Spek: 区間内の非重複FFTをdB領域で平均する。区間が窓より短ければ
+    // 区間末尾で1回、直前のサンプルも使う。音源より前だけをゼロで埋める。
+    for (let frame = 0; frame < count; frame++) {
+      const frameEnd = end - begin < fftSize ? end : begin + (frame + 1) * fftSize;
+      for (let i = 0; i < fftSize; i++) {
+        const index = frameEnd - fftSize + i;
+        re[i] = (index < 0 ? 0 : samples[index]) * win[i];
+        im[i] = 0;
+      }
+      taikoFFT(re, im);
+      for (let b = 0; b < bins; b++) {
+        sums[b] += 10 * Math.log10((re[b] * re[b] + im[b] * im[b]) / (fftSize * fftSize));
+      }
+    }
     const base = cidx * bins;
     for (let b = 0; b < bins; b++) {
-      const amp = Math.hypot(re[b], im[b]) * norm;
-      const db = 20 * Math.log10(amp + 1e-12);
-      let v = (db - floorDb) / range;             // 絶対 dBFS を [0,1] へ
-      mag[base + b] = v < 0 ? 0 : (v > 1 ? 1 : v);
+      const db = sums[b] / count;
+      mag[base + b] = Math.max(0, Math.min(1, (db - floorDb) / range));
     }
+    yield;
   }
   return { cols, bins, mag, sampleRate: sr, duration: total / sr, nyquist: sr / 2,
-           floorDb, ceilDb };
+           floorDb, ceilDb, channel, fftSize };
 }
 
-// 制御点（位置,r,g,b の配列）から 256段の LUT を作る
-function taikoBuildLut(stops) {
-  const lut = new Uint8Array(256 * 3);
-  for (let i = 0; i < 256; i++) {
-    const t = i / 255;
-    let a = stops[0], b = stops[stops.length - 1];
-    for (let s = 0; s < stops.length - 1; s++) {
-      if (t >= stops[s][0] && t <= stops[s + 1][0]) { a = stops[s]; b = stops[s + 1]; break; }
+function computeTaikoSpectrogram(audioBuffer, opts) {
+  const frames = taikoSpectrogramFrames(audioBuffer, opts);
+  let step;
+  do { step = frames.next(); } while (!step.done);
+  return step.value;
+}
+
+// 長い音源でもUIを止めず、音源・チャンネル・表示幅の変更で旧解析を中止する。
+async function computeTaikoSpectrogramAsync(audioBuffer, opts) {
+  const frames = taikoSpectrogramFrames(audioBuffer, opts);
+  let nextYield = Date.now() + 12;
+  while (true) {
+    if (opts && opts.shouldCancel && opts.shouldCancel()) {
+      frames.return();
+      const error = new Error('Spectrogram analysis cancelled');
+      error.name = 'AbortError';
+      throw error;
     }
-    const f = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]);
-    lut[i * 3]     = Math.round(a[1] + (b[1] - a[1]) * f);
-    lut[i * 3 + 1] = Math.round(a[2] + (b[2] - a[2]) * f);
-    lut[i * 3 + 2] = Math.round(a[3] + (b[3] - a[3]) * f);
+    const step = frames.next();
+    if (step.done) return step.value;
+    if (Date.now() >= nextYield) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      nextYield = Date.now() + 12;
+    }
   }
-  return lut;
 }
 
-// 選べる2つのカラーマップ（0..1 = 低エネルギー→高エネルギー）。
-const TAIKO_SPEC_LUTS = {
-  // spek: 黒→藍→紫→マゼンタ→赤→橙→黄（本家 Spek 風。低域の藍〜紫、中域マゼンタが特徴）
-  spek: taikoBuildLut([
-    [0.00,   0,   0,   0], [0.10,  30,   8,  60], [0.22,  60,  10, 110],
-    [0.35, 105,  15, 130], [0.48, 150,  25, 120], [0.60, 195,  40,  95],
-    [0.72, 228,  65,  60], [0.83, 245, 120,  30], [0.92, 250, 180,  45],
-    [1.00, 255, 235, 130],
-  ]),
-  // alt: 紫→青→シアン→緑→黄→橙→赤（spek-alternative 風の jet 系）
-  alt: taikoBuildLut([
-    [0.00,  10,   0,  30], [0.10,  30,   0, 110], [0.22,  20,  40, 180],
-    [0.35,   0, 120, 200], [0.47,   0, 190, 190], [0.58,  20, 200,  90],
-    [0.68,  90, 215,  20], [0.78, 220, 225,   0], [0.88, 255, 150,   0],
-    [1.00, 255,  20,  20],
-  ]),
-};
+// Spek既定のSoX配色の伝達関数。256段に量子化せず解析値から直接RGBへ変換。
+// 数値仕様の参照: https://github.com/alexkay/spek/tree/v0.8.5/src
+function taikoSpectrogramColor(level, colorMap) {
+  const t = Math.max(0, Math.min(1, level));
+  let rgb;
+  if (colorMap === 'alt') {
+    // SpekのSpectrum配色。波長位置を区分線形補間し、暗部の強度を補正する。
+    const p = t * 0.6625;
+    const knots = [[0, 2 / 3, 0, 1], [0.15, 0, 0, 1], [0.275, 0, 1, 1],
+      [0.325, 0, 1, 0], [0.5, 1, 1, 0], [0.6625, 1, 0, 0]];
+    let k = 0;
+    while (k < knots.length - 2 && p > knots[k + 1][0]) k++;
+    const a = knots[k], b = knots[k + 1];
+    const fraction = (p - a[0]) / (b[0] - a[0]);
+    rgb = [1, 2, 3].map(c => (a[c] + fraction * (b[c] - a[c])) * Math.min(1, p / 0.1));
+  } else {
+    const rise = (start, end) => Math.sin(Math.max(0, Math.min(1, (t - start) / (end - start))) * Math.PI / 2);
+    rgb = [rise(0.13, 0.73), rise(0.60, 0.91),
+      t < 0.60 ? Math.sin(t * Math.PI / 0.60) / 2 : Math.max(0, (t - 0.78) / 0.22)];
+  }
+  return rgb.map(value => Math.round(value * 255));
+}
+
+function taikoSpectrogramLayout(canvas) {
+  const wrap = canvas.parentElement || canvas;
+  const width = Math.max(320, canvas.clientWidth || wrap.clientWidth ||
+    (wrap.parentElement && wrap.parentElement.clientWidth) || 800);
+  // 添付のSpek既定表示の描画領域に合わせ、グラフ本体を横5:縦3に保つ。
+  // 軸・凡例の余白は比率に含めない。高さをcanvasのbitmap寸法から逆算しない。
+  const plotWidth = Math.floor(width - 140);
+  const plotHeight = plotWidth * 3 / 5;
+  return { width, height: plotHeight + 32,
+    plot: { left: 58, top: 8, width: plotWidth, height: plotHeight } };
+}
+
+function sizeTaikoSpectrogram(canvas) {
+  const layout = taikoSpectrogramLayout(canvas);
+  if (canvas.parentElement && canvas.parentElement.style) {
+    canvas.parentElement.style.height = layout.height + 'px';
+  }
+  return layout;
+}
+
+function taikoSpectrogramColumns(canvas) {
+  return sizeTaikoSpectrogram(canvas).plot.width;
+}
 
 // スペクトログラムをキャンバスへ描く。X=時間 / Y=周波数（下が0Hz、上がナイキスト）。
 //   data … computeTaikoSpectrogram の戻り値
-//   opts.maxFreq … 表示する上限周波数[Hz]（既定はナイキスト）
 function drawTaikoSpectrogram(canvas, data, opts) {
   opts = opts || {};
-  const wrap = canvas.parentElement || canvas;
-  const cssW = Math.max(320, canvas.clientWidth || wrap.clientWidth || 800);
-  const cssH = Math.max(160, canvas.clientHeight || wrap.clientHeight || 340);
+  const layout = sizeTaikoSpectrogram(canvas);
+  const cssW = layout.width, cssH = layout.height;
   const dpr = window.devicePixelRatio || 1;
   if (canvas.width  !== Math.round(cssW * dpr)) canvas.width  = Math.round(cssW * dpr);
   if (canvas.height !== Math.round(cssH * dpr)) canvas.height = Math.round(cssH * dpr);
@@ -186,8 +237,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
 
-  const padL = 58, padB = 24, padT = 8, padR = 82;  // 左=周波数 / 下=時間 / 右=dB凡例
-  const plot = { left: padL, top: padT, width: cssW - padL - padR, height: cssH - padT - padB };
+  const plot = layout.plot;
   ctx.fillStyle = "#000";
   ctx.fillRect(plot.left, plot.top, plot.width, plot.height);
 
@@ -198,9 +248,8 @@ function drawTaikoSpectrogram(canvas, data, opts) {
     return;
   }
 
-  const lut = TAIKO_SPEC_LUTS[opts.colorMap] || TAIKO_SPEC_LUTS.spek;
   const maxFreq = data.nyquist;
-  const topBin = Math.max(1, Math.round(maxFreq / data.nyquist * data.bins));
+  const topBin = data.bins;
 
   // いったん cols × topBin のビットマップを作り、プロット領域へ拡大転写する。
   // Y は上が高周波になるよう反転（画像の行0＝最上段＝maxFreq）。
@@ -210,12 +259,12 @@ function drawTaikoSpectrogram(canvas, data, opts) {
     const base = x * data.bins;
     for (let b = 0; b < topBin; b++) {
       const v = data.mag[base + b];
-      const li = (Math.min(255, Math.max(0, Math.round(v * 255)))) * 3;
+      const color = taikoSpectrogramColor(v, opts.colorMap);
       const row = topBin - 1 - b;               // 反転
       const o = (row * data.cols + x) * 4;
-      px[o]     = lut[li];
-      px[o + 1] = lut[li + 1];
-      px[o + 2] = lut[li + 2];
+      px[o]     = color[0];
+      px[o + 1] = color[1];
+      px[o + 2] = color[2];
       px[o + 3] = 255;
     }
   }
@@ -223,7 +272,8 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   const tmp = drawTaikoSpectrogram._tmp || (drawTaikoSpectrogram._tmp = document.createElement("canvas"));
   tmp.width = data.cols; tmp.height = topBin;
   tmp.getContext("2d").putImageData(img, 0, 0);
-  ctx.imageSmoothingEnabled = true;
+  // SpekのwxImage::Scaleの既定と同じ最近傍補間。RGBの混色でカットオフをぼかさない。
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(tmp, 0, 0, data.cols, topBin, plot.left, plot.top, plot.width, plot.height);
 
   // 周波数の目盛り（横のうすい線＋「20 kHz」形式のラベル）。
@@ -265,13 +315,13 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   }
 
   // ── 右側の dB グラデーション凡例（Spek 風）──
-  //   上=0dB（明るい）→ 下=floorDb（暗い）。実際のカラーマップと同じ LUT で塗る。
+  //   上=0dB（明るい）→ 下=floorDb（暗い）。本体と同じ伝達関数で塗る。
   const barX = plot.left + plot.width + 14, barW = 12;
   const barTop = plot.top, barH = plot.height;
   for (let i = 0; i < barH; i++) {
     const v = 1 - i / (barH - 1);                 // 上が 1（0dB）
-    const li = Math.min(255, Math.max(0, Math.round(v * 255))) * 3;
-    ctx.fillStyle = "rgb(" + lut[li] + "," + lut[li + 1] + "," + lut[li + 2] + ")";
+    const color = taikoSpectrogramColor(v, opts.colorMap);
+    ctx.fillStyle = "rgb(" + color.join(',') + ")";
     ctx.fillRect(barX, barTop + i, barW, 1);
   }
   ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
@@ -291,5 +341,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
 if (typeof window !== "undefined") {
   window.taikoSniffSampleRate = taikoSniffSampleRate;
   window.computeTaikoSpectrogram = computeTaikoSpectrogram;
+  window.computeTaikoSpectrogramAsync = computeTaikoSpectrogramAsync;
+  window.taikoSpectrogramColumns = taikoSpectrogramColumns;
   window.drawTaikoSpectrogram = drawTaikoSpectrogram;
 }
