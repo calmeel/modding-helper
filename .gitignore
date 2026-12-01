@@ -6,10 +6,6 @@ dist/
 electron/dist/
 electron/dist-verify/
 
-# Features related to real-time monitoring (osu! memory monitoring) are kept private (to prevent misuse by third parties).
-electron/osu/osuMemory.ps1
-electron/osu/osuWatcher.js
-
 # VSCode (Do not exclude launch.json / tasks.json / extensions.json as it is for sharing.)
 .vscode/*
 !.vscode/launch.json
