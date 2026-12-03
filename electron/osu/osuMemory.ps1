@@ -3,7 +3,7 @@
 $OutputEncoding            = [System.Text.Encoding]::UTF8
 
 # osu! 安定版のメモリから現在読み込んでいる譜面のパスと再生位置を取得する
-# 参照: OsuMemoryDataProvider / ProcessMemoryDataFinder (Piotrekol)
+# 監視処理の構成と関連プロジェクト: docs/development/realtime-monitoring.md
 #   OsuBase パターン: F8 01 74 04 83 65
 #   PlayTime パターン: B8 ?? ?? ?? ?? 8D 74 26 00
 
@@ -151,7 +151,6 @@ public static class OsuMem {
     // PlayTime: パターン 5E 5F 5D C3 A1 ?? ?? ?? ?? 89 ?? 04
     //   A1 (index 4) は mov eax,[moffs32]。直後 (found+5) の 4 バイトが
     //   再生位置を保持する静的アドレス。これを 1 回間接参照して ms を読む。
-    //   (gosumemory / tosu / OsuMemoryDataProvider と同じ仕組み)
     // 戻り値: 再生位置 ms / -1 = 取得不可
     public static int GetPlayTime(int pid) {
         IntPtr h = OpenProcess(0x410, false, pid);
@@ -178,7 +177,6 @@ public static class OsuMem {
     // 現在のゲーム状態 (OsuModes): 0=Menu, 1=Edit, 2=Play, ... 22=Tourney
     //   パターン 48 83 F8 04 73 1E (32bit: dec eax; cmp eax,4; jae ...)。
     //   直前の mov eax,[moffs32] (A1) の operand (found-4) が status の静的アドレス。
-    //   (gosumemory: Status sig=48 83 F8 04 73 1E, value=[Status-0x4])
     // 戻り値: 状態値 / -1 = 取得不可
     public static int GetStatus(int pid) {
         IntPtr h = OpenProcess(0x410, false, pid);
@@ -297,8 +295,8 @@ while ($true) {
 
         # 再生位置 + ゲーム状態を常時出力: "TIME:<ms>:<status>"。
         #   TIME はゲームプレイ中も流す（リアルタイム表示カードはプレイ中もOK）。
-        #   プレビュー(スプレッド)の追従だけ renderer 側で status==1(Edit) に限定し、
-        #   ゲームプレイ中(status==2)の先読みチートを防ぐ。
+        #   プレビューの追従は osuWatcher.js の editing 判定を使い、
+        #   エディタとエディタから開始したテストプレイに限定する。
         #   status: 0=Menu, 1=Edit, 2=Play, ... 22=Tourney。取得失敗=-1。
         $osuState = [OsuMem]::GetStatus($osuPid)
         $t = [OsuMem]::GetPlayTime($osuPid)

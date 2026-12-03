@@ -33,6 +33,19 @@ update the vendored file.
   metadata/chart-source publication. Startup supplies source-mode and popout-order
   getters, order synchronization, rendering, and reset callbacks.
 
+## osu! stable monitoring
+
+`electron/main.js` requires `electron/osu/osuWatcher.js`. The watcher starts
+`electron/osu/osuMemory.ps1`, which reads the current beatmap, playback time and
+game state. Both files are part of the source distribution; missing files are
+errors rather than an optional feature fallback. The PowerShell script is
+unpacked alongside `app.asar` in packaged builds.
+
+The Electron smoke test loads the real watcher before replacing its exported
+runtime methods. Watcher unit tests simulate the PowerShell process and verify
+its output handling without reading game memory. See
+[Real-time monitoring](docs/development/realtime-monitoring.md) for details and references.
+
 ## Electron layout
 
 `electron/inject/bundle.js` is the single entry point for loading desktop CSS and

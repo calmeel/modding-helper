@@ -10,20 +10,7 @@ const { createDiffOrderPreferences } = require('./services/diffOrderPreferences'
 const updater = require('./services/updater');
 const windowState = require('./services/windowState');
 const { configureWindowLinks } = require('./services/windowLinks');
-// リアルタイム(osu!メモリ監視)は非公開ファイル（GitHub には上げない方針）。
-// 欠落していても web プレビュー等は動くよう no-op スタブにフォールバックする。
-let osuWatcher;
-try {
-  osuWatcher = require('./osu/osuWatcher');
-} catch (e) {
-  osuWatcher = {
-    setDeliver: function () {},
-    start: function () {},
-    stop: function () {},
-    resendMapInfo: function () {},
-    getCurrentOsuPath: function () { return null; }
-  };
-}
+const osuWatcher = require('./osu/osuWatcher');
 
 const root     = path.join(__dirname, '..');
 const { version } = require('../package.json');

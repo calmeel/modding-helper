@@ -2,7 +2,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Module = require('node:module');
 const { app, BrowserWindow, clipboard, shell } = require('electron');
 const { withTimeout, waitFor } = require('./helpers/wait.cjs');
 const sourceRoot = path.resolve(__dirname, '..');
@@ -108,19 +107,18 @@ async function selectFile(win, filePath, expectedName = path.basename(filePath))
   await until(async () => (await evaluate(win, 'window.__loadedDiffs?.[0]?.fileName')) === expectedName, 'beatmap loading');
 }
 
-// Intercept before path resolution so the private watcher file need not exist.
-// Limit the override to main.js loading and restore it even if startup throws.
+// Load the real module first: a missing or broken watcher must fail this test.
+// Replace its runtime methods only, so smoke tests never attach to a real game.
 const mainPath = path.join(root, 'electron', 'main.js');
-const originalLoad = Module._load;
-Module._load = function (request, parent, isMain) {
-  if (request === './osu/osuWatcher' && parent?.filename === mainPath) return watcherMock;
-  return originalLoad.call(this, request, parent, isMain);
-};
-try {
-  require(mainPath);
-} finally {
-  Module._load = originalLoad;
+const watcher = require(path.join(root, 'electron', 'osu', 'osuWatcher.js'));
+const memoryScript = path.join(root, 'electron', 'osu', 'osuMemory.ps1')
+  .replace('app.asar', 'app.asar.unpacked');
+fs.accessSync(memoryScript, fs.constants.R_OK);
+for (const name of Object.keys(watcherMock)) {
+  assert.equal(typeof watcher[name], 'function', `watcher exports ${name}`);
 }
+Object.assign(watcher, watcherMock);
+require(mainPath);
 app.whenReady().then(async () => {
   await until(() => BrowserWindow.getAllWindows().length, 'main window');
   const main = BrowserWindow.getAllWindows()[0];

@@ -20,6 +20,7 @@
 - Compare timing and settings across multiple difficulties
 - Open `.osu` and `.osz` files
 - Use the web app or the Windows desktop app
+- Follow the current osu! stable beatmap and editor position in the Windows desktop app
 
 ## Usage
 
@@ -31,19 +32,32 @@ After opening the app, load a `.osu` or `.osz` file and select the checks you wa
 
 ## Documentation
 
-Detailed instructions are available in the [English documentation](https://calmeel.github.io/modding-helper/docs/docs-en.html) and the [Japanese documentation](https://calmeel.github.io/modding-helper/docs/docs.html).
+- [English documentation](https://calmeel.github.io/modding-helper/docs/docs-en.html)
+- [Japanese documentation](https://calmeel.github.io/modding-helper/docs/docs.html)
 
 ## Development
 
-This repository is public primarily for transparency of the check logic. Some osu! real-time monitoring files are private, so builds from this repository lack that feature. For regular use, download the [latest release](https://github.com/calmeel/modding-helper/releases/latest).
+Developer documentation is collected in [`docs/development/`](docs/development/):
+[real-time monitoring](docs/development/realtime-monitoring.md) and
+[spectrogram](docs/development/spectrogram.md).
 
 Use Node.js 24.22.2 or newer (see `.node-version`).<br>
 The desktop app uses its own Node.js runtime bundled with Electron.
 
 ```sh
+# Install dependencies
 npm ci
+
+# Launch the desktop app
+npm start
+
+# Run unit tests
 npm test
+
+# Run Electron smoke tests
 npm run test:electron
+
+# Create the Windows installer
 npm run build
 ```
 

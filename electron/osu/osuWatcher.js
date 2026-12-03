@@ -2,6 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
+// 監視処理の構成と関連プロジェクトは docs/development/realtime-monitoring.md を参照。
 // powershell.exe は asar 内ファイルを読めないため、パッケージ版では asarUnpack で
 // 展開された app.asar.unpacked 側のパスを使う（開発時は 'app.asar' を含まないので無変換）。
 const PS1_PATH = path.join(__dirname, 'osuMemory.ps1').replace('app.asar', 'app.asar.unpacked');
@@ -253,6 +254,8 @@ function spawnWatcher() {
 }
 
 function start(win) {
+  // 配布・チェックアウト時の欠落を、再起動ループで隠さず呼び出し元へ知らせる。
+  fs.accessSync(PS1_PATH, fs.constants.R_OK);
   win_ = win;
   spawnWatcher();
 }
