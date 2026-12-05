@@ -29,7 +29,7 @@
       .etb-spread-toolbar .etb-spread-sfx { cursor: pointer; user-select: none; }
       .etb-spread-toolbar .etb-spread-sfx input { cursor: pointer; }
 
-      /* 設定画面の「効果音の種類」 */
+      /* 設定画面の「効果音」 */
       .etb-sfx-settings { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2a2a33; }
       .etb-sfx-settings-title { display: block; font-size: 12px; color: #9fb0c0; margin-bottom: 6px; }
       .etb-sfx-settings .etb-sfx-opt {
@@ -38,11 +38,16 @@
       }
       .etb-sfx-settings .etb-sfx-opt input { cursor: pointer; flex-shrink: 0; }
       .etb-sfx-settings .etb-sfx-none { font-size: 12px; color: #777; }
+      .etb-sfx-audio-controls {
+        display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content;
+        column-gap: 8px;
+      }
       .etb-sfx-settings .etb-sfx-vol {
-        display: flex; align-items: center; gap: 8px; margin-top: 8px;
+        display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+        align-items: center; margin-top: 8px;
       }
       .etb-sfx-settings .etb-sfx-vol-label { font-size: 13px; color: #ddd; flex-shrink: 0; }
-      .etb-sfx-settings .etb-sfx-vol-range { flex: 1 1 auto; min-width: 60px; cursor: pointer; }
+      .etb-sfx-settings .etb-sfx-vol-range { width: 100%; min-width: 60px; margin: 0; cursor: pointer; }
       .etb-sfx-settings .etb-sfx-vol-num {
         width: 56px; flex-shrink: 0;
         background: #2a2a33; color: #eee;

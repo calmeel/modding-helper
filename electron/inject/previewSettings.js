@@ -33,12 +33,16 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       lb.appendChild(txt);
       diffOrderSection.appendChild(lb);
     });
-    previewSettingsBody.appendChild(diffOrderSection);
 
     /* 表示モード（ワイド / コンパクト）の切替。カードは別だがここでまとめて組む */
     if (typeof viewSettingsBody !== 'undefined' && viewSettingsBody) {
       var viewModeSection = document.createElement('div');
       viewModeSection.className = 'etb-sfx-settings';
+      var viewModeTitle = document.createElement('div');
+      viewModeTitle.className = 'etb-sfx-settings-title';
+      viewModeTitle.id = 'etb-viewmode-title';
+      viewModeTitle.textContent = electronText('electronDisplayMode');
+      viewModeSection.appendChild(viewModeTitle);
       [
         { mode: 'wide',    id: 'etb-viewmode-wide',    key: 'electronWide' },
         { mode: 'compact', id: 'etb-viewmode-compact', key: 'electronCompact' }
@@ -134,6 +138,7 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       judgePosSection.appendChild(lb);
     });
     previewSettingsBody.appendChild(judgePosSection);
+    previewSettingsBody.appendChild(diffOrderSection);
 
     /* Diff の表示/非表示（読み込み中の譜面に応じて動的生成） */
     var diffVisSection = document.createElement('div');
@@ -277,6 +282,8 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     sfxTitle.textContent = electronText('electronHitSoundSet');
     sfxSection.appendChild(sfxTitle);
     sounds.setupSkinSelection(sfxSection);
+    var audioControls = document.createElement('div');
+    audioControls.className = 'etb-sfx-audio-controls';
 
     /* 音量（0〜100）: スライダー + 数値入力（同期） */
     var volRow = document.createElement('div');
@@ -307,7 +314,7 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     volRow.appendChild(volLabel);
     volRow.appendChild(volRange);
     volRow.appendChild(volNum);
-    sfxSection.appendChild(volRow);
+    audioControls.appendChild(volRow);
 
     /* 曲の音量（0〜100）: スライダー + 数値入力（同期） */
     var mVolRow = document.createElement('div');
@@ -338,7 +345,7 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     mVolRow.appendChild(mVolLabel);
     mVolRow.appendChild(mVolRange);
     mVolRow.appendChild(mVolNum);
-    sfxSection.appendChild(mVolRow);
+    audioControls.appendChild(mVolRow);
 
     /* 効果音タイミング補正(ms): 基準値 0、+で遅らせ / -で早める */
     var offRow = document.createElement('div');
@@ -373,7 +380,8 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     offRow.appendChild(offLabel);
     offRow.appendChild(offRange);
     offRow.appendChild(offNum);
-    sfxSection.appendChild(offRow);
+    audioControls.appendChild(offRow);
+    sfxSection.appendChild(audioControls);
 
     previewSettingsBody.appendChild(sfxSection);
   }

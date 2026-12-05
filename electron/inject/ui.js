@@ -212,7 +212,8 @@
           set('etb-difforder-title',       'electronDiffOrder');
           set('etb-difforder-desc',        'electronHardToEasy');
           set('etb-difforder-asc',         'electronEasyToHard');
-          set('etb-title-viewsettings',    'electronDisplayMode');
+          set('etb-title-viewsettings',    'electronDisplaySettings');
+          set('etb-viewmode-title',        'electronDisplayMode');
           set('etb-viewmode-wide',         'electronWide');
           set('etb-viewmode-compact',      'electronCompact');
           set('etb-tagdisplay-title',     'electronTagDisplay');

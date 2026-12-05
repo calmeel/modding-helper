@@ -39,7 +39,7 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   viewSettingsCard.id = 'etb-card-viewsettings';
   viewSettingsCard.style.display = 'none';
   viewSettingsCard.innerHTML = '<div class="etb-card-head"><span class="etb-card-title" id="etb-title-viewsettings">' +
-    electronText('electronDisplayMode') + '</span></div>';
+    electronText('electronDisplaySettings') + '</span></div>';
   var viewSettingsBody = document.createElement('div');
   viewSettingsBody.className = 'etb-card-body';
   viewSettingsCard.appendChild(viewSettingsBody);
