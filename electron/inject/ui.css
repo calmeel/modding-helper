@@ -46,6 +46,9 @@
       #electron-layout.etb-compact.etb-settings .osu-source-option,
       #electron-layout.etb-compact.etb-settings .etb-sfx-vol-label { font-size: 11.5px !important; }
       #electron-layout.etb-compact.etb-settings .doc-btn { font-size: 12px !important; }
+      #electron-layout.etb-compact.etb-settings .etb-skin-folder-row input,
+      #electron-layout.etb-compact.etb-settings .etb-skin-folder-row select,
+      #electron-layout.etb-compact.etb-settings .etb-skin-folder-row button { font-size: 11px !important; }
       /* フォームコントロールはフォントを継承しないので明示する（音量の数値入力など） */
       #electron-layout.etb-compact.etb-settings input,
       #electron-layout.etb-compact.etb-settings select { font-size: inherit; }

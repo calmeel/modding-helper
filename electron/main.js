@@ -1,9 +1,9 @@
-const { app, BrowserWindow, Menu, screen, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, Menu, screen, ipcMain, shell, clipboard, dialog } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const { readMapset } = require('./osu/readMapset');
-const { loadTaikoSoundSets } = require('./services/sounds');
+const { createSkinSoundService } = require('./services/sounds');
 const mapsetWatcher = require('./osu/mapsetWatcher');
 const popouts = require('./windows/popouts');
 const { createDiffOrderPreferences } = require('./services/diffOrderPreferences');
@@ -133,13 +133,6 @@ function createWindow() {
   configureWindowLinks(win, pathToFileURL(path.join(root, 'index.html')).href);
 
   win.webContents.once('did-finish-load', async () => {
-    // スプレッド表示の効果音源セット（sounds/<セット>/ にあれば）を注入。無ければ合成音にフォールバック
-    try {
-      await win.webContents.executeJavaScript(
-        'window.__taikoSoundSets = ' + JSON.stringify(loadTaikoSoundSets()) + ';'
-      );
-    } catch (_) {}
-
     try {
       // CSS と DOM の注入を完了させ、Electron 用レイアウトが描画可能に
       // なってから表示する。insertCSS() も非同期なので必ず待つ。
@@ -186,6 +179,32 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  const skinSounds = createSkinSoundService(app.getPath('userData'));
+  let skinDialogOpen = false;
+  const allowSkinRequest = event => mainWin && !mainWin.isDestroyed() &&
+    event.sender === mainWin.webContents && event.senderFrame === event.sender.mainFrame;
+  ipcMain.handle('skin-sounds-state', async event => {
+    if (!allowSkinRequest(event)) return { error: 'not-allowed' };
+    try { return await skinSounds.getState(); } catch (_) { return { error: 'read-failed' }; }
+  });
+  ipcMain.handle('skin-sounds-select', async (event, name) => {
+    if (!allowSkinRequest(event)) return { error: 'not-allowed' };
+    try { return await skinSounds.selectSkin(name); } catch (_) { return { error: 'select-failed' }; }
+  });
+  ipcMain.handle('skin-sounds-clear', async event => {
+    if (!allowSkinRequest(event)) return { error: 'not-allowed' };
+    try { return await skinSounds.clear(); } catch (_) { return { error: 'save-failed' }; }
+  });
+  ipcMain.handle('skin-sounds-choose-folder', async event => {
+    if (!allowSkinRequest(event) || skinDialogOpen) return { cancelled: true };
+    skinDialogOpen = true;
+    try {
+      const chosen = await dialog.showOpenDialog(mainWin, { properties: ['openDirectory'] });
+      if (chosen.canceled || !chosen.filePaths.length) return { cancelled: true };
+      return await skinSounds.setFolder(chosen.filePaths[0]);
+    } catch (error) { return { error: error.message === 'invalid-folder' ? 'invalid-folder' : 'save-failed' }; }
+    finally { skinDialogOpen = false; }
+  });
   const diffOrderPreferences = createDiffOrderPreferences(app.getPath('userData'));
   let preferencesFlushedForQuit = false;
   let waitingForPreferences = false;

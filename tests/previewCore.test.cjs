@@ -56,6 +56,37 @@ function audioFixture(decode = async () => ({ duration: 30 })) {
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test('Kiai glow draws without a skin image and retains lane clipping and fade timing', () => {
+  const scope = vm.createContext({
+    document: { baseURI: 'file:///test/index.html' },
+    Image: function () { throw new Error('Kiai glow must not load a skin image'); },
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../app/electron/taikoSpreadView.js'), 'utf8'), scope);
+  const fills = [], clips = [], arcs = [];
+  const ctx = new Proxy({
+    createRadialGradient: () => ({ addColorStop() {} }),
+    rect: (...args) => clips.push(args),
+    arc: (...args) => arcs.push(args),
+    fill: () => fills.push(ctx.globalAlpha),
+    drawImage: () => { throw new Error('Kiai glow must draw its own geometry'); },
+  }, { get: (target, key) => key in target ? target[key] : () => {} });
+  const marks = { kiai: [{ start: 1000, end: 2000 }] };
+  assert.equal(scope.taikoKiaiGlowAlphaAt(marks, 999), 0);
+  assert.equal(scope.taikoKiaiGlowAlphaAt(marks, 1500), 1);
+  assert.equal(scope.taikoKiaiGlowAlphaAt(marks, 2150), 0.5);
+  assert.equal(scope.taikoKiaiGlowAlphaAt(marks, 2300), 0);
+  scope.drawTaikoKiaiGlow(ctx, 300, 80, 40, 80, 24, 120, 600, 0.5);
+  assert.deepEqual(clips, [[120, 41, 480, 78]]);
+  assert.ok(fills.length > 0);
+  assert.ok(fills.every(alpha => alpha === 0.5));
+  assert.equal(arcs.at(-1)[2], 24 * 1.22, 'orange band extends outside the judgment circle when space permits');
+  const curves = [];
+  ctx.bezierCurveTo = (...args) => curves.push(args);
+  scope.drawTaikoKiaiGlow(ctx, 300, 80, 40, 80, 38, 120, 600, 1);
+  assert.ok(arcs.at(-1)[2] <= 38, 'tight lanes constrain the outer circle');
+  assert.ok(curves.flatMap(curve => [curve[1], curve[3], curve[5]]).every(y => y >= -38 && y <= 38), 'accent stays inside the lane');
+});
+
 test('preview audio keeps position across pause, seek and playback speed changes', async () => {
   const { audio, ctx, sources, timers } = audioFixture();
   audio.setSrc('song');

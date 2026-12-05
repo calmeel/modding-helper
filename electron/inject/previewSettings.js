@@ -276,25 +276,7 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     sfxTitle.id = 'etb-sfx-settings-title';
     sfxTitle.textContent = electronText('electronHitSoundSet');
     sfxSection.appendChild(sfxTitle);
-    if (sounds.sets.length) {
-      var selId = (sounds.getSelectedSet() || {}).id;
-      sounds.sets.forEach(function (set) {
-        var lb = document.createElement('label');
-        lb.className = 'etb-sfx-opt';
-        var rb = document.createElement('input');
-        rb.type = 'radio'; rb.name = 'etb-sfx-set'; rb.value = set.id;
-        if (set.id === selId) rb.checked = true;
-        rb.addEventListener('change', function () { if (rb.checked) sounds.setSet(set.id); });
-        lb.appendChild(rb);
-        lb.appendChild(document.createTextNode(' ' + set.label));
-        sfxSection.appendChild(lb);
-      });
-    } else {
-      var sfxNone = document.createElement('div');
-      sfxNone.className = 'etb-sfx-none'; sfxNone.id = 'etb-sfx-none';
-      sfxNone.textContent = electronText('electronNoSoundFolders');
-      sfxSection.appendChild(sfxNone);
-    }
+    sounds.setupSkinSelection(sfxSection);
 
     /* 音量（0〜100）: スライダー + 数値入力（同期） */
     var volRow = document.createElement('div');

@@ -104,6 +104,14 @@ contains the final result/settings overrides.
 - `taikoSpreadView.js`: note lanes and playfield drawing.
 - `taikoAudio.js`: synthesized and sampled hit-sound kits.
 
+`electron/services/sounds.js` persists the user-selected osu! folder and skin in
+`userData/skin-sounds.json`. Main-frame-only preload IPC lists direct child
+folders of `Skins` and reads only the selected skin's four hit-sound names.
+`skinSoundSettings.js` connects settings to the preview controller; stale
+requests/decodes are discarded and old scheduled hits are stopped when switching.
+AudioContext is shared with music and is never closed by a sound-kit switch.
+No skin recordings are bundled. See [skin hit sounds](docs/development/skin-hit-sounds.md).
+
 These files live under `app/electron/` and share the existing global helper API.
 Load them before creating the Electron preview controller.
 

@@ -1,5 +1,5 @@
 // プレビューの再生・描画・設定を連携し、入力操作はpreviewInputに委譲する。
-function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
+function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody,
   text: electronText, playback, getSpreadTime, getPanelMode,
   getViewMode, setViewMode, applyViewModeUi, getTagDisplayMode, setTagDisplayMode, redrawMetadata }) {
   var options = {};
@@ -182,10 +182,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var spSynth = null;        // Web Audio シンセ/サンプルキット
     var spSoundLane = 0;       // 効果音を鳴らすレーン（0=最上=最難）。クリックで変更
 
-    /* 効果音セット（sounds/<セット>/）の選択。設定画面のラジオで切替、localStorage に保存 */
-    var spSfxSets = Array.isArray(window.__taikoSoundSets) ? window.__taikoSoundSets : [];
-    var spSfxSetId = null;
-    try { spSfxSetId = localStorage.getItem('moddingHelperSfxSet'); } catch (e) {}
+    var spSkinSounds = null, pendingSoundKit = null, soundKitRevision = 0, skinSettings = null;
     /* 効果音の音量（0..1）。設定画面で 0〜100 入力。 */
     options.sfxVolume = 0.8;
     try {
@@ -223,11 +220,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var mv0 = parseInt(localStorage.getItem('moddingHelperMusicVolume'), 10);
       if (Number.isFinite(mv0)) options.musicVolume = Math.max(0, Math.min(100, mv0)) / 100;
     } catch (e) {}
-    var getSelectedSfxSet = function () {
-      if (!spSfxSets.length) return null;
-      for (var i = 0; i < spSfxSets.length; i++) if (spSfxSets[i].id === spSfxSetId) return spSfxSets[i];
-      return spSfxSets[0];
-    };
     /* 音楽のPCM再生と効果音でAudioContextを共有し、
        再生位置の時計と出力レイテンシを共通化する。ctxは作り直さず使い回す。 */
     var spSharedCtx = null;
@@ -245,30 +237,35 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
 
     /* 選択中のセットで効果音キットを作り直す（合成音フォールバック付き）。
        ctx は共有なので閉じない（閉じると音楽まで止まる） */
+    var soundKitReport = function() {};
     var buildSfxKit = function () {
-      spSynth = null;
+      var revision = ++soundKitRevision;
+      if (pendingSoundKit) pendingSoundKit.dispose();
+      pendingSoundKit = null;
+      if (spSynth && spSynth.dispose) spSynth.dispose();
       var ctx = ensureSpreadAudioCtx();
-      var set = getSelectedSfxSet();
-      var sm = set && set.sounds;
-      if (sm && (sm.don || sm.kat) && window.createTaikoSampleKit) {
-        spSynth = window.createTaikoSampleKit(sm, ctx);
-      }
-      if (!spSynth && window.createTaikoHitSynth) {
-        spSynth = window.createTaikoHitSynth(ctx); // 音源が無ければ合成音
-      }
+      spSynth = window.createTaikoHitSynth ? window.createTaikoHitSynth(ctx) : null;
+      hitSounds.reset();
       if (spSynth) {
         if (spSynth.setVolume) spSynth.setVolume(options.sfxVolume);
-        spSynth.resume();
       }
+      if (!spSkinSounds || !Object.keys(spSkinSounds).length || !window.createTaikoSampleKit) {
+        soundKitReport('default'); return;
+      }
+      var kit = window.createTaikoSampleKit(spSkinSounds, ctx);
+      if (!kit) { soundKitReport('default'); return; }
+      pendingSoundKit = kit;
+      soundKitReport('loading');
+      kit.ready.then(function(result) {
+        if (revision !== soundKitRevision) return;
+        pendingSoundKit = null;
+        if (spSynth && spSynth.dispose) spSynth.dispose();
+        spSynth = kit;
+        kit.setVolume(options.sfxVolume);
+        hitSounds.reset();
+        soundKitReport(!result.available ? 'default' : result.defaultCount ? 'partial' : 'skin');
+      });
     };
-    /* 設定画面から呼ばれる: セット選択を変更 */
-    var setSfxSet = function (id) {
-      spSfxSetId = id;
-      try { localStorage.setItem('moddingHelperSfxSet', id); } catch (e) {}
-      if (spHitSounds) buildSfxKit(); // 再生中でも即差し替え
-      hitSounds.reset(); // 新キットで予約し直す
-    };
-    window.__spreadSetSfxSet = setSfxSet; // 設定 UI から利用
 
     setupElectronPreviewSettings({
       previewSettingsBody, viewSettingsBody, text: electronText, options,
@@ -283,7 +280,12 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         timingInfoChanged: function() { spBaseSpeedKey = ''; }
       },
       sounds: {
-        sets: spSfxSets, getSelectedSet: getSelectedSfxSet, setSet: setSfxSet,
+        setupSkinSelection: function(host) {
+          skinSettings = setupElectronSkinSounds({ folderHost: loadSettingsBody, skinHost: host,
+            text: electronText, onSoundsChanged: function(map, report) {
+              spSkinSounds = map; soundKitReport = report; buildSfxKit();
+            } });
+        },
         setVolume: function(volume) { if (spSynth && spSynth.setVolume) spSynth.setVolume(volume); },
         setMusicVolume: function(volume) { if (spAudio) spAudio.volume = volume; }
       },
@@ -583,6 +585,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
   }
 
   return {
+    refreshSoundLabels: function() { if (skinSettings) skinSettings.translate(); },
     ensureAudioContext: function() { return typeof ensureSpreadAudioCtx === 'function' ? ensureSpreadAudioCtx() : null; },
     pauseMusic: function() { if (spAudio && !spAudio.paused) spAudio.pause(); }
   };

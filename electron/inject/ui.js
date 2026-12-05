@@ -57,7 +57,8 @@
         var colsWrap = desktopLayout.colsWrap;
 
         var preview = createElectronPreview({
-          outBody, previewSettingsBody, viewSettingsBody, text: electronText, playback, getSpreadTime,
+          outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody: desktopLayout.loadSettingsBody,
+          text: electronText, playback, getSpreadTime,
           getPanelMode: function() { return panelMode; },
           getViewMode: function() { return viewMode; }, setViewMode: function(mode) { viewMode = mode; },
           applyViewModeUi: function() { applyViewModeUi(); },
@@ -245,7 +246,7 @@
           set('etb-sfx-vol-label',       'electronHitSoundVolume');
           set('etb-music-vol-label',     'electronMusicVolume');
           set('etb-sfx-offset-label',    'electronHitSoundOffset');
-          set('etb-sfx-none',            'electronNoSoundFolders');
+          if (preview && preview.refreshSoundLabels) preview.refreshSoundLabels();
 
           setTitle('etb-spread-meter', 'electronMeasureBeat');
           setTitle('etb-spread-snap2', 'electronSnapControlHint');

@@ -55,7 +55,7 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   var loadSettingsBody = document.createElement('div');
   loadSettingsBody.className = 'etb-card-body';
   loadSettingsCard.appendChild(loadSettingsBody);
-  futureCol.appendChild(loadSettingsCard);
+  futureCol.insertBefore(loadSettingsCard, viewSettingsCard);
 
   /* プレビュータブ設定カード（設定モード時のみ表示。効果音・音量を内包） */
   var previewSettingsCard = document.createElement('div');
@@ -225,6 +225,6 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
     if (toolGroupEl) toolsBody.appendChild(toolGroupEl);
   } catch (e) { /* 失敗してもチェックリスト側に残るだけ */ }
 
-  return { metadataCard, diffOrderCard, outBody, previewSettingsBody, viewSettingsBody,
+  return { metadataCard, diffOrderCard, outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody,
     colsWrap, compactBar, fileBody };
 }

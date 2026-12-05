@@ -1,6 +1,8 @@
 {
   "name": "modding-helper",
   "version": "1.1.0",
+  "license": "GPL-3.0-only",
+  "author": "calmeel",
   "description": "osu!taiko modding support tool",
   "main": "electron/main.js",
   "repository": "https://github.com/calmeel/modding-helper",
@@ -8,12 +10,16 @@
     "start": "electron .",
     "test": "node --test tests/*.test.cjs",
     "test:electron": "electron tests/electron-smoke.cjs",
+    "licenses:generate": "node third-party-licenses/scripts/third-party-notices.cjs",
+    "licenses:check": "node third-party-licenses/scripts/third-party-notices.cjs --check",
     "prebuild:electron": "node -e \"require('electron')\"",
     "build:electron": "electron-builder --win nsis",
     "build": "npm run build:electron",
     "publish": "node -e \"require('electron')\" && electron-builder --win nsis --publish always"
   },
   "build": {
+    "beforePack": "third-party-licenses/scripts/third-party-notices.cjs",
+    "afterPack": "third-party-licenses/scripts/check-packaged-notices.cjs",
     "electronDist": "node_modules/electron/dist",
     "appId": "com.vanity8.modding-helper",
     "productName": "Modding Helper",
@@ -47,8 +53,10 @@
       "**/*",
       "!.git/**",
       "!node_modules/.cache/**",
+      "!node_modules/jszip/vendor/**",
       "!electron/dist/**",
       "!electron/dist-verify/**",
+      "!electron/sounds/**",
       "!tests/**",
       "!.claude/**",
       "!.vscode/**"
@@ -57,6 +65,13 @@
       "electron/osu/osuMemory.ps1"
     ],
     "extraFiles": [],
+    "extraResources": [
+      { "from": "THIRD_PARTY_NOTICES.md", "to": "THIRD_PARTY_NOTICES.md" },
+      { "from": "LICENSE-GPL.txt", "to": "LICENSE-GPL.txt" },
+      { "from": "LICENSE-MIT.txt", "to": "LICENSE-MIT.txt" },
+      { "from": "third-party-licenses", "to": "third-party-licenses" },
+      { "from": "node_modules/electron/dist/LICENSES.chromium.html", "to": "third-party-licenses/electron/LICENSES.chromium.html" }
+    ],
     "directories": {
       "output": "electron/dist"
     }

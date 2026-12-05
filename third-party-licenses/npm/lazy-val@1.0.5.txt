@@ -1,0 +1,54 @@
+lazy-val@1.0.5
+
+Installed path: node_modules/lazy-val
+Declared license: MIT
+
+Source: node_modules/lazy-val/package.json
+
+{
+  "name": "lazy-val",
+  "version": "1.0.5",
+  "author": "Vladimir Krivosheev",
+  "license": "MIT",
+  "repository": "develar/lazy-val"
+}
+
+Source: third-party-licenses/scripts/license-templates/lazy-val-MIT.txt (downstream-supplied standard MIT text)
+
+lazy-val 1.0.5
+SPDX-License-Identifier: MIT
+Author (published package metadata): Vladimir Krivosheev
+Upstream release source: b69ad4119f1b19bdab13c61ee2fcc88d46b89071
+MIT declaration: https://github.com/develar/lazy-val/blob/b69ad4119f1b19bdab13c61ee2fcc88d46b89071/package.json
+
+Text supplied by the Modding Helper distributor on 2026-12-04 based on the
+package's explicit MIT declaration. This is not a LICENSE file retrieved from
+the lazy-val publisher and is not represented as publisher-approved wording.
+The standard MIT permission and disclaimer text below is reproduced from:
+https://opensource.org/license/mit
+
+The published package provides the author metadata above but no separate
+copyright notice or copyright year. Those missing particulars have not been
+invented; the author is identified as package metadata, not as an independently
+verified copyright-holder declaration. Any later publisher-supplied notice
+should be preserved when available.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

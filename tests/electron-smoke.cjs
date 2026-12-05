@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, shell } = require('electron');
+const { app, BrowserWindow, clipboard, shell, dialog } = require('electron');
 const { withTimeout, waitFor } = require('./helpers/wait.cjs');
 const sourceRoot = path.resolve(__dirname, '..');
 const root = process.env.MODDING_HELPER_SMOKE_APP || sourceRoot;
@@ -28,6 +28,8 @@ const openedLinks = [];
 shell.openExternal = async url => { openedLinks.push(url); };
 const openedFolders = [];
 shell.openPath = async folder => { openedFolders.push(folder); return ''; };
+let skinDialogResult = { canceled: true, filePaths: [] };
+dialog.showOpenDialog = async () => skinDialogResult;
 const runtimeErrors = [];
 const windowEvents = [];
 app.on('browser-window-created', (_, win) => {
@@ -130,6 +132,138 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'typeof require'), 'undefined');
   assert.equal(main.webContents.getLastWebPreferences().sandbox, true);
   console.log('PASS startup and sandbox');
+  await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin')?.options.length === 1`), 'Default skin option');
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').options[0].textContent === i18n[document.documentElement.lang].electronSoundDefault`), true);
+  const skinOsu = fs.mkdtempSync(path.join(output, 'local-osu-'));
+  for (const skin of ['Full 日本語', 'Partial', 'Empty']) fs.mkdirSync(path.join(skinOsu, 'Skins', skin), { recursive: true });
+  // Original silent PCM fixture; never read or copy any user's actual skin.
+  const skinWav = Buffer.alloc(44 + 1600);
+  skinWav.write('RIFF', 0); skinWav.writeUInt32LE(skinWav.length - 8, 4); skinWav.write('WAVEfmt ', 8);
+  skinWav.writeUInt32LE(16, 16); skinWav.writeUInt16LE(1, 20); skinWav.writeUInt16LE(1, 22);
+  skinWav.writeUInt32LE(8000, 24); skinWav.writeUInt32LE(16000, 28); skinWav.writeUInt16LE(2, 32);
+  skinWav.writeUInt16LE(16, 34); skinWav.write('data', 36); skinWav.writeUInt32LE(1600, 40);
+  for (const name of ['hitnormal', 'hitclap', 'hitfinish', 'hitwhistle']) {
+    fs.writeFileSync(path.join(skinOsu, 'Skins', 'Full 日本語', `taiko-normal-${name}.wav`), skinWav);
+  }
+  fs.writeFileSync(path.join(skinOsu, 'Skins', 'Partial', 'taiko-normal-hitnormal.wav'), skinWav);
+  async function chooseSkinFolder(folder) {
+    skinDialogResult = folder ? { canceled: false, filePaths: [folder] } : { canceled: true, filePaths: [] };
+    await evaluate(main, `document.getElementById('etb-osu-folder-choose').click(); true`);
+    await until(async () => await evaluate(main, `!document.getElementById('etb-osu-folder-choose').disabled`), 'skin folder dialog result');
+  }
+  async function selectSoundSkin(name, expectedKey) {
+    await evaluate(main, `(() => { const s = document.getElementById('etb-sound-skin'); s.value = ${JSON.stringify(name)}; s.dispatchEvent(new Event('change')); })()`);
+    await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang][${JSON.stringify(expectedKey)}]`), 'skin audio status ' + expectedKey);
+  }
+  await chooseSkinFolder(skinOsu);
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').value`), '');
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').options.length`), 4);
+  await selectSoundSkin('Partial', 'electronSkinPartial');
+  await selectSoundSkin('Empty', 'electronSkinUsingDefault');
+  await selectSoundSkin('Full 日本語', 'electronSkinUsing');
+  await chooseSkinFolder(null); // cancellation preserves the selected skin
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').value`), 'Full 日本語');
+  await chooseSkinFolder(output); // invalid folder preserves the last valid setting
+  assert.equal(await evaluate(main, `document.getElementById('etb-osu-folder-path').value`), skinOsu);
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang].electronSkinInvalidFolder`), true);
+  assert.ok((await evaluate(main, `window.electronAPI.selectSoundSkin('../outside')`)).error);
+  fs.renameSync(path.join(skinOsu, 'Skins', 'Full 日本語'), path.join(skinOsu, 'Skins', 'Moved'));
+  await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang].electronSkinMissing`), 'missing selected skin fallback');
+  assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').value`), 'Full 日本語');
+  fs.renameSync(path.join(skinOsu, 'Skins', 'Moved'), path.join(skinOsu, 'Skins', 'Full 日本語'));
+  await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang].electronSkinUsing`), 'restored selected skin');
+  console.log('PASS local skin folder dialog, formats, fallback, cancellation and recovery');
+  await evaluate(main, `document.getElementById('langJa').click(); document.getElementById('toggleTabSettings').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('electron-layout').classList.contains('etb-settings') && document.getElementById('etb-osu-folder-choose').textContent === 'フォルダを選択'`), 'localized sound settings');
+  // A first capture also requests painting for the hidden test window.
+  await main.webContents.capturePage();
+  fs.writeFileSync(path.join(output, 'skin-hit-sound-settings.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
+  const defaultAudio = await evaluate(main, `(async () => {
+    const rate = 44100;
+    const ctx = new OfflineAudioContext(1, Math.ceil(rate * 3.8), rate);
+    const synth = createTaikoHitSynth(ctx);
+    synth.don(false, 0.01); synth.kat(false, 0.85);
+    synth.don(true, 1.30); synth.kat(true, 2.15);
+    // 240 BPMの16分間隔（62.5ms）で連打しても、次の打撃に余韻を持ち越さない。
+    for (let i = 0; i < 16; i++) synth[i % 2 ? 'kat' : 'don'](false, 2.6 + i * 0.0625);
+    const rendered = await ctx.startRendering();
+    const samples = rendered.getChannelData(0);
+    const rms = (start, end) => {
+      const values = samples.subarray(Math.floor(start * rate), Math.floor(end * rate));
+      return Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / values.length);
+    };
+    let peak = 0;
+    for (const value of samples) {
+      if (!Number.isFinite(value)) throw new Error('Non-finite Default waveform');
+      peak = Math.max(peak, Math.abs(value));
+    }
+    const wav = new Uint8Array(44 + samples.length * 2);
+    const view = new DataView(wav.buffer);
+    const tag = (offset, value) => { for (let i = 0; i < value.length; i++) wav[offset + i] = value.charCodeAt(i); };
+    tag(0, 'RIFF'); view.setUint32(4, wav.length - 8, true); tag(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); tag(36, 'data'); view.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) view.setInt16(44 + i * 2, Math.round(samples[i] * 32767), true);
+    let binary = '';
+    for (let i = 0; i < wav.length; i += 8192) binary += String.fromCharCode(...wav.subarray(i, i + 8192));
+    synth.dispose();
+    return { wav: btoa(binary), peak, donRms: rms(0.01, 0.04), katRms: rms(0.85, 0.875),
+      tailRms: Math.max(rms(0.07, 0.12), rms(0.895, 0.945)) };
+  })()`);
+  assert.ok(defaultAudio.peak > 0.9 && defaultAudio.peak < 1, 'Default has a useful peak level without clipping');
+  assert.ok(defaultAudio.donRms > 0.20, 'Default don has enough body volume');
+  assert.ok(defaultAudio.katRms > 0.12, 'Default kat is audible');
+  assert.ok(defaultAudio.tailRms < 0.00001, 'Default hits end before the next 240 BPM sixteenth note');
+  fs.writeFileSync(path.join(output, 'default-hit-sounds.wav'), Buffer.from(defaultAudio.wav, 'base64'));
+  console.log('PASS rendered Default sounds', JSON.stringify({ ...defaultAudio, wav: undefined }));
+  const glowSample = await evaluate(main, `(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 280;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#1a1a1f'; ctx.fillRect(0, 0, 960, 280);
+    [1, 0.5, 0].forEach((alpha, index) => {
+      const x = 160 + index * 320;
+      drawTaikoKiaiGlow(ctx, x, 130, 45, 170, 42, index * 320, (index + 1) * 320, alpha);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, 130, 42, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ddd'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(['Kiai', 'Fade 50%', 'Off'][index], x, 245);
+    });
+    return canvas.toDataURL('image/png').split(',')[1];
+  })()`);
+  fs.writeFileSync(path.join(output, 'kiai-glow.png'), Buffer.from(glowSample, 'base64'));
+  const glowLanes = await evaluate(main, `(() => {
+    const canvas = document.createElement('canvas');
+    Object.defineProperties(canvas, { clientWidth: { value: 960 }, clientHeight: { value: 440 } });
+    const diffs = Array.from({ length: 4 }, (_, lane) => ({
+      name: 'Lane ' + (lane + 1), red: [],
+      notes: [{ time: 1000, kind: 'don', big: true, vel: 0.3 },
+        { time: 1500, kind: 'kat', big: false, vel: 0.3 }],
+      barlines: [{ time: 1000, vel: 0.3, major: true }, { time: 1500, vel: 0.3, major: true }],
+      marks: { kiai: lane % 2 === 0 ? [{ start: 0, end: 2000 }] : [] }
+    }));
+    drawTaikoSpread(canvas, diffs, 500, { svMode: true, highlightKiai: true });
+    const geometry = canvas.__spreadGeom;
+    for (const hit of geometry.hits.filter(hit => hit.note.big)) {
+      if (geometry.laneH - hit.r * 2 < 8) throw new Error('Large note leaves too little barline margin');
+    }
+    // Test actual Canvas clipping on a tight lane, independently of neighboring glows.
+    const isolated = document.createElement('canvas'); isolated.width = 160; isolated.height = 100;
+    const ctx = isolated.getContext('2d');
+    drawTaikoKiaiGlow(ctx, 80, 50, 20, 60, 28, 0, 160, 1);
+    const pixels = ctx.getImageData(0, 0, 160, 100).data;
+    for (let y = 0; y < 100; y++) {
+      if (y >= 21 && y < 79) continue;
+      for (let x = 0; x < 160; x++) {
+        if (pixels[(y * 160 + x) * 4 + 3] !== 0) throw new Error('Kiai glow crossed its lane boundary');
+      }
+    }
+    return canvas.toDataURL('image/png').split(',')[1];
+  })()`);
+  fs.writeFileSync(path.join(output, 'kiai-glow-lanes.png'), Buffer.from(glowLanes, 'base64'));
 
   const osuFile = path.join(output, 'Test - Security update (Test) [Oni].osu');
   fs.writeFileSync(osuFile, beatmap);
@@ -468,7 +602,13 @@ app.whenReady().then(async () => {
     await evaluate(main, 'window.requestAnimationFrame = window.__smokeSavedRaf; delete window.__smokeSavedRaf; true');
   }
   console.log('PASS reload and settings without animation frames');
+  await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin').value === 'Full 日本語' && document.getElementById('etb-sound-skin-status').textContent === i18n.ja.electronSkinUsing`), 'saved sound skin after reload');
+  assert.equal(await evaluate(main, `document.getElementById('etb-osu-folder-path').value`), skinOsu);
   fs.writeFileSync(path.join(output, 'mapset-loading-settings.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `window.electronAPI.clearSkinOsuFolder()`);
+  await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-osu-folder-path').value === '' && document.getElementById('etb-sound-skin').value === ''`), 'cleared sound skin');
+  console.log('PASS local skin persistence and clearing');
   console.log('PASS multiple-audio loading policy and saved settings');
   // ブラウザ版と同じ、preload・Electronレイアウトなしの画面でも読み込めること。
   const browser = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
@@ -484,7 +624,7 @@ app.whenReady().then(async () => {
   assert.deepEqual(runtimeErrors, []);
   console.log(JSON.stringify({ status: 'passed', versions: process.versions,
     checks: ['startup', 'sandbox/preload', '.osu native paths and folder actions', 'clipboard IPC', 'preview drawing', 'preview settings', 'notepad', 'browser file loading',
-      'spectrogram decode/channels/resize', 'external links', 'osu timestamp clicks and chart navigation', 'timing/chart popouts', 'metadata card escaping', 'hidden test windows', 'chart synchronization', '.osz loading', 'language switching', 'multiple-audio mapset policy and persistence'] }));
+      'spectrogram decode/channels/resize', 'external links', 'osu timestamp clicks and chart navigation', 'timing/chart popouts', 'metadata card escaping', 'hidden test windows', 'chart synchronization', '.osz loading', 'language switching', 'local skin sounds and persistence', 'multiple-audio mapset policy and persistence'] }));
   clearTimeout(deadline);
   app.exit(0);
 }).catch(error => {

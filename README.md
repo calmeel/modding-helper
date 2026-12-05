@@ -7,7 +7,8 @@
 
   <p>
     <a href="https://github.com/calmeel/modding-helper/releases/latest"><img src="https://img.shields.io/github/v/release/calmeel/modding-helper?label=release" alt="Latest release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/calmeel/modding-helper" alt="MIT License"></a>
+    <a href="LICENSE-GPL.txt"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="GPLv3"></a>
+    <a href="THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/badge/third--party-MIT%20%26%20others-lightgrey" alt="Third-party licenses"></a>
     <img src="https://img.shields.io/badge/platform-Web%20%7C%20Windows-1689c7" alt="Web and Windows">
   </p>
 </div>
@@ -37,9 +38,7 @@ After opening the app, load a `.osu` or `.osz` file and select the checks you wa
 
 ## Development
 
-Developer documentation is collected in [`docs/development/`](docs/development/):
-[real-time monitoring](docs/development/realtime-monitoring.md) and
-[spectrogram](docs/development/spectrogram.md).
+Developer documentation is collected in [`docs/development/`](docs/development/).
 
 Use Node.js 24.22.2 or newer (see `.node-version`).<br>
 The desktop app uses its own Node.js runtime bundled with Electron.
@@ -67,4 +66,14 @@ If you find a bug or have a feature request, please let me know through [GitHub 
 
 ## License
 
-[MIT License](LICENSE)
+Copyright (c) 2026 calmeel.
+
+Modding Helper is distributed under the [GNU GPL version 3 only](LICENSE-GPL.txt)
+(`GPL-3.0-only`). The [MIT text](LICENSE-MIT.txt) preserves the project's earlier
+MIT notice; it applies to code actually received under that grant and does not
+provide an MIT alternative for the current application as a whole. Third-party
+components retain their original licenses and copyright notices.
+
+See [third-party notices](THIRD_PARTY_NOTICES.md) and the
+[package-by-package license index](third-party-licenses/README.md).
+The two root license texts describe different scopes, not a dual-license offer.

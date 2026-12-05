@@ -1,4 +1,39 @@
-// 太鼓の効果音（ドン/カツ）を Web Audio で合成する。音源ファイル不要。
+// 音域の違う短いクリックを合成する。録音音源は使わない。
+function createTaikoDefaultBuffer(ctx, kind) {
+  const don = kind === 'don';
+  // 連打でも余韻が重なりにくい長さ。末尾はフェードしてクリックを避ける。
+  const duration = don ? 0.060 : 0.045;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  // ドンは丸い木片風、カツは明るいクリック。低い胴鳴りや音程変化は付けない。
+  const modes = don
+    ? [[650, 0.64, 0.012], [1370, 0.25, 0.008], [2310, 0.10, 0.005]]
+    : [[1850, 0.40, 0.009], [3170, 0.22, 0.006], [4630, 0.08, 0.004]];
+  let seed = don ? 0x13579bdf : 0x2468ace;
+  let low = 0, body = 0, peak = 0;
+  const lowAlpha = 1 - Math.exp(-2 * Math.PI * (don ? 2800 : 6500) / ctx.sampleRate);
+  const bodyAlpha = 1 - Math.exp(-2 * Math.PI * (don ? 450 : 1600) / ctx.sampleRate);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / ctx.sampleRate;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    low += lowAlpha * (noise - low);
+    body += bodyAlpha * (low - body);
+    let value = (low - body) * (don ? 0.22 : 0.65) * Math.exp(-t / (don ? 0.006 : 0.005));
+    for (const [frequency, amplitude, decay] of modes) {
+      value += amplitude * Math.sin(2 * Math.PI * frequency * t) * Math.exp(-t / decay);
+    }
+    const attack = 1 - Math.exp(-t / 0.0005);
+    const release = Math.min(1, (duration - t) / 0.006);
+    samples[i] = value * attack * release;
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  // 音量はキットの共通ゲインで制御し、波形は余裕を残して正規化する。
+  if (peak) for (let i = 0; i < samples.length; i++) samples[i] *= 0.98 / peak;
+  return buffer;
+}
+
+// ドン/カツを区別するクリック音を Web Audio で合成する。音源ファイル不要。
 function createTaikoHitSynth(extCtx) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx && !extCtx) return null;
@@ -18,79 +53,68 @@ function createTaikoHitSynth(extCtx) {
     }
     activeSources.clear();
   };
-  let noiseBuf = null;
-  const getNoise = () => {
-    if (noiseBuf) return noiseBuf;
-    const len = Math.floor(ctx.sampleRate * 0.1);
-    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return noiseBuf;
-  };
+  const buffers = {};
+  let disposed = false;
   const at = (when) => (when && when > ctx.currentTime ? when : ctx.currentTime);
-  // ドン（低い太鼓）: サイン波を素早く下げて減衰。when=発音予定時刻(ctx時間)
-  const don = (big, when) => {
+  const play = (kind, big, when) => {
+    if (disposed) return;
     const t = at(when);
-    const g = ctx.createGain();
-    g.connect(master);
-    const v = big ? 0.95 : 0.6;
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    const o = trackSource(ctx.createOscillator());
-    o.type = "sine";
-    o.frequency.setValueAtTime(190, t);
-    o.frequency.exponentialRampToValueAtTime(80, t + 0.11);
-    o.connect(g);
-    o.start(t); o.stop(t + 0.2);
-  };
-  // カツ（高い縁）: バンドパスしたノイズ短音
-  const kat = (big, when) => {
-    const t = at(when);
-    const dur = 0.07;
+    if (!buffers[kind]) buffers[kind] = createTaikoDefaultBuffer(ctx, kind);
     const src = trackSource(ctx.createBufferSource());
-    src.buffer = getNoise();
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.7;
+    src.buffer = buffers[kind];
     const g = ctx.createGain();
-    const v = big ? 0.7 : 0.42;
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(bp); bp.connect(g); g.connect(master);
-    src.start(t); src.stop(t + dur);
+    g.gain.value = big ? 1 : 0.92;
+    src.connect(g);
+    g.connect(master);
+    src.start(t);
   };
+  const don = (big, when) => play('don', big, when);
+  const kat = (big, when) => play('kat', big, when);
   const resume = () => { if (ctx.state === "suspended") ctx.resume(); };
   const setVolume = (v) => { master.gain.value = Math.max(0, Math.min(1, v)); };
-  return { don, kat, resume, setVolume, stopAll, ctx };
+  const dispose = () => { disposed = true; stopAll(); master.disconnect(); };
+  return { don, kat, resume, setVolume, stopAll, dispose, ctx };
 }
 
-// 自前の音源ファイル（base64データURLのマップ）から効果音キットを作る。
-//   soundMap: { don, kat, donBig?, katBig? }（各 data:URL 文字列）
+// ユーザーが選択したローカル音源から効果音キットを作る。
+//   soundMap: { don?, kat?, donBig?, katBig? }（各 data:URL または候補配列）
 // createTaikoHitSynth と同じ { don(big), kat(big), resume } を返す。
 function createTaikoSampleKit(soundMap, extCtx) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  if ((!Ctx && !extCtx) || !soundMap || (!soundMap.don && !soundMap.kat)) return null;
+  if ((!Ctx && !extCtx) || !soundMap) return null;
   const ctx = extCtx || new Ctx();   // 外部 ctx があれば共用（音楽と時計を揃えるため）
   const master = ctx.createGain();       // 音量マスター
   master.gain.value = 1;
   master.connect(ctx.destination);
+  const fallback = createTaikoHitSynth(ctx);
+  let disposed = false;
   const activeSources = new Set();
   const stopAll = () => {
+    if (fallback) fallback.stopAll();
     for (const source of activeSources) {
       try { source.stop(); } catch (_) {}
     }
     activeSources.clear();
   };
   const buffers = { don: null, kat: null, donBig: null, katBig: null };
-  Object.keys(buffers).forEach((k) => {
-    if (!soundMap[k]) return;
-    fetch(soundMap[k])
-      .then((r) => r.arrayBuffer())
-      .then((b) => ctx.decodeAudioData(b))
-      .then((buf) => { buffers[k] = buf; })
-      .catch(() => {});
-  });
+  const ready = Promise.all(Object.keys(buffers).map(async key => {
+    const candidates = Array.isArray(soundMap[key]) ? soundMap[key] : [soundMap[key]];
+    for (const url of candidates) {
+      if (!url || disposed) break;
+      try {
+        const response = await fetch(url);
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (!disposed) buffers[key] = buffer;
+        break;
+      } catch (_) { /* Try the next format, then the default for this hit type. */ }
+    }
+  })).then(() => ({
+    available: Object.values(buffers).filter(Boolean).length,
+    defaultCount: [!buffers.don, !buffers.kat, !(buffers.donBig || buffers.don),
+      !(buffers.katBig || buffers.kat)].filter(Boolean).length,
+  }));
   const play = (buf, vol, when) => {
-    if (!buf) return;
+    if (!buf || disposed) return;
     const src = ctx.createBufferSource();
     activeSources.add(src);
     src.onended = () => activeSources.delete(src);
@@ -101,11 +125,26 @@ function createTaikoSampleKit(soundMap, extCtx) {
     src.start(when && when > ctx.currentTime ? when : ctx.currentTime);
   };
   return {
-    don: (big, when) => play(big && buffers.donBig ? buffers.donBig : buffers.don, big ? 1.0 : 0.85, when),
-    kat: (big, when) => play(big && buffers.katBig ? buffers.katBig : buffers.kat, big ? 1.0 : 0.85, when),
+    don: (big, when) => {
+      if (disposed) return;
+      const buffer = big && buffers.donBig ? buffers.donBig : buffers.don;
+      if (buffer) play(buffer, big ? 1.0 : 0.85, when);
+      else if (fallback) fallback.don(big, when);
+    },
+    kat: (big, when) => {
+      if (disposed) return;
+      const buffer = big && buffers.katBig ? buffers.katBig : buffers.kat;
+      if (buffer) play(buffer, big ? 1.0 : 0.85, when);
+      else if (fallback) fallback.kat(big, when);
+    },
     resume: () => { if (ctx.state === "suspended") ctx.resume(); },
-    setVolume: (v) => { master.gain.value = Math.max(0, Math.min(1, v)); },
+    setVolume: (v) => {
+      master.gain.value = Math.max(0, Math.min(1, v));
+      if (fallback) fallback.setVolume(v);
+    },
     stopAll,
+    dispose: () => { disposed = true; stopAll(); master.disconnect(); if (fallback) fallback.dispose(); },
+    ready,
     ctx
   };
 }

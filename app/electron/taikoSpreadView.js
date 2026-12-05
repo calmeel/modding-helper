@@ -240,36 +240,6 @@ function upperBoundTaikoNoteTime(notes, time) {
   return lo;
 }
 
-let taikoKiaiGlowImage = null;
-let taikoKiaiGlowLoadStarted = false;
-
-function getTaikoKiaiGlowImage() {
-  if (
-    !taikoKiaiGlowLoadStarted &&
-    typeof Image !== "undefined" &&
-    typeof document !== "undefined"
-  ) {
-    taikoKiaiGlowLoadStarted = true;
-    taikoKiaiGlowImage = new Image();
-    taikoKiaiGlowImage.decoding = "async";
-    taikoKiaiGlowImage.onerror = () => {
-      taikoKiaiGlowImage = null;
-    };
-    taikoKiaiGlowImage.src = new URL(
-      "images/taiko-glow.png",
-      document.baseURI
-    ).href;
-  }
-
-  return (
-    taikoKiaiGlowImage &&
-    taikoKiaiGlowImage.complete &&
-    taikoKiaiGlowImage.naturalWidth > 0
-  )
-    ? taikoKiaiGlowImage
-    : null;
-}
-
 const TAIKO_KIAI_GLOW_FADE_OUT_MS = 300;
 
 function taikoKiaiGlowAlphaAt(marks, time) {
@@ -331,46 +301,52 @@ function drawTaikoKiaiGlow(
   playX1,
   fadeAlpha
 ) {
-  const size = Math.min(
-    laneH * 1.3,
-    Math.max(laneH, bigRadius * 3.35)
-  );
-  const image = getTaikoKiaiGlowImage();
-
   ctx.save();
   ctx.beginPath();
-  ctx.rect(playX0, yTop, playX1 - playX0, laneH);
+  ctx.rect(playX0, yTop + 1, playX1 - playX0, Math.max(0, laneH - 2));
   ctx.clip();
 
-  if (image) {
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.56 * fadeAlpha;
-    ctx.drawImage(
-      image,
-      judgmentX - size / 2,
-      yMid - size / 2,
-      size,
-      size
-    );
-  } else {
-    ctx.globalAlpha = fadeAlpha;
-    const radius = Math.max(bigRadius * 1.35, laneH * 0.42);
-    const gradient = ctx.createRadialGradient(
-      judgmentX,
-      yMid,
-      bigRadius * 0.45,
-      judgmentX,
-      yMid,
-      radius
-    );
-    gradient.addColorStop(0, "rgba(255, 210, 45, 0.52)");
-    gradient.addColorStop(0.55, "rgba(255, 145, 25, 0.24)");
-    gradient.addColorStop(1, "rgba(255, 100, 10, 0)");
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(judgmentX, yMid, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // ドン・カツと同じCanvas描画。スキン画像やそのピクセルデータは使用しない。
+  const padding = Math.max(2, Math.min(5, laneH * 0.05));
+  const topRoom = Math.max(1, yMid - yTop - padding);
+  const bottomRoom = Math.max(1, yTop + laneH - yMid - padding);
+  // 円だけでなくハネ・ぼかしまで入る余白を確保する。
+  // 上端ぎりぎりまで拡大すると、クリップでハネが水平に切れてしまう。
+  const radius = Math.min(bigRadius * 1.22, topRoom * 0.82, bottomRoom * 0.82);
+  const tipHeight = Math.min(radius * 1.38, topRoom * 0.96);
+  const haloRadius = Math.min(radius * 1.25, topRoom, bottomRoom);
+  ctx.translate(judgmentX, yMid);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = Math.max(0, Math.min(1, fadeAlpha));
+
+  const halo = ctx.createRadialGradient(0, 0, radius * 0.65, 0, 0, haloRadius);
+  halo.addColorStop(0, "rgba(235, 165, 35, 0.18)");
+  halo.addColorStop(0.55, "rgba(235, 135, 20, 0.10)");
+  halo.addColorStop(1, "rgba(255, 100, 10, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // オレンジの帯は判定円の内外にまたがる。境界を重ねた塗り分けでなく
+  // 連続したグラデーションにして、黄色も少し落ち着いた明るさにする。
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  glow.addColorStop(0, 'rgba(235, 195, 45, 0.86)');
+  glow.addColorStop(0.50, 'rgba(235, 195, 45, 0.86)');
+  glow.addColorStop(0.72, 'rgba(232, 170, 30, 0.86)');
+  glow.addColorStop(0.88, 'rgba(235, 135, 18, 0.84)');
+  glow.addColorStop(1, 'rgba(230, 125, 15, 0.48)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 1.5);
+  // 右上だけハネを付けるが、先端・制御点もレーンの内側に収める。
+  const smallTipHeight = radius + (tipHeight - radius) * 0.55;
+  ctx.bezierCurveTo(radius * 0.30, -radius, radius * 0.48, -smallTipHeight, radius * 0.63, -smallTipHeight);
+  ctx.bezierCurveTo(radius * 0.67, -smallTipHeight, radius * 0.69, -radius * 0.92, radius * 0.77, -Math.min(tipHeight, radius * 1.02));
+  ctx.bezierCurveTo(radius * 0.91, -Math.min(tipHeight, radius * 1.12), radius * 1.04, -tipHeight, radius * 1.12, -tipHeight);
+  ctx.bezierCurveTo(radius * 1.2, -radius * 0.82, radius, -radius * 0.4, radius, 0);
+  ctx.closePath();
+  ctx.fill();
 
   ctx.restore();
 }
@@ -439,15 +415,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   }
 
   const topPad = 4, botPad = 4;
-  /* レーン高さはノーツに合わせたタイトなサイズ。
-     大音符の直径は radius*3 なので、それに少しだけ余白を足した高さを基準にし、
+  /* 大音符の直径は radius*3。上下に小節線とKiai発光が見える余白を足し、
      譜面数が多くて入りきらない場合だけ均等割りに縮める。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
   const availH = (cssH - topPad - botPad) / n;
-  const laneH  = Math.max(24, Math.min(rWant * 3.3, availH));
+  const laneH  = Math.max(24, Math.min(rWant * 3.9, availH));
   /* サークル半径は常に実機縮尺（等速表示でも同じ大きさ）。
      譜面数が多くレーンが縮んだ時だけ、大音符が収まるように小さくする。 */
-  const radius = Math.max(4, Math.min(rWant, laneH * 0.32)); // 大音符=laneH*0.48 まで
+  const radius = Math.max(4, Math.min(rWant, (laneH - 6) / 3.8));
   const bigR   = radius * 1.5;
   /* ゲーム画面表示(svMode)の横スクロール縮尺。
      ノーツが実機縮尺(rWant)より小さくクランプされた分だけ、横方向も同じ比率で縮める。

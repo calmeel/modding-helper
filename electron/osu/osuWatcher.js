@@ -1,3 +1,7 @@
+// Modding Helper — Copyright (c) 2026 calmeel
+// SPDX-License-Identifier: GPL-3.0-only
+// Monitoring integration modified for Modding Helper, 2026-12-06.
+// Implementation references and retained notices: THIRD_PARTY_NOTICES.md.
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');

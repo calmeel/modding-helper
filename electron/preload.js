@@ -22,6 +22,10 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('electronAPI', {
   revealStartupUI,
+  getSkinSounds: () => ipcRenderer.invoke('skin-sounds-state'),
+  chooseSkinOsuFolder: () => ipcRenderer.invoke('skin-sounds-choose-folder'),
+  clearSkinOsuFolder: () => ipcRenderer.invoke('skin-sounds-clear'),
+  selectSoundSkin: name => ipcRenderer.invoke('skin-sounds-select', name),
   setLanguage: (lang) => ipcRenderer.send('app-language-changed', lang),
   copyText: (text) => ipcRenderer.invoke('clipboard-write-text', String(text)),
   getPathForFile: (file) => webUtils.getPathForFile(file),

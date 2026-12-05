@@ -1,4 +1,8 @@
 ﻿# Node.js が UTF-8 で stdout を読むため、出力エンコードを UTF-8 に固定する
+# Modding Helper — Copyright (c) 2026 calmeel
+# SPDX-License-Identifier: GPL-3.0-only
+# Reader integration modified for Modding Helper, 2026-12-06.
+# Implementation references and retained notices: THIRD_PARTY_NOTICES.md.
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding            = [System.Text.Encoding]::UTF8
 

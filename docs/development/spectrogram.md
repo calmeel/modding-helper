@@ -1,8 +1,11 @@
 # Electron spectrogram
 
 The reference is Spek **0.8.5**, matching the supplied comparison screenshot.
-This feature uses independently implemented JavaScript FFT and rendering code;
-it does not bundle Spek, BASS, or an external decoder.
+This feature uses the app's JavaScript FFT and rendering code, with Spek source
+consulted for numerical/display conditions. It does not bundle the Spek
+executable, BASS, or an external decoder. See
+[third-party notices](../../THIRD_PARTY_NOTICES.md) for provenance and applicable
+licenses; this document does not establish copyright independence.
 
 ## Numerical and display conventions
 

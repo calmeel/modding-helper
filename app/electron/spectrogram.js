@@ -1,5 +1,9 @@
+// Modding Helper — Copyright (c) 2026 calmeel
+// SPDX-License-Identifier: GPL-3.0-only
+// Spectrogram behavior aligned with Spek 0.8.5; modified implementation,
+// 2026-12-06. Upstream authors/notices: THIRD_PARTY_NOTICES.md.
 // スペクトログラム（音声の周波数成分の時間変化）を描くコア。
-// exe 専用タブから使う。Spek 0.8.5 の数値仕様に合わせた独立実装。
+// exe 専用タブから使う。Spek 0.8.5 の数値・表示条件を参照（THIRD_PARTY_NOTICES.md）。
 //
 // モッディング用途の主眼は「高音がどこでカットされているか」の可視化。
 // 低品質な MP3 の再エンコード（例: 128kbps で 16kHz 以上がバッサリ落ちる）を目で見つける。

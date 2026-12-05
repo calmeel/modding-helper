@@ -41,7 +41,9 @@ installed by this Electron app.
 
 This list records references, not a determination of which portions are copied
 or adapted. It does not replace any third-party copyright/license notices or
-change the repository's license. Licensing changes are handled separately.
+change the repository's GPL-3.0-only declaration.
+See [third-party notices](../../THIRD_PARTY_NOTICES.md) for retained license
+documents and the limits of the recorded provenance.
 
 ## Development and tests
 
