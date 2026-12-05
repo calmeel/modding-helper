@@ -126,11 +126,14 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       try { localStorage.setItem('moddingHelperPreviewSnap', String(spSnap)); } catch (e) {}
       updateSnapUi();
     };
-    var spSnapEl = spBar.querySelector('#etb-spread-snap2');
-    if (spSnapEl) spSnapEl.addEventListener('wheel', function (e) {
+    var stepSnap = function (direction) {
       var cur = SP_SNAP_DIVS.indexOf(spSnap);
       if (cur < 0) cur = SP_SNAP_DIVS.indexOf(4);
-      setSnapByIndex(cur + (e.deltaY < 0 ? 1 : -1)); // 上スクロール=細かく(分割大)
+      setSnapByIndex(cur + direction);
+    };
+    var spSnapEl = spBar.querySelector('#etb-spread-snap2');
+    if (spSnapEl) spSnapEl.addEventListener('wheel', function (e) {
+      if (e.deltaY !== 0) stepSnap(e.deltaY < 0 ? 1 : -1); // 上スクロール=細かく(分割大)
       e.preventDefault();
     }, { passive: false });
     if (spSnapSlider) spSnapSlider.addEventListener('input', function () {
@@ -330,6 +333,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       getDiffs: function () { return getVisibleSpreadDiffs(getSpreadDiffs()); },
       getRed: function () { return spreadRefRed(getSpreadDiffs()); },
       getSnap: function () { return spSnap; }, getPxPerMs: function () { return spPxPerMs; },
+      stepSnap: stepSnap,
       setZoom: setSpZoom, getTime: getSpreadTime, setManual: function (t) { setSpreadManual(t); },
       getAudio: function () { return spAudio; }, hasAudio: function () { return !!spAudioSrcRef; },
       getDuration: function () { return getSpreadDuration(); },

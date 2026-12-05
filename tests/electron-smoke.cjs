@@ -378,6 +378,30 @@ app.whenReady().then(async () => {
   console.log('PASS spectrogram calibration, channels, resizing and cancellation');
   await evaluate(main, `document.getElementById('etb-tab-preview').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 1`), 'preview canvas drawing');
+  const snapWheel = await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const slider = document.getElementById('etb-spread-snap-slider');
+    const label = document.getElementById('etb-spread-snap-val');
+    const originalIndex = slider.value;
+    const zoomBefore = document.getElementById('etb-spread-zoomlabel').textContent;
+    const setIndex = index => { slider.value = String(index); slider.dispatchEvent(new Event('input')); };
+    const wheel = deltaY => canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, ctrlKey: true, cancelable: true }));
+    setIndex(3);
+    const prevented = !wheel(-100);
+    const finer = [label.textContent, slider.value, localStorage.getItem('moddingHelperPreviewSnap')];
+    wheel(100);
+    const coarser = label.textContent;
+    setIndex(0); wheel(100);
+    const minimum = label.textContent;
+    setIndex(slider.max); wheel(-100);
+    const maximum = label.textContent;
+    setIndex(originalIndex);
+    return { prevented, finer, coarser, minimum, maximum,
+      unchangedZoom: zoomBefore === document.getElementById('etb-spread-zoomlabel').textContent };
+  })()`);
+  assert.deepEqual(snapWheel, { prevented: true, finer: ['1/6', '4', '6'], coarser: '1/4',
+    minimum: '1/1', maximum: '1/16', unchangedZoom: true });
+  console.log('PASS Ctrl-wheel snap direction, bounds, saved value and toolbar synchronization');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
   console.log('PASS preview controller and note drawing');
   await evaluate(main, `document.getElementById('etb-tab-notepad').click(); true`);

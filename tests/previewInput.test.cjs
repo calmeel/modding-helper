@@ -33,6 +33,7 @@ function fixture() {
   const audio = { paused: true, currentTime: 1, duration: 10,
     pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } };
   let active = true, clock = 1000, lane = 0, copies = 0, toggles = 0, silences = 0, resets = 0, zoom = 1;
+  const snapSteps = [];
   const scope = vm.createContext({ document, window, performance: { now: () => clock } });
   for (const file of ['previewHitTesting.js', 'previewInput.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../electron/inject', file), 'utf8'), scope);
@@ -40,6 +41,7 @@ function fixture() {
   const input = scope.createElectronPreviewInput({ canvas, playback,
     isActive: () => active, getDiffs: () => diffs,
     getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => 4,
+    stepSnap: direction => snapSteps.push(direction),
     getPxPerMs: () => zoom, setZoom: value => { zoom = value; },
     getTime: () => playback.manualTime, setManual: value => { playback.manualTime = value; },
     getAudio: () => audio, hasAudio: () => true, getDuration: () => 10000,
@@ -53,7 +55,7 @@ function fixture() {
   return { input, canvas, progress, document, window, playback, audio, noteA, noteB, noteC, click,
     setActive: value => { active = value; }, advance: ms => { clock += ms; },
     lane: () => lane, copies: () => copies, toggles: () => toggles,
-    silences: () => silences, resets: () => resets, zoom: () => zoom };
+    silences: () => silences, resets: () => resets, zoom: () => zoom, snapSteps };
 }
 
 test('preview clicks toggle additive notes and replace selections across difficulties', () => {
@@ -102,7 +104,7 @@ test('right drag starts scrubbing only after its threshold and pauses music', ()
   assert.equal(f.canvas.style.cursor, '');
 });
 
-test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl zooms', () => {
+test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl changes snap', () => {
   const f = fixture();
   f.audio.paused = false;
   f.canvas.fire('wheel', { deltaY: 1 });
@@ -114,9 +116,14 @@ test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl zooms'
   assert.equal(f.audio.paused, false);
   assert.equal(f.silences(), 2);
   assert.equal(f.resets(), 2);
-  f.canvas.fire('wheel', { deltaY: -1, ctrlKey: true });
-  assert.equal(f.zoom(), 1.15);
+  assert.equal(f.canvas.fire('wheel', { deltaY: -1, ctrlKey: true }).prevented, true);
+  f.canvas.fire('wheel', { deltaY: 1, ctrlKey: true });
+  f.canvas.fire('wheel', { deltaY: 0, ctrlKey: true });
+  assert.deepEqual(f.snapSteps, [1, -1]);
+  assert.equal(f.zoom(), 1);
   assert.equal(f.playback.manualTime, 1375);
+  assert.equal(f.audio.currentTime, 1.375);
+  assert.equal(f.audio.paused, false);
   assert.equal(f.silences(), 2);
 });
 

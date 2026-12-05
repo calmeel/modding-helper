@@ -1,6 +1,6 @@
 // プレビューの選択状態、ポインター操作、シークとキーボード操作を管理する。
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
-  getDiffs, getRed, getSnap, getPxPerMs, setZoom, getTime, setManual,
+  getDiffs, getRed, getSnap, stepSnap, getPxPerMs, setZoom, getTime, setManual,
   getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
   selectSoundLane, copyCurrentTimestamp, togglePlay }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
@@ -140,10 +140,10 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   /* 右ドラッグでコンテキストメニューが出ないように */
   spCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  /* ホイール: 通常=スナップ単位でシーク / Ctrl+ホイール=ズーム */
+  /* ホイール: 通常=スナップ単位でシーク / Ctrl+ホイール=ビートスナップ変更 */
   spCanvas.addEventListener('wheel', function (e) {
     if (e.ctrlKey) {
-      setZoom(getPxPerMs() * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+      if (e.deltaY !== 0) stepSnap(e.deltaY < 0 ? 1 : -1);
       e.preventDefault();
       return;
     }
