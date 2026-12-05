@@ -43,7 +43,7 @@ function fixture() {
     getPxPerMs: () => zoom, setZoom: value => { zoom = value; },
     getTime: () => playback.manualTime, setManual: value => { playback.manualTime = value; },
     getAudio: () => audio, hasAudio: () => true, getDuration: () => 10000,
-    silenceWheelSounds: () => silences++, resetHitSounds: () => resets++,
+    silenceSeekSounds: () => silences++, resetHitSounds: () => resets++,
     selectSoundLane: value => { lane = value; }, copyCurrentTimestamp: () => copies++, togglePlay: () => toggles++
   });
   const click = (x, y, keys = {}) => {
@@ -122,17 +122,22 @@ test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl zooms'
 
 test('double click and progress dragging align audio and clamp progress outside the bar', () => {
   const f = fixture();
+  f.audio.paused = false;
   f.canvas.fire('dblclick', { clientX: 100, clientY: 20 });
   assert.equal(f.playback.manualTime, 1500);
   assert.equal(f.audio.currentTime, 1.5);
+  assert.equal(f.silences(), 1);
   f.progress.fire('mousedown', { button: 2, clientX: 60 });
   assert.equal(f.playback.manualTime, 5000);
   f.window.fire('mousemove', { clientX: 200 });
   assert.equal(f.playback.manualTime, 10000);
   assert.equal(f.audio.currentTime, 10);
+  assert.equal(f.silences(), 3);
+  assert.equal(f.audio.paused, false);
   f.window.fire('mouseup');
   f.window.fire('mousemove', { clientX: 10 });
   assert.equal(f.playback.manualTime, 10000);
+  assert.equal(f.silences(), 3);
 });
 
 test('preview shortcuts respect visibility and text input while allowing focused checkboxes', () => {

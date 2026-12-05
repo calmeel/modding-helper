@@ -51,8 +51,43 @@ function harness(decode) {
     createBuffer: (_, size) => { const samples = new Float32Array(size); return { getChannelData: () => samples }; },
     async decodeAudioData(data) { requests.push(data); return decode ? decode(data) : { data }; },
     close() { throw new Error('Must not close shared context'); } };
-  return { kit: map => scope.createTaikoSampleKit(map, ctx), sources, gains, requests };
+  return { kit: map => scope.createTaikoSampleKit(map, ctx), sources, gains, requests, scope, ctx };
 }
+
+test('preview large seeks cancel skin and fallback hits and skip crossed notes', async () => {
+  const h = harness();
+  const kit = h.kit({ don: 'skin don' });
+  await kit.ready;
+  h.scope.performance = { now: () => 1000 };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../electron/inject/previewHitSounds.js'), 'utf8'), h.scope);
+  const scheduler = h.scope.createElectronPreviewHitSounds(30);
+  const notes = Array.from({ length: 1000 }, (_, i) => ({
+    time: 1050 + i * 50, kind: i % 2 ? 'kat' : 'don'
+  }));
+  const state = { playing: true, enabled: true, rate: 1, lane: 0, silentUntil: 0,
+    timingAdjustment: 0, audio: { currentTime: 1, readyState: 4 }, synth: kit };
+  const schedule = () => scheduler.schedule([{ notes }], state);
+  schedule();
+  assert.equal(h.sources.length, 2); // Skin don and Default kat in the first window.
+  const initial = h.sources.slice();
+  state.audio.currentTime = 40;
+  schedule();
+  assert.ok(initial.every(source => source.stops.length === 1));
+  assert.equal(h.sources.length, 4, 'Only the destination window sounds after a forward jump');
+  const forward = h.sources.slice(2);
+  state.audio.currentTime = 1;
+  schedule();
+  assert.ok(forward.every(source => source.stops.length === 1));
+  assert.equal(h.sources.length, 6, 'Backward jump schedules only the destination window');
+  // The input handler stops existing sources and resets reservations during a drag.
+  kit.stopAll(); scheduler.reset(); state.silentUntil = 1120;
+  state.audio.currentTime = 20; schedule();
+  state.audio.currentTime = 35; schedule();
+  assert.equal(h.sources.length, 6, 'No hits accumulate during continuous seeking');
+  state.silentUntil = 0;
+  schedule(); schedule();
+  assert.equal(h.sources.length, 8, 'Normal playback resumes once from the final position');
+});
 test('sample kit tries formats in order and uses the normal sound for missing big samples', async () => {
   const h = harness(data => { if (data === 'bad wav') throw new Error('corrupt'); return { data }; });
   const kit = h.kit({ don: ['bad wav', 'good ogg', 'unused mp3'], kat: ['kat'] });

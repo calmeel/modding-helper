@@ -1,7 +1,7 @@
 // プレビューの選択状態、ポインター操作、シークとキーボード操作を管理する。
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   getDiffs, getRed, getSnap, getPxPerMs, setZoom, getTime, setManual,
-  getAudio, hasAudio, getDuration, silenceWheelSounds, resetHitSounds,
+  getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
   selectSoundLane, copyCurrentTimestamp, togglePlay }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
      選択は 1 難易度内に限定する（osu! のタイムスタンプが 1 譜面を指すため）。
@@ -149,7 +149,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     }
     var wasPlaying = !!(getAudio() && !getAudio().paused);
     /* すでに先読み予約された音も止め、連続ホイール中の重なりを防ぐ。 */
-    silenceWheelSounds();
+    silenceSeekSounds();
     /* 連続で速く回すほど1ノッチの移動目盛りを増やす（単発はきっちり1目盛り） */
     var now = performance.now();
     if (now - spWheelLast < SP_WHEEL_GAP) spWheelAccel = Math.min(spWheelAccel + 1, SP_WHEEL_MAX);
@@ -184,6 +184,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var hit = spHitTest(p.x, p.y);
     if (hit && hit.note && Number.isFinite(hit.note.time)) {
       var target = hit.note.time;
+      silenceSeekSounds();
       /* 音源がある場合は、再生中・停止中を問わず音楽側の位置も揃える。 */
       if (getAudio() && hasAudio()) {
         try { getAudio().currentTime = target / 1000; } catch (_) {}
@@ -235,6 +236,8 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     if (r.width <= 0) return;
     var frac = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
     var target = frac * dur;
+    // 連続ドラッグ中はスキン音源の余韻と先読み予約も破棄する。
+    silenceSeekSounds();
     if (getAudio() && hasAudio()) { try { getAudio().currentTime = target / 1000; } catch (_) {} }
     /* 音源長の範囲内なので、ノーツ範囲へのクランプは通さず直接指定 */
     playback.manualTime = target;

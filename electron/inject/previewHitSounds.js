@@ -29,7 +29,7 @@ function createElectronPreviewHitSounds(baseDelayMs) {
     var playing = state.playing, spHitSounds = state.enabled, spSynth = state.synth;
     var spAudio = state.audio, spPlaybackRate = state.rate, spSoundLane = state.lane;
     var spSfxWheelSilentUntil = state.silentUntil;
-    /* ホイールシーク中は予約しない。終了後はその時点から新しく予約する。 */
+    /* シーク操作中は予約しない。終了後はその時点から新しく予約する。 */
     if (performance.now() < spSfxWheelSilentUntil) {
       spSfxLastSong = null; spSfxSchedTo = null; spSfxPlayFrom = null; return;
     }
@@ -48,6 +48,7 @@ function createElectronPreviewHitSounds(baseDelayMs) {
        追加の補正は不要（設定画面の「効果音タイミング補正」で手動微調整のみ）。 */
     /* シーク/巻き戻し/大ジャンプ → 予約位置をリセット（過去を鳴らさない） */
     if (spSfxLastSong == null || songNow < spSfxLastSong - 5 || songNow - spSfxLastSong > 300) {
+      if (spSfxLastSong != null && spSynth.stopAll) spSynth.stopAll();
       spSfxSchedTo = songNow;
       spSfxPlayFrom = null; // シーク直後も立ち上がりを待ち直す
     }

@@ -333,7 +333,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       setZoom: setSpZoom, getTime: getSpreadTime, setManual: function (t) { setSpreadManual(t); },
       getAudio: function () { return spAudio; }, hasAudio: function () { return !!spAudioSrcRef; },
       getDuration: function () { return getSpreadDuration(); },
-      silenceWheelSounds: function () {
+      silenceSeekSounds: function () {
         spSfxWheelSilentUntil = performance.now() + 120;
         if (spSynth && spSynth.stopAll) spSynth.stopAll();
         hitSounds.reset();
