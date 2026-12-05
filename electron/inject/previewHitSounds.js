@@ -69,6 +69,12 @@ function createElectronPreviewHitSounds(baseDelayMs) {
       var realWhen = function (songMs) {
         return ctxNow + (songMs - songNow) / 1000 / rate + offMs / 1000;
       };
+      // 先読み時点ではなく、各打点の曲時刻に有効なVolumeを使う。
+      var volumeAt = function (songMs) {
+        var info = window.getTaikoTimingInfoAt
+          ? window.getTaikoTimingInfoAt(diff.timingInfoPoints, songMs) : null;
+        return info && Number.isFinite(info.volume) ? info.volume / 100 : 1;
+      };
       for (var k = 0; k < notes.length; k++) {
         var note = notes[k];
         var nt = note.time;
@@ -88,7 +94,7 @@ function createElectronPreviewHitSounds(baseDelayMs) {
             var tt = ticks[ti];
             if (tt <= from) continue;
             if (tt > horizon) break;
-            spSynth.don(note.big, realWhen(tt));
+            spSynth.don(note.big, realWhen(tt), volumeAt(tt));
           }
           continue;
         }
@@ -106,14 +112,14 @@ function createElectronPreviewHitSounds(baseDelayMs) {
             var st = swellHits[si];
             if (st <= from) continue;
             if (st > horizon) break;
-            if (si % 2 === 0) spSynth.don(false, realWhen(st));
-            else spSynth.kat(false, realWhen(st));
+            if (si % 2 === 0) spSynth.don(false, realWhen(st), volumeAt(st));
+            else spSynth.kat(false, realWhen(st), volumeAt(st));
           }
           continue;
         }
         if (nt <= from) continue;
-        if (note.kind === 'don') spSynth.don(note.big, realWhen(nt));
-        else if (note.kind === 'kat') spSynth.kat(note.big, realWhen(nt));
+        if (note.kind === 'don') spSynth.don(note.big, realWhen(nt), volumeAt(nt));
+        else if (note.kind === 'kat') spSynth.kat(note.big, realWhen(nt), volumeAt(nt));
       }
     }
     spSfxSchedTo = horizon;

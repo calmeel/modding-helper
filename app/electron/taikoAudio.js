@@ -56,20 +56,20 @@ function createTaikoHitSynth(extCtx) {
   const buffers = {};
   let disposed = false;
   const at = (when) => (when && when > ctx.currentTime ? when : ctx.currentTime);
-  const play = (kind, big, when) => {
-    if (disposed) return;
+  const play = (kind, big, when, volume) => {
+    if (disposed || volume === 0) return;
     const t = at(when);
     if (!buffers[kind]) buffers[kind] = createTaikoDefaultBuffer(ctx, kind);
     const src = trackSource(ctx.createBufferSource());
     src.buffer = buffers[kind];
     const g = ctx.createGain();
-    g.gain.value = big ? 1 : 0.92;
+    g.gain.value = (big ? 1 : 0.92) * volume;
     src.connect(g);
     g.connect(master);
     src.start(t);
   };
-  const don = (big, when) => play('don', big, when);
-  const kat = (big, when) => play('kat', big, when);
+  const don = (big, when, volume = 1) => play('don', big, when, volume);
+  const kat = (big, when, volume = 1) => play('kat', big, when, volume);
   const resume = () => { if (ctx.state === "suspended") ctx.resume(); };
   const setVolume = (v) => { master.gain.value = Math.max(0, Math.min(1, v)); };
   const dispose = () => { disposed = true; stopAll(); master.disconnect(); };
@@ -125,17 +125,17 @@ function createTaikoSampleKit(soundMap, extCtx) {
     src.start(when && when > ctx.currentTime ? when : ctx.currentTime);
   };
   return {
-    don: (big, when) => {
-      if (disposed) return;
+    don: (big, when, volume = 1) => {
+      if (disposed || volume === 0) return;
       const buffer = big && buffers.donBig ? buffers.donBig : buffers.don;
-      if (buffer) play(buffer, big ? 1.0 : 0.85, when);
-      else if (fallback) fallback.don(big, when);
+      if (buffer) play(buffer, (big ? 1.0 : 0.85) * volume, when);
+      else if (fallback) fallback.don(big, when, volume);
     },
-    kat: (big, when) => {
-      if (disposed) return;
+    kat: (big, when, volume = 1) => {
+      if (disposed || volume === 0) return;
       const buffer = big && buffers.katBig ? buffers.katBig : buffers.kat;
-      if (buffer) play(buffer, big ? 1.0 : 0.85, when);
-      else if (fallback) fallback.kat(big, when);
+      if (buffer) play(buffer, (big ? 1.0 : 0.85) * volume, when);
+      else if (fallback) fallback.kat(big, when, volume);
     },
     resume: () => { if (ctx.state === "suspended") ctx.resume(); },
     setVolume: (v) => {

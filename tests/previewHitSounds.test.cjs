@@ -10,6 +10,7 @@ function fixture(notes) {
   scope.window = scope;
   scope.taikoDrumRollTickTimes = note => note.ticks;
   scope.taikoSwellHitTimes = note => note.ticks;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../app/electron/taikoTiming.js'), 'utf8'), scope);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../electron/inject/previewHitSounds.js'), 'utf8'), scope);
   const scheduler = scope.createElectronPreviewHitSounds(30);
   const state = {
@@ -17,13 +18,40 @@ function fixture(notes) {
     audio: { seeking: false, readyState: 4, currentTime: 1 },
     synth: {
       ctx: { currentTime: 10 },
-      don: (big, time) => calls.push({ kind: 'don', big, time }),
-      kat: (big, time) => calls.push({ kind: 'kat', big, time })
+      don: (big, time, volume) => calls.push({ kind: 'don', big, time, volume }),
+      kat: (big, time, volume) => calls.push({ kind: 'kat', big, time, volume })
     }
   };
   const diffs = [{ notes }];
-  return { scheduler, state, calls, diffs, schedule: () => scheduler.schedule(diffs, state) };
+  return { scheduler, state, calls, diffs, scope, schedule: () => scheduler.schedule(diffs, state) };
 }
+
+test('hit volumes use each hit time across timing changes, lanes and backward seeks', () => {
+  const f = fixture([1020, 1050, 1080, 1100].map(time => ({ time, kind: 'don' })));
+  f.diffs[0].timingInfoPoints = f.scope.parseTaikoTimingInfoPoints(
+    '[TimingPoints]\n0,500,4,1,0,100,1,0\n1050,-100,4,1,0,50,0,0\n1080,-100,4,1,0,0,0,0\n1100,500,4,1,0,80,1,0');
+  f.schedule();
+  assert.deepEqual(f.calls.map(c => c.volume), [1, 0.5, 0, 0.8]);
+  f.state.audio.currentTime = 0.95;
+  f.schedule();
+  assert.deepEqual(f.calls.slice(4).map(c => c.volume), [1, 0.5]);
+  f.diffs.push({ notes: [{ time: 1020, kind: 'kat' }] });
+  f.state.lane = 1; f.scheduler.reset(); f.schedule();
+  assert.equal(f.calls.at(-1).volume, 1, 'Missing timing data defaults to full volume');
+});
+
+test('roll and swell hits follow volume changes within their duration', () => {
+  const f = fixture([
+    { time: 900, endTime: 1200, kind: 'drumroll', ticks: [1020, 1080] },
+    { time: 900, endTime: 1200, kind: 'denden', ticks: [1040, 1100] }
+  ]);
+  f.diffs[0].timingInfoPoints = f.scope.parseTaikoTimingInfoPoints(
+    '[TimingPoints]\n0,500,4,1,0,100,1,0\n1050,-100,4,1,0,25,0,0');
+  f.state.rate = 0.5;
+  f.state.timingAdjustment = 100;
+  f.schedule();
+  assert.deepEqual(f.calls.map(c => c.volume), [1, 0.25, 1, 0.25]);
+});
 
 test('hit sounds schedule only future notes in the lookahead window, once', () => {
   const f = fixture([

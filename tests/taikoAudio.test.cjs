@@ -99,6 +99,30 @@ test('sample kit tries formats in order and uses the normal sound for missing bi
   assert.equal(h.gains.at(-1).gain.value, 0.85);
   kit.stopAll(); assert.ok(h.sources.every(s => s.stops.length));
 });
+
+test('per-hit volume scales skin and Default gains independently of master volume', async () => {
+  const h = harness();
+  const kit = h.kit({ don: 'skin don', donBig: 'skin big don' });
+  await kit.ready;
+  kit.setVolume(0.4);
+  kit.don(false, 12, 0.5);
+  assert.equal(h.gains.at(-1).gain.value, 0.85 * 0.5);
+  kit.don(true, 12.1, 0.25);
+  assert.equal(h.gains.at(-1).gain.value, 0.25);
+  kit.kat(false, 12.2, 0.5); // Missing skin kat falls back to Default.
+  assert.equal(h.gains.at(-1).gain.value, 0.92 * 0.5);
+  assert.equal(h.gains[0].gain.value, 0.4);
+  assert.equal(h.gains[1].gain.value, 0.4);
+  const count = h.sources.length;
+  kit.don(false, 13, 0); kit.kat(true, 13, 0);
+  assert.equal(h.sources.length, count, 'Zero volume schedules no sources');
+  const synth = h.scope.createTaikoHitSynth(h.ctx);
+  synth.setVolume(0.6);
+  synth.don(true, 14, 0.3);
+  assert.equal(h.gains.at(-1).gain.value, 0.3);
+  synth.kat(false, 15);
+  assert.equal(h.gains.at(-1).gain.value, 0.92, 'Omitted per-hit volume retains full volume');
+});
 test('missing normal samples fall back per type even when a big-only sample is available', async () => {
   const h = harness(); const kit = h.kit({ donBig: 'big don' });
   const result = await kit.ready;
