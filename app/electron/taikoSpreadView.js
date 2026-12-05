@@ -11,6 +11,7 @@ const TAIKO_COLORS = {
   swellCore: "#747983",           // 中央の残り打数を載せるグレー
   swellRing: "rgba(244,246,250,0.9)", // 進捗・接近リング
   ncBar: "rgba(120,220,255,0.95)", // NCシンバルが鳴る小節線（major）
+  barline: "rgba(255,255,255,0.75)", // 通常の小節線
   selRing: "rgba(255,105,215,0.95)", // 選択中のノーツの縁（osu!エディタ風のピンク）
   selGlow: "rgba(255,60,200,0.95)",  // その外側のモヤ
   /* 休憩時間(break)の帯。TaikoEditor の ObjectView.java の2段階（breakColor /
@@ -208,8 +209,8 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
           measureIndex % NC_CYMBAL_MEASURES === 0;
         color = major
           ? TAIKO_COLORS.ncBar
-          : "rgba(255,255,255,0.32)";
-        w = major ? 2 : 1.5;
+          : TAIKO_COLORS.barline;
+        w = 2;
       } else if (isBeat) {
         if (!drawBeat) continue;
         color = "rgba(255,255,255,0.14)";
@@ -540,11 +541,11 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
           const bv = (bar.vel != null && Number.isFinite(bar.vel) && bar.vel > 0) ? bar.vel : 0.3;
           const bx = judgmentX + (bar.time - currentTime) * bv * svHScale;
           if (bx < playX0 - 4 || bx > playX1 + 4) continue;
-          /* NCシンバルが鳴る小節線は太く色を変えて強調 */
+          /* NCシンバルが鳴る小節線は色を変えて強調 */
           const major = showNcCymbal && bar.major;
-          ctx.strokeStyle = major ? TAIKO_COLORS.ncBar : "rgba(255,255,255,0.28)";
-          ctx.lineWidth = major ? 2 : 1;
-          const px = Math.round(bx) + 0.5;
+          ctx.strokeStyle = major ? TAIKO_COLORS.ncBar : TAIKO_COLORS.barline;
+          ctx.lineWidth = 2;
+          const px = Math.round(bx);
           ctx.beginPath(); ctx.moveTo(px, yTop); ctx.lineTo(px, yTop + laneH); ctx.stroke();
         }
       }
