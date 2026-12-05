@@ -408,7 +408,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     spreadGeom.hits = hits;
     spreadGeom.playX0 = playX0;
     canvas.__spreadGeom = spreadGeom;
-    ctx.fillStyle = "#666"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#666"; ctx.font = "15px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(opts.emptyText || "譜面が読み込まれていません", cssW / 2, cssH / 2);
     return;
@@ -771,9 +771,9 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     ctx.beginPath(); ctx.moveTo(diffLabelW, 0); ctx.lineTo(diffLabelW, cssH); ctx.stroke();
   }
   ctx.beginPath(); ctx.moveTo(labelW, 0); ctx.lineTo(labelW, cssH); ctx.stroke();
-  ctx.font = "11px sans-serif";
+  ctx.font = "13px sans-serif";
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  const labelLineH = 13;               // 折り返し1行の高さ
+  const labelLineH = 16;               // 折り返し1行の高さ
   for (let i = 0; i < n; i++) {
     const yTop = topPad + i * laneH;
     const yMid = yTop + laneH / 2;
@@ -786,13 +786,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       ctx.fillRect(0, yTop, 3, laneH);
       ctx.beginPath(); ctx.arc(diffLabelW - 8, yMid, 3, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = isSound ? "#dffbe8" : "#cfcfe0";
+    ctx.fillStyle = "#fff";
     /* テキストは x=10 から。右側は余白（効果音レーンは丸印ぶん多め）を空ける。
        レーンの高さに収まる行数だけ折り返し、縦中央に配置する。 */
     const textMaxW = diffLabelW - 10 - (isSound ? 14 : 6);
     const maxLines = Math.max(1, Math.floor((laneH - 2) / labelLineH));
     const labelText = diffs[i].name || "Diff " + (i + 1);
-    const labelKey = labelText + "|" + textMaxW + "|" + maxLines;
+    const labelKey = ctx.font + "|" + labelText + "|" + textMaxW + "|" + maxLines;
     let labelCache = diffs[i]._spreadLabelCache;
     if (!labelCache || labelCache.key !== labelKey) {
       labelCache = { key: labelKey, lines: taikoWrapLines(ctx, labelText, textMaxW, maxLines) };
@@ -807,11 +807,11 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
     if (timingInfoW > 0) {
       const info = getTaikoTimingInfoAt(diffs[i].timingInfoPoints, currentTime);
-      const compactLineH = Math.max(7, Math.min(14, (laneH - 2) / 3));
-      const infoFontPx = Math.max(7, Math.min(12, Math.floor(compactLineH - 1)));
+      const compactLineH = Math.max(7, Math.min(16, (laneH - 2) / 3));
+      const infoFontPx = Math.max(7, Math.min(14, Math.floor(compactLineH - 1)));
       const infoLineH = Math.max(
         infoFontPx,
-        Math.min(16, (laneH - infoFontPx - 2) / 2)
+        Math.min(18, (laneH - infoFontPx - 2) / 2)
       );
       const tx = diffLabelW + timingInfoW / 2;
       let infoY = yMid - infoLineH;
@@ -825,13 +825,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       infoY += infoLineH;
       ctx.fillStyle = "#a799ff";
       ctx.fillText(info && info.volume != null ? Math.round(info.volume) + "%" : "—", tx, infoY);
-      ctx.font = "11px sans-serif";
+      ctx.font = "13px sans-serif";
       ctx.textAlign = "left";
     }
   }
 
   if (!playable) {
-    ctx.fillStyle = "#777"; ctx.font = "12px sans-serif";
+    ctx.fillStyle = "#777"; ctx.font = "14px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
     ctx.fillText(opts.idleText || "osu! を再生すると流れます", (labelW + cssW) / 2, cssH - 6);
   }
