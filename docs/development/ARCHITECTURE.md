@@ -4,7 +4,7 @@ The browser and Electron renderers use classic scripts loaded explicitly by
 `index.html`. Keep their order when adding dependencies. This project does not
 require a bundler for the web app.
 
-`vendor/jszip/` contains the pinned browser ZIP library and its license. Both web
+`app/vendor/jszip/` contains the pinned browser ZIP library and its license. Both web
 and Electron load this local copy; updating the npm dependency alone does not
 update the vendored file.
 
@@ -44,7 +44,7 @@ unpacked alongside `app.asar` in packaged builds.
 The Electron smoke test loads the real watcher before replacing its exported
 runtime methods. Watcher unit tests simulate the PowerShell process and verify
 its output handling without reading game memory. See
-[Real-time monitoring](docs/development/realtime-monitoring.md) for details and references.
+[Real-time monitoring](realtime-monitoring.md) for details and references.
 
 ## Electron layout
 
@@ -110,7 +110,7 @@ folders of `Skins` and reads only the selected skin's four hit-sound names.
 `skinSoundSettings.js` connects settings to the preview controller; stale
 requests/decodes are discarded and old scheduled hits are stopped when switching.
 AudioContext is shared with music and is never closed by a sound-kit switch.
-No skin recordings are bundled. See [skin hit sounds](docs/development/skin-hit-sounds.md).
+No skin recordings are bundled. See [skin hit sounds](skin-hit-sounds.md).
 
 These files live under `app/electron/` and share the existing global helper API.
 Load them before creating the Electron preview controller.

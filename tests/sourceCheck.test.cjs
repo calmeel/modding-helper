@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const scope = vm.createContext({ window: {} });
-for (const file of ['data/sourceRules.js', 'checks/metadata/sourceCheck.js',
+for (const file of ['checks/metadata/data/sourceRules.js', 'checks/metadata/sourceCheck.js',
   'app/formatters/common.js', 'app/formatters/metadata/source.js', 'app/i18n.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), scope);
 }

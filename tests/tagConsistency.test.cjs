@@ -6,7 +6,7 @@ const { test } = require("node:test");
 
 const context = vm.createContext({ window: {} });
 for (const file of [
-  "app/i18n.js", "data/tagRules.js", "checks/metadata/tagCheck.js",
+  "app/i18n.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
   "app/formatters/common.js", "app/formatters/metadata/tags.js"
 ]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);

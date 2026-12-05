@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 
 function validator() {
   const scope = vm.createContext({});
-  for (const file of ['parsers/osuParser.js', 'app/files/websiteImport.js']) {
+  for (const file of ['app/parsers/osuParser.js', 'app/files/websiteImport.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), scope);
   }
   return scope.validateWebsiteImport;
@@ -17,7 +17,7 @@ const map = (id = 10, mode = 1, set = 20) => ({ id,
 
 test('website import label prefers Unicode metadata and falls back to ordinary metadata', () => {
   const scope = vm.createContext({});
-  for (const file of ['parsers/osuParser.js', 'app/files/websiteImport.js']) {
+  for (const file of ['app/parsers/osuParser.js', 'app/files/websiteImport.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), scope);
   }
   const payload = { setId: 20, maps: [{ text: '[Metadata]\nArtist:Artist\nTitle:Title\nArtistUnicode:作曲者\nTitleUnicode:曲名\n' }] };
@@ -72,7 +72,7 @@ test('app DOM bridge rejects mismatched beatmaps before loading any files', asyn
     setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {},
     setInterval: () => 1, clearInterval() {}
   });
-  for (const file of ['parsers/osuParser.js', 'app/files/websiteImport.js']) {
+  for (const file of ['app/parsers/osuParser.js', 'app/files/websiteImport.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), scope);
   }
   scope.setupWebsiteImport({ loadFile: () => { loads++; }, t: key => key });

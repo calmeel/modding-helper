@@ -6,7 +6,7 @@ const { test } = require("node:test");
 
 function suggestions(metadata, tags = "") {
   const context = vm.createContext({});
-  for (const file of ["data/tagRules.js", "checks/metadata/tagCheck.js"]) {
+  for (const file of ["checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js"]) {
     vm.runInContext(fs.readFileSync(
       path.join(__dirname, "..", file), "utf8"
     ), context);

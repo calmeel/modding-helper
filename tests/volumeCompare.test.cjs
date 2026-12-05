@@ -7,7 +7,7 @@ const { test } = require("node:test");
 function compare(pointsByFile, options = {}) {
   const context = vm.createContext({});
   for (const file of [
-    "parsers/osuParser.js", "checks/kiai/kiaiCompareCheck.js",
+    "app/parsers/osuParser.js", "checks/kiai/kiaiCompareCheck.js",
     "checks/volume/volumeCompareCheck.js"
   ]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);

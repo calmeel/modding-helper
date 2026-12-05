@@ -25,7 +25,7 @@ function fixture({ api, popout = false } = {}) {
     getNativeFilePath: file => file.path,
     extractMapMetaFromFile: async file => ({ title: file.name })
   });
-  for (const file of ['parsers/osuParser.js', 'app/formatters/common.js',
+  for (const file of ['app/parsers/osuParser.js', 'app/formatters/common.js',
     'checks/spread/difficulty.js', 'app/formatters/spread/order.js', 'app/files/fileSessionController.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), scope);
   }

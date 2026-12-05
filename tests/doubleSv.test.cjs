@@ -7,7 +7,7 @@ const { test } = require("node:test");
 function check(times, maxGapMs = 2, sameValues = false) {
   const context = vm.createContext({ window: {} });
   for (const file of [
-    "parsers/osuParser.js", "checks/sv/doubleSvCheck.js", "app/i18n.js",
+    "app/parsers/osuParser.js", "checks/sv/doubleSvCheck.js", "app/i18n.js",
     "app/formatters/common.js", "app/formatters/sv/doubleSv.js", "app/issues/tabs.js"
   ]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);

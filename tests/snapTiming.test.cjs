@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 function runtime() {
   const context = vm.createContext({ window: {} });
   for (const file of [
-    "parsers/osuParser.js", "checks/common/snapTiming.js",
+    "app/parsers/osuParser.js", "checks/common/snapTiming.js",
     "checks/notes/offset1msCheck.js", "checks/kiai/kiaiSnapCheck.js",
     "checks/misc/previewPointCheck.js", "app/i18n.js",
     "app/formatters/common.js", "app/formatters/snapTiming.js",

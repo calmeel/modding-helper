@@ -20,16 +20,16 @@ transitive dependencies. Dependencies are not relicensed by the application.
 
 - **JSZip 3.10.2** offers MIT/GPL licensing; this application uses its **MIT
   option**. Copyright 2009–2016 Stuart Knightley, David Duponchel, Franz Buchinger
-  and António Afonso. See the [original notice](vendor/jszip/LICENSE.markdown)
+  and António Afonso. See the [original notice](app/vendor/jszip/LICENSE.markdown)
   and [package notice](third-party-licenses/npm/jszip@3.10.2.txt).
-- The browser bundle `vendor/jszip/jszip.min.js` matches the installed JSZip
+- The browser bundle `app/vendor/jszip/jszip.min.js` matches the installed JSZip
   distribution. Its original header is retained. Embedded dependency notices
   are included in the package index; the unused npm `vendor/FileSaver.js`
   example helper is excluded from the desktop package.
 - **pako 1.0.11** includes both MIT-licensed JavaScript and zlib-derived code.
   Its terms are **MIT AND Zlib**, not MIT alone. The
   [full notice](third-party-licenses/npm/pako@1.0.11.txt) and
-  [browser-bundle notice](vendor/jszip/PAKO-LICENSE) retain the supplied MIT
+  [browser-bundle notice](app/vendor/jszip/PAKO-LICENSE) retain the supplied MIT
   text and source notices for Jean-loup Gailly, Mark Adler, Vitaly Puzrin and
   Andrey Tupitsin.
 
@@ -100,7 +100,7 @@ by the application-asset table.
 
 The Windows package includes `LICENSE-GPL.txt`, `LICENSE-MIT.txt`, this document,
 and `third-party-licenses/` under `resources/`. The browser JSZip bundle keeps its
-original notices under `vendor/jszip/` inside the app archive.
+original notices under `app/vendor/jszip/` inside the app archive.
 
 For source distributions, retain the project license declarations, original
 third-party notices and package-by-package texts. For binary redistribution,

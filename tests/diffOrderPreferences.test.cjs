@@ -187,7 +187,7 @@ test('missing or damaged preference files do not prevent loading a mapset', asyn
 
 function restoreContext() {
   const ctx = vm.createContext({ window: {} });
-  for (const file of ['parsers/osuParser.js', 'app/formatters/common.js', 'checks/spread/difficulty.js', 'app/formatters/spread/order.js']) {
+  for (const file of ['app/parsers/osuParser.js', 'app/formatters/common.js', 'checks/spread/difficulty.js', 'app/formatters/spread/order.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx);
   }
   return ctx;
