@@ -411,6 +411,9 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.querySelector('label[for="etb-notepad-diff"]').textContent`), 'Diff');
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), true);
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), false);
+  assert.equal(await evaluate(main, `document.querySelector('input[name="etb-judgepos"]')`), null);
   assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column h3')).slice(0, 2)
     .map(heading => getComputedStyle(heading).color)`), ['rgb(221, 221, 221)', 'rgb(221, 221, 221)']);
   assert.equal(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column')).every(column => {
@@ -448,6 +451,8 @@ app.whenReady().then(async () => {
     document.getElementById('etb-preview-transparent-sliders-cb').click();
     document.getElementById('etb-preview-kiai-cb').click();
     document.getElementById('etb-preview-timing-info-cb').click();
+    document.getElementById('etb-preview-judge-left-cb').click();
+    document.getElementById('etb-notepad-upper-judgement-line').click();
     const volume = document.getElementById('etb-sfx-vol-input');
     volume.value = '73'; volume.dispatchEvent(new Event('input'));
     const originalDraw = window.drawTaikoSpread;
@@ -459,6 +464,10 @@ app.whenReady().then(async () => {
     document.getElementById('etb-tab-preview').click();
   })()`);
   await until(async () => await evaluate(main, `window.__smokePreviewOptions?.transparentSliders === true && window.__smokePreviewOptions.highlightKiai === false && window.__smokePreviewOptions.showTimingInfo === true`), 'settings update preview drawing');
+  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.2`), 'left judgement checkbox updates preview');
+  await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').click(); true`);
+  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.5`), 'unchecked judgement checkbox centers preview');
+  await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').click(); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-sfx-vol-input').parentElement.querySelector('input[type=range]').value`), '73');
   await evaluate(main, `document.querySelector('#etb-diffvis-list input').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 0`), 'hidden preview diff');
@@ -646,6 +655,8 @@ app.whenReady().then(async () => {
   await evaluate(main, 'window.electronAPI.revealStartupUI()');
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), true);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), true);
   assert.deepEqual(await optionState(), { checked: false, disabled: true });
   await sourceMode('osu');
   await until(skipped, 'preference persists after reload');
@@ -689,6 +700,7 @@ app.whenReady().then(async () => {
       document.body.replaceChildren(host, settings);
       localStorage.removeItem('moddingHelperNotepadSplitTimingPoints');
       localStorage.removeItem('moddingHelperNotepadColorValues');
+      localStorage.removeItem('moddingHelperNotepadUpperJudgementLine');
       window.__loadedDiffs = [{ fileName: 'Position.osu', text: ${JSON.stringify('[TimingPoints]\n100,500,4,1,0,100,1,0\n200,500,4,1,0,100,1,0\n100,-100,4,1,0,100,0,0\n200,-100,4,1,0,100,0,0\n[HitObjects]\n256,192,100,1,0\n256,192,200,1,0')} }];
       window.__notepadPositionTest = createElectronNotepad({
         container: host, settingsBody: settings, text: key => key,
@@ -912,6 +924,49 @@ app.whenReady().then(async () => {
     synchronized: '500,400,4,1,0,100,1,0', inactive: false
   });
   console.log('PASS notepad wheel navigation, bounds, paused inspection and live synchronization');
+  const notepadLinePositions = await evaluate(browser, `(() => {
+    window.__loadedDiffs = [{ fileName: 'Line.osu', text: '[HitObjects]\\n' +
+      Array.from({ length: 20000 }, (_, i) => '256,192,' + (i * 10) + ',1,0').join('\\n') }];
+    const results = [];
+    const upperCheckbox = document.getElementById('etb-notepad-upper-judgement-line');
+    const splitCheckbox = document.getElementById('etb-notepad-split-timingpoints');
+    const refresh = time => {
+      window.__notepadPositionTest.setActive(false);
+      window.__notepadTestOsuTime = time;
+      window.__notepadPositionTest.setActive(true);
+    };
+    for (const split of [true, false]) {
+      if (splitCheckbox.checked !== split) splitCheckbox.click();
+      for (const upper of [false, true]) {
+        if (upperCheckbox.checked !== upper) upperCheckbox.click();
+        refresh(10000);
+        const views = Array.from(document.querySelectorAll('.etb-notepad-column:not([hidden]) .etb-notepad-viewport'));
+        const ratios = views.map(view => (view.querySelector('.etb-notepad-playhead').getBoundingClientRect().top -
+          view.getBoundingClientRect().top) / view.clientHeight);
+        const hitView = views[views.length - 1];
+        const line = hitView.querySelector('.etb-notepad-playhead').getBoundingClientRect().top;
+        const current = hitView.querySelector('.etb-notepad-current').getBoundingClientRect();
+        const exact = Math.abs((current.top + current.bottom) / 2 - line) < 1;
+        const coversBottom = hitView.querySelector('pre').lastElementChild.getBoundingClientRect().bottom >=
+          hitView.getBoundingClientRect().bottom;
+        refresh(10001);
+        const gap = Array.from(hitView.querySelector('pre').children).every(row => {
+          const rect = row.getBoundingClientRect();
+          return !(rect.top < line && rect.bottom > line);
+        });
+        results.push({ split, upper, ratios, exact, gap, coversBottom });
+      }
+    }
+    window.__notepadPositionTest.setActive(false);
+    return results;
+  })()`);
+  for (const result of notepadLinePositions) {
+    assert.ok(result.ratios.every(ratio => Math.abs(ratio - (result.upper ? 0.2 : 0.5)) < 0.005));
+    assert.equal(result.exact, true);
+    assert.equal(result.gap, true);
+    assert.equal(result.coversBottom, true, 'upper line renders rows to the bottom of the viewport');
+  }
+  console.log('PASS upper and centered notepad lines, exact times, gaps and visible rows in both layouts');
   assert.ok(BrowserWindow.getAllWindows().every(win => !win.isVisible()), 'all smoke windows stay hidden');
   browser.destroy();
   console.log('PASS browser layout and file loading');

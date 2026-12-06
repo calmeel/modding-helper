@@ -220,9 +220,7 @@
           set('etb-tagdisplay-title',     'electronTagDisplay');
           set('etb-tagdisplay-text',      'electronTagDisplayText');
           set('etb-tagdisplay-buttons',   'electronTagDisplayButtons');
-          set('etb-judgepos-title',        'electronJudgementLine');
-          set('etb-judgepos-center',       'electronCenter');
-          set('etb-judgepos-left',         'electronLeft');
+          set('etb-preview-judge-left-text', 'electronPreviewLeftJudgementLine');
           set('etb-diffvis-title',         'electronShownDiffs');
           set('etb-diffvis-none',          'electronNoBeatmapLoaded');
           set('etb-title-checklist',

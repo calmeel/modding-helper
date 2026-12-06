@@ -108,36 +108,6 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       viewSettingsBody.appendChild(tagDisplaySection);
     }
 
-    /* 判定ラインの位置（中央 / 左寄せ）の切替 */
-    var judgePosSection = document.createElement('div');
-    judgePosSection.className = 'etb-sfx-settings';
-    var jpTitle = document.createElement('div');
-    jpTitle.className = 'etb-sfx-settings-title';
-    jpTitle.id = 'etb-judgepos-title';
-    jpTitle.textContent = electronText('electronJudgementLine');
-    judgePosSection.appendChild(jpTitle);
-    [
-      { frac: constants.judgeCenter, id: 'etb-judgepos-center', key: 'electronCenter' },
-      { frac: constants.judgeLeft,   id: 'etb-judgepos-left',   key: 'electronLeft' }
-    ].forEach(function (opt) {
-      var lb = document.createElement('label');
-      lb.className = 'etb-sfx-opt';
-      var rb = document.createElement('input');
-      rb.type = 'radio'; rb.name = 'etb-judgepos';
-      if (opt.frac === options.judgementFraction) rb.checked = true;
-      rb.addEventListener('change', function () {
-        if (!rb.checked) return;
-        options.judgementFraction = opt.frac;
-        try { localStorage.setItem('moddingHelperPreviewJudgeFrac', String(options.judgementFraction)); } catch (e) {}
-      });
-      var txt = document.createElement('span');
-      txt.id = opt.id; txt.textContent = electronText(opt.key);
-      lb.appendChild(rb);
-      lb.appendChild(document.createTextNode(' '));
-      lb.appendChild(txt);
-      judgePosSection.appendChild(lb);
-    });
-    previewSettingsBody.appendChild(judgePosSection);
     previewSettingsBody.appendChild(diffOrderSection);
 
     /* Diff の表示/非表示（読み込み中の譜面に応じて動的生成） */
@@ -192,6 +162,16 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     otherTitle.textContent = electronText('electronOtherSettings');
     otherSection.appendChild(otherTitle);
     [
+      {
+        id: 'etb-preview-judge-left-cb',
+        textId: 'etb-preview-judge-left-text',
+        key: 'electronPreviewLeftJudgementLine',
+        checked: options.judgementFraction === constants.judgeLeft,
+        change: function(checked) {
+          options.judgementFraction = checked ? constants.judgeLeft : constants.judgeCenter;
+          try { localStorage.setItem('moddingHelperPreviewJudgeFrac', String(options.judgementFraction)); } catch (e) {}
+        }
+      },
       {
         id: 'etb-preview-transparent-sliders-cb',
         textId: 'etb-preview-transparent-sliders-text',

@@ -195,7 +195,7 @@
       .etb-notepad-colors .etb-notepad-denden { color: var(--etb-notepad-denden); }
       .etb-notepad-current { color: #fff; background: rgba(255,80,80,0.1); }
       .etb-notepad-playhead {
-        position: sticky; top: 50%; left: 0; width: 100%; height: 1px;
+        position: sticky; top: var(--etb-notepad-playhead-position, 50%); left: 0; width: 100%; height: 1px;
         background: #ff4b4b; box-shadow: 0 0 4px rgba(255,50,50,0.5);
         pointer-events: none;
       }

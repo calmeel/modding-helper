@@ -3,12 +3,15 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
   var active = false;
   var splitTimingPoints = true;
   var colorValues = true;
+  var upperJudgementLine = false;
   try { splitTimingPoints = localStorage.getItem('moddingHelperNotepadSplitTimingPoints') !== '0'; } catch (e) {}
   try { colorValues = localStorage.getItem('moddingHelperNotepadColorValues') !== '0'; } catch (e) {}
+  try { upperJudgementLine = localStorage.getItem('moddingHelperNotepadUpperJudgementLine') === '1'; } catch (e) {}
   /* メモ帳: 元の行を保持し、現在位置の周辺だけを描く（大量のノーツでも軽くする）。 */
   var notepadPanel = document.createElement('section');
   notepadPanel.id = 'etb-notepad';
   notepadPanel.classList.toggle('etb-notepad-colors', colorValues);
+  notepadPanel.style.setProperty('--etb-notepad-playhead-position', upperJudgementLine ? '20%' : '50%');
   ['don', 'kat', 'roll', 'denden'].forEach(function(kind) {
     notepadPanel.style.setProperty('--etb-notepad-' + kind, TAIKO_COLORS[kind]);
   });
@@ -97,6 +100,26 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
     colorLabel.appendChild(document.createTextNode(' '));
     colorLabel.appendChild(colorCaption);
     displaySection.appendChild(colorLabel);
+    var upperLabel = document.createElement('label');
+    upperLabel.className = 'etb-sfx-opt';
+    var upperCheckbox = document.createElement('input');
+    upperCheckbox.type = 'checkbox';
+    upperCheckbox.id = 'etb-notepad-upper-judgement-line';
+    upperCheckbox.checked = upperJudgementLine;
+    upperCheckbox.addEventListener('change', function() {
+      upperJudgementLine = upperCheckbox.checked;
+      try { localStorage.setItem('moddingHelperNotepadUpperJudgementLine', upperJudgementLine ? '1' : '0'); } catch (e) {}
+      notepadPanel.style.setProperty('--etb-notepad-playhead-position', upperJudgementLine ? '20%' : '50%');
+      notepadRenderKeys = ['', '', ''];
+      if (active) refreshNotepad();
+    });
+    var upperCaption = document.createElement('span');
+    upperCaption.setAttribute('data-i18n', 'electronNotepadUpperJudgementLine');
+    upperCaption.textContent = electronText('electronNotepadUpperJudgementLine');
+    upperLabel.appendChild(upperCheckbox);
+    upperLabel.appendChild(document.createTextNode(' '));
+    upperLabel.appendChild(upperCaption);
+    displaySection.insertBefore(upperLabel, label);
     settingsBody.appendChild(displaySection);
   }
 
@@ -231,13 +254,15 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
       if (notepadRenderKeys[side] === key) return;
       notepadRenderKeys[side] = key;
       var pre = notepadPre[side];
-      var half = Math.ceil(height / 48) + 1;
+      var judgementY = height * (upperJudgementLine ? 0.2 : 0.5);
+      var before = Math.ceil(judgementY / 24) + 1;
+      var after = Math.ceil((height - judgementY) / 24) + 1;
       var range = notepadRanges[side];
       // 余裕を持った行範囲を保持し、ノーツ通過ごとの全行再生成を避ける。
       if (!range || range.rows !== rows || range.height !== height ||
-          Math.max(0, index - half) < range.start || Math.min(rows.length, index + half + 1) > range.end) {
-        var start = Math.max(0, index - half - 16);
-        var end = Math.min(rows.length, index + half + 17);
+          Math.max(0, index - before) < range.start || Math.min(rows.length, index + after + 1) > range.end) {
+        var start = Math.max(0, index - before - 16);
+        var end = Math.min(rows.length, index + after + 17);
         range = { rows: rows, height: height, start: start, end: end };
         notepadRanges[side] = range;
         if (pre.firstChild && pre.firstChild.nodeType === 3) pre.textContent = '';
@@ -247,7 +272,7 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
           renderNotepadLine(pre.children[row - start], rows[row], section === 1);
         }
       }
-      pre.style.top = (height / 2 + (range.start - position) * 24) + 'px';
+      pre.style.top = (judgementY + (range.start - position) * 24) + 'px';
       if (!rows.length) {
         pre.textContent = electronText(source ? 'electronNotepadEmptySection' : 'electronNoBeatmapLoadedPlain');
         return;
