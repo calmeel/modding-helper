@@ -65,6 +65,8 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var laneIdx = geom && geom.laneH ? Math.floor((p.y - geom.topPad) / geom.laneH) : -1;
     var diffs = getDiffs();
     spSelDragDiff = (laneIdx >= 0 && laneIdx < diffs.length) ? diffs[laneIdx] : null;
+    // 波形や余白からのドラッグで、他レーンのノーツを選択しない。
+    if (!spSelDragDiff) { spPendingSel = false; spMarquee = null; return; }
     /* Ctrl+ドラッグでの追加は、既存の選択と同じ難易度の時だけ（選択は 1 譜面に限定） */
     spSelBase = ((e.ctrlKey || e.metaKey) && spSelDiff && spSelDiff === spSelDragDiff)
       ? spSelNotes.slice() : [];

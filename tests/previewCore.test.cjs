@@ -124,6 +124,7 @@ test('preview audio ignores stale decodes and honors play requested during loadi
   const pending = new Map();
   const { audio } = audioFixture(url => new Promise(resolve => pending.set(url, resolve)));
   audio.setSrc('old');
+  assert.equal(audio.loadState, 'loading');
   audio.setSrc('new');
   await audio.play();
   await settle();
@@ -133,10 +134,32 @@ test('preview audio ignores stale decodes and honors play requested during loadi
   pending.get('old')({ duration: 10 });
   await settle();
   assert.equal(audio.duration, 40);
+  assert.equal(audio.decodedBuffer.duration, 40);
+  assert.equal(audio.loadState, 'ready');
   audio.setSrc(null);
   assert.equal(audio.readyState, 0);
   assert.equal(audio.paused, true);
   assert.equal(audio.currentTime, 0);
+  assert.equal(audio.decodedBuffer, null);
+  assert.equal(audio.loadState, 'empty');
+});
+
+test('preview audio exposes decode failure and ignores a stale failure after replacement', async () => {
+  let rejectOld;
+  const { audio } = audioFixture(url => url === 'old'
+    ? new Promise((resolve, reject) => { rejectOld = reject; })
+    : url === 'bad' ? Promise.reject(new Error('decode failed')) : Promise.resolve({ duration: 5 }));
+  audio.setSrc('old');
+  await settle();
+  audio.setSrc('new');
+  await settle();
+  rejectOld(new Error('stale failure'));
+  await settle();
+  assert.equal(audio.loadState, 'ready');
+  audio.setSrc('bad');
+  await settle();
+  assert.equal(audio.loadState, 'error');
+  assert.equal(audio.decodedBuffer, null);
 });
 
 test('preview data uses Version and spans notes including their end times', () => {

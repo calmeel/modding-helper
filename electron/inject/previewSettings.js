@@ -133,7 +133,6 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
         none.setAttribute('data-i18n', 'electronNoBeatmapLoaded');
         none.textContent = electronText('electronNoBeatmapLoaded');
         diffVisList.appendChild(none);
-        return;
       }
       diffs.forEach(function (d) {
         var lb = document.createElement('label');
@@ -150,6 +149,23 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
         lb.appendChild(document.createTextNode(' ' + (d.name || d.fileName)));
         diffVisList.appendChild(lb);
       });
+      var waveformLabel = document.createElement('label');
+      waveformLabel.className = 'etb-sfx-opt';
+      var waveformCb = document.createElement('input');
+      waveformCb.type = 'checkbox';
+      waveformCb.id = 'etb-preview-waveform-cb';
+      waveformCb.checked = options.showWaveform;
+      waveformCb.addEventListener('change', function() {
+        options.showWaveform = waveformCb.checked;
+        try { localStorage.setItem('moddingHelperPreviewWaveform', options.showWaveform ? '1' : '0'); } catch (e) {}
+      });
+      var waveformText = document.createElement('span');
+      waveformText.setAttribute('data-i18n', 'offsetWaveformAudio');
+      waveformText.textContent = electronText('offsetWaveformAudio');
+      waveformLabel.appendChild(waveformCb);
+      waveformLabel.appendChild(document.createTextNode(' '));
+      waveformLabel.appendChild(waveformText);
+      diffVisList.appendChild(waveformLabel);
     };
     window.__spreadRebuildDiffList = rebuildDiffVisibilityList;
 

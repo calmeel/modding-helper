@@ -36,6 +36,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     try { if (localStorage.getItem('moddingHelperPreviewDiffDesc') === '0') options.diffDescending = false; } catch (e) {}
     /* 非表示にするDiffは、曲フォルダごとのDiff設定から復元する。 */
     options.hiddenDiffs = window.__previewHiddenDiffs || Object.create(null);
+    options.showWaveform = true;
+    try { options.showWaveform = localStorage.getItem('moddingHelperPreviewWaveform') !== '0'; } catch (e) {}
     var spVisibleDiffsRef = null;
     var spVisibleDiffs = [];
     var spVisibleDiffsDirty = true;
@@ -402,6 +404,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
        効果音と同じ ctx を使うので、両者の時計と出力レイテンシも完全に共通。
        既存コードをそのまま使えるよう `<audio>` 風の見た目を持たせている。 */
     var spAudio = createElectronPreviewAudio(ensureSpreadAudioCtx);
+    var spWaveform = createElectronPreviewWaveform();
     spAudio.volume = options.musicVolume;      // 設定した曲の音量を反映
     spAudio.playbackRate = spPlaybackRate; // 設定した再生速度を反映
     var spAudioSrcRef = null;
@@ -410,6 +413,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var url = a && a.url ? a.url : null;
       if (url === spAudioSrcRef) return;
       spAudioSrcRef = url;
+      spWaveform.reset();
       playback.audioPlaying = false;
       spAudio.setSrc(url);
     };
@@ -565,6 +569,13 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         transparentSliders: options.transparentSliders,
         isSelected: previewInput.notes.length ? previewInput.isSelected : null,
         marquee: previewInput.marquee,
+        waveform: options.showWaveform && !spSvMode && allDiffs.length
+          ? spWaveform.sync(spAudio) : null,
+        waveformLabel: electronText('offsetWaveformAudio'),
+        waveformLoadingText: electronText('offsetWaveformDecoding'),
+        waveformMissingText: electronText('electronPreviewNoAudio'),
+        waveformErrorText: electronText('offsetWaveformDecodeFailed'),
+        gridRed: spreadRefRed(diffs) || spreadRefRed(allDiffs),
         emptyText: allDiffs.length
           ? (isEn ? 'All diffs are hidden. Enable a diff in Preview Settings → Shown diffs.'
             : '全Diffが非表示です。プレビュー設定の「表示するDiff」でチェックをオンにしてください。')

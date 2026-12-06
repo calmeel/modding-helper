@@ -352,6 +352,39 @@ function drawTaikoKiaiGlow(
   ctx.restore();
 }
 
+// lazer同様、音源内の時刻tをt-20msに表示するための視覚補正。
+// https://github.com/ppy/osu/pull/26136
+const TAIKO_WAVEFORM_VISUAL_OFFSET_MS = 20;
+
+// 波形の有効区間だけを描き、音源の前後を画面端まで引き伸ばさない。
+function drawTaikoWaveformLane(ctx, waveform, currentTime, judgmentX, pxPerMs, x0, x1, y, laneH, opts) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
+  const data = waveform.data;
+  if (data && data.points.length) {
+    const viewStart = currentTime - (judgmentX - x0) / pxPerMs;
+    const viewEnd = currentTime + (x1 - judgmentX) / pxPerMs;
+    // 画面の時刻から、補正前の音源内時刻へ変換してデータを取り出す。
+    const start = Math.max(0, viewStart + TAIKO_WAVEFORM_VISUAL_OFFSET_MS);
+    const end = Math.min(data.durationMs, viewEnd + TAIKO_WAVEFORM_VISUAL_OFFSET_MS);
+    if (end > start) {
+      const left = judgmentX + (start - TAIKO_WAVEFORM_VISUAL_OFFSET_MS - currentTime) * pxPerMs;
+      const right = judgmentX + (end - TAIKO_WAVEFORM_VISUAL_OFFSET_MS - currentTime) * pxPerMs;
+      drawOffsetWaveformData(ctx, data, {
+        left, right, top: y + 3, bottom: y + laneH - 3,
+        width: right - left, height: laneH - 6
+      }, start, end);
+    }
+  } else {
+    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const text = waveform.status === 'loading' ? opts.waveformLoadingText
+      : waveform.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
+    ctx.fillText(text || '', (x0 + x1) / 2, y + laneH / 2, Math.max(1, x1 - x0 - 16));
+  }
+  ctx.restore();
+}
+
 // diffs: [{name, notes, red}], currentTime: ms(or null)
 // opts: {pxPerMs, snap, emptyText, idleText}
 function drawTaikoSpread(canvas, diffs, currentTime, opts) {
@@ -401,11 +434,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   const svScale = ((playX1 - playX0) / 2) / OSU_TAIKO_PLAYFIELD_PX;
 
   const n = diffs.length;
-  if (n === 0) {
+  const waveform = !svMode && opts.waveform;
+  const rowCount = n + (waveform ? 1 : 0);
+  if (rowCount === 0) {
     hits.length = 0;
     spreadGeom.topPad = 0;
     spreadGeom.laneH = 0;
     spreadGeom.n = 0;
+    spreadGeom.rowCount = 0;
     spreadGeom.hits = hits;
     spreadGeom.playX0 = playX0;
     canvas.__spreadGeom = spreadGeom;
@@ -419,7 +455,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   /* 大音符の直径は radius*3。上下に小節線とKiai発光が見える余白を足し、
      譜面数が多くて入りきらない場合だけ均等割りに縮める。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
-  const availH = (cssH - topPad - botPad) / n;
+  const availH = (cssH - topPad - botPad) / rowCount;
   const laneH  = Math.max(24, Math.min(rWant * 3.9, availH));
   /* サークル半径は常に実機縮尺（等速表示でも同じ大きさ）。
      譜面数が多くレーンが縮んだ時だけ、大音符が収まるように小さくする。 */
@@ -431,11 +467,11 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
      縮む）ほどノーツ間隔だけ実際より広く見えてゲームプレイ再現から外れる。
      縮んでいない時は radius===rWant なので係数1＝従来と同じ。 */
   const svHScale = svScale * (radius / rWant);
-  const gridY1 = topPad + n * laneH;
+  const gridY1 = topPad + rowCount * laneH;
   const playable = currentTime != null && Number.isFinite(currentTime);
 
   // レーン背景（交互）
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < rowCount; i++) {
     ctx.fillStyle = i % 2 === 0 ? "#202028" : "#1b1b22";
     ctx.fillRect(playX0, topPad + i * laneH, playX1 - playX0, laneH);
   }
@@ -460,6 +496,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   ctx.beginPath();
   ctx.rect(playX0, 0, playX1 - playX0, cssH);
   ctx.clip();
+
+  if (waveform) {
+    drawTaikoWaveformLane(ctx, waveform, playable ? currentTime : 0,
+      judgmentX, pxPerMs, playX0, playX1, topPad + n * laneH, laneH, opts);
+    if (!playable) {
+      drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
+        playX0, playX1, topPad + n * laneH, gridY1, snap, showNcCymbal);
+    }
+  }
 
   if (playable) {
     /* 休憩時間(break)の帯。グリッドやノーツより先に描いて背面にする。
@@ -491,8 +536,9 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     }
     /* グリッドは等速表示のみ（SV適用時はノーツと合わなくなるため出さない＝ゲーム画面に近い） */
     if (!svMode) {
-      let refRed = null;
+      let refRed = opts.gridRed || null;
       for (let i = 0; i < n; i++) {
+        if (refRed) break;
         if (diffs[i].red && diffs[i].red.length) {
           refRed = diffs[i].red;
           break;
@@ -759,7 +805,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
   // レーン区切り線（全幅）
   ctx.strokeStyle = "#2a2a33"; ctx.lineWidth = 1;
-  for (let i = 0; i <= n; i++) {
+  for (let i = 0; i <= rowCount; i++) {
     const y = topPad + i * laneH;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cssW, y); ctx.stroke();
   }
@@ -831,6 +877,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     }
   }
 
+  if (waveform) {
+    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const lines = taikoWrapLines(ctx, opts.waveformLabel || 'Audio waveform', diffLabelW - 16,
+      Math.max(1, Math.floor((laneH - 2) / labelLineH)));
+    const yMid = topPad + (n + 0.5) * laneH;
+    lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
+  }
+
   if (!playable) {
     ctx.fillStyle = "#777"; ctx.font = "14px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
@@ -855,6 +910,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   spreadGeom.topPad = topPad;
   spreadGeom.laneH = laneH;
   spreadGeom.n = n;
+  spreadGeom.rowCount = rowCount;
   spreadGeom.hits = hits;
   spreadGeom.playX0 = playX0;
   canvas.__spreadGeom = spreadGeom;

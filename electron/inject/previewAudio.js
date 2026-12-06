@@ -1,6 +1,7 @@
 // PCM再生とタイムストレッチ。再生位置は共有AudioContextの時計から求める。
 function createElectronPreviewAudio(ensureSpreadAudioCtx) {
   var buffer = null, src = null, gain = null;
+  var loadState = 'empty';
   var startCtx = 0, startOffset = 0;   // 再生開始時の ctx 時刻 / 曲位置（秒）
   var playing = false, pausedAt = 0;   // 停止中の曲位置（秒）
   var rate = 1, vol = 1, loadToken = 0;
@@ -80,6 +81,8 @@ function createElectronPreviewAudio(ensureSpreadAudioCtx) {
     seeking: false,
     get readyState() { return buffer ? 4 : 0; },   // デコード完了までは 0
     get duration() { return buffer ? buffer.duration : NaN; },
+    get decodedBuffer() { return buffer; },
+    get loadState() { return loadState; },
     get paused() { return !playing; },
     get currentTime() {
       if (!playing) return pausedAt;
@@ -112,19 +115,24 @@ function createElectronPreviewAudio(ensureSpreadAudioCtx) {
     setSrc: function (url) {
       var token = ++loadToken;
       stopSrc(); playing = false; pausedAt = 0; buffer = null; pendingPlay = false;
+      loadState = url ? 'loading' : 'empty';
       if (!url) return;
       var ctx = ensureSpreadAudioCtx();
-      if (!ctx) return;
+      if (!ctx) { loadState = 'error'; return; }
       fetch(url)
         .then(function (r) { return r.arrayBuffer(); })
         .then(function (ab) { return ctx.decodeAudioData(ab); })
         .then(function (b) {
           if (token !== loadToken) return;
           buffer = b;
+          loadState = 'ready';
           /* デコード前に再生を押されていたら、ここで開始する */
           if (pendingPlay) { pendingPlay = false; api.play(); }
         })
-        .catch(function () { /* デコード失敗時は再生されないだけ */ });
+        .catch(function () {
+          if (token !== loadToken) return;
+          loadState = 'error'; pendingPlay = false;
+        });
     },
     play: function () {
       var ctx = ensureSpreadAudioCtx();

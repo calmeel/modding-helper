@@ -374,10 +374,24 @@ app.whenReady().then(async () => {
   assert.ok(Math.abs((await specAspect()).ratio - 5 / 3) < 0.001);
   await main.webContents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
   main.setBounds(originalBounds);
-  await evaluate(main, `window.__smokeRestoreSpec(); true`);
   console.log('PASS spectrogram calibration, channels, resizing and cancellation');
+  await evaluate(main, `(() => {
+    const original = window.drawTaikoSpread;
+    window.drawTaikoSpread = (canvas, diffs, time, opts) => {
+      window.__smokeWaveform = opts.waveform;
+      return original(canvas, diffs, time, opts);
+    };
+    window.__smokeRestoreWaveDraw = () => { window.drawTaikoSpread = original; };
+  })()`);
   await evaluate(main, `document.getElementById('etb-tab-preview').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 1`), 'preview canvas drawing');
+  await until(async () => await evaluate(main, `window.__smokeWaveform?.status === 'ready'`), 'preview shared PCM waveform');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 2);
+  assert.equal(await evaluate(main, `window.__smokeWaveform.data.durationMs`), 3000);
+  assert.ok(await evaluate(main, `window.__smokeWaveform.data.points.some(p => p.amplitudeLeft > 0.45 && p.amplitudeRight > 0.2)`));
+  await evaluate(main, `document.getElementById('etb-sb-stop').click(); true`);
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-waveform.png'), (await main.webContents.capturePage()).toPNG());
   const snapWheel = await evaluate(main, `(() => {
     const canvas = document.getElementById('etb-spread-canvas');
     const slider = document.getElementById('etb-spread-snap-slider');
@@ -403,6 +417,7 @@ app.whenReady().then(async () => {
     minimum: '1/1', maximum: '1/16', unchangedZoom: true });
   console.log('PASS Ctrl-wheel snap direction, bounds, saved value and toolbar synchronization');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
+  await evaluate(main, `window.__smokeRestoreWaveDraw(); window.__smokeRestoreSpec(); true`);
   console.log('PASS preview controller and note drawing');
   await evaluate(main, `document.getElementById('etb-tab-notepad').click(); true`);
   await until(async () => await evaluate(main, `document.querySelectorAll('#etb-notepad pre > span').length >= 4`), 'notepad virtualized rows');
@@ -471,6 +486,10 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-sfx-vol-input').parentElement.querySelector('input[type=range]').value`), '73');
   await evaluate(main, `document.querySelector('#etb-diffvis-list input').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 0`), 'hidden preview diff');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 1);
+  await evaluate(main, `document.getElementById('etb-preview-waveform-cb').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 0`), 'hidden waveform and diffs');
+  assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperPreviewWaveform')`), '0');
   assert.equal(await evaluate(main, `window.__smokePreviewOptions.emptyText.includes('全Diffが非表示') || window.__smokePreviewOptions.emptyText.includes('All diffs are hidden')`), true);
   await evaluate(main, `publishDisplayDiffOrder(window.__loadedDiffOrder); true`);
   assert.equal(await evaluate(main, `!!window.__previewHiddenDiffs[window.__loadedDiffs[0].fileName]`), true);
@@ -657,6 +676,8 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), true);
+  await evaluate(main, `window.__spreadRebuildDiffList(); true`);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-waveform-cb').checked`), false);
   assert.deepEqual(await optionState(), { checked: false, disabled: true });
   await sourceMode('osu');
   await until(skipped, 'preference persists after reload');

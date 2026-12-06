@@ -104,6 +104,20 @@ test('right drag starts scrubbing only after its threshold and pauses music', ()
   assert.equal(f.canvas.style.cursor, '');
 });
 
+test('waveform clicks and left drags do not select notes or change the sound lane', () => {
+  const f = fixture();
+  f.canvas.__spreadGeom.rowCount = 3;
+  f.click(150, 60);
+  assert.equal(f.lane(), 1);
+  f.click(70, 90);
+  assert.equal(f.lane(), 1);
+  f.canvas.fire('mousedown', { clientX: 60, clientY: 90 });
+  f.window.fire('mousemove', { clientX: 110, clientY: 10 });
+  f.window.fire('mouseup', { clientX: 110, clientY: 10 });
+  assert.equal(f.input.notes.length, 0);
+  assert.equal(f.input.marquee, null);
+});
+
 test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl changes snap', () => {
   const f = fixture();
   f.audio.paused = false;
