@@ -132,6 +132,9 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'typeof require'), 'undefined');
   assert.equal(main.webContents.getLastWebPreferences().sandbox, true);
   console.log('PASS startup and sandbox');
+  assert.equal(await evaluate(main, `document.querySelectorAll(
+    '.tab-visibility-toggle[data-target-tab="offsetWaveform"], .tab-button[data-tab="offsetWaveform"], #tab-offsetWaveform, #offsetWaveformCanvas'
+  ).length`), 0);
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin')?.options.length === 1`), 'Default skin option');
   assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').options[0].textContent === i18n[document.documentElement.lang].electronSoundDefault`), true);
   const skinOsu = fs.mkdtempSync(path.join(output, 'local-osu-'));
@@ -389,6 +392,12 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 2);
   assert.equal(await evaluate(main, `window.__smokeWaveform.data.durationMs`), 3000);
   assert.ok(await evaluate(main, `window.__smokeWaveform.data.points.some(p => p.amplitudeLeft > 0.45 && p.amplitudeRight > 0.2)`));
+  assert.equal(await evaluate(main, 'offsetWaveformChartState.initialized'), false);
+  assert.equal(await evaluate(main, 'offsetWaveformChartState.audioContext'), null);
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 1 && !window.__smokeWaveform`), 'Test mode hides lazer waveform');
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 2 && window.__smokeWaveform?.status === 'ready'`), 'lazer waveform restored after Test');
   await evaluate(main, `document.getElementById('etb-sb-stop').click(); true`);
   await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
   fs.writeFileSync(path.join(output, 'preview-waveform.png'), (await main.webContents.capturePage()).toPNG());

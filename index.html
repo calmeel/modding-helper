@@ -220,10 +220,12 @@
 
           <fieldset class="tab-settings-group">
             <legend data-i18n="tabGroupTools">Tools</legend>
+            <template data-disabled-tool="offsetWaveform">
             <label>
               <input type="checkbox" class="tab-visibility-toggle" data-target-tab="offsetWaveform">
               <span data-i18n="tabOffsetWaveform">Audio waveform</span>
             </label>
+            </template>
 
             <label data-electron-only>
               <input type="checkbox" class="tab-visibility-toggle" data-target-tab="spectrogram" checked>
@@ -309,7 +311,9 @@
 
         <div class="tab-group">
           <div class="tab-group-title" data-i18n="tabGroupTools">Tools</div>
+          <template data-disabled-tool="offsetWaveform">
           <button class="tab-button timeline-tab-button" data-tab="offsetWaveform" data-i18n="tabOffsetWaveform">Audio waveform</button>
+          </template>
           <button class="tab-button spectrogram-tab-button" data-tab="spectrogram" data-i18n="tabSpectrogram" data-electron-only>Spectrogram</button>
           <!-- Timeline temporarily disabled.
           <button class="tab-button timeline-tab-button hidden-tab" data-tab="timeline" data-i18n="tabTimeline">Timeline</button>
@@ -820,6 +824,7 @@
         </section>
       </section>
 
+      <template data-disabled-tool="offsetWaveform">
       <section class="tab-panel" id="tab-offsetWaveform">
         <section class="offset-waveform-chart-section" id="offsetWaveformChartSection">
           <div class="volume-compare-chart-header">
@@ -857,6 +862,8 @@
           </div>
         </section>
       </section>
+
+      </template>
 
       <!-- Timeline temporarily disabled.
       <section class="tab-panel hidden-tab" id="tab-timeline">

@@ -594,7 +594,9 @@
 
   <details class="doc-tab-group">
     <summary>ツール</summary>
+    <template data-disabled-tool="offsetWaveform">
     <button class="doc-tab-button" data-doc-tab="offsetWaveform">音声波形</button>
+    </template>
     <!-- Timeline tab removed from the app; keep this button for restoration.
     <button class="doc-tab-button" data-doc-tab="timeline">タイムライン</button>
     -->
@@ -2690,6 +2692,7 @@ difficulty ごとにノーツ配置や timing が完全一致しない場合が�
 
 </section>
 
+<template data-disabled-tool="offsetWaveform">
 <section class="doc-tab-panel" data-doc-tab-panel="offsetWaveform">
 <h2>音声波形</h2>
 
@@ -2736,6 +2739,8 @@ modding-helper では、音声を 1 ms 単位の点列に変換し、左右チ�
 最終的なオフセット判断は、実際のプレーを元に行ってください。
 </div>
 </section>
+
+</template>
 
 <!-- Timeline tab removed from the app; keep this section for restoration.
 <section class="doc-tab-panel" data-doc-tab-panel="timeline">

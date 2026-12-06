@@ -160,8 +160,8 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
         try { localStorage.setItem('moddingHelperPreviewWaveform', options.showWaveform ? '1' : '0'); } catch (e) {}
       });
       var waveformText = document.createElement('span');
-      waveformText.setAttribute('data-i18n', 'offsetWaveformAudio');
-      waveformText.textContent = electronText('offsetWaveformAudio');
+      waveformText.setAttribute('data-i18n', 'electronPreviewWaveform');
+      waveformText.textContent = electronText('electronPreviewWaveform');
       waveformLabel.appendChild(waveformCb);
       waveformLabel.appendChild(document.createTextNode(' '));
       waveformLabel.appendChild(waveformText);

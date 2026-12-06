@@ -137,6 +137,20 @@ async function run() {
       '.tab-visibility-toggle[data-target-tab="timeline"], .tab-button[data-tab="timeline"], #tab-timeline, #timelineRunButton'
     ).length`), 0);
     assert.equal(await evaluate('typeof require'), 'undefined');
+    assert.equal(await evaluate(`document.querySelectorAll(
+      '.tab-visibility-toggle[data-target-tab="offsetWaveform"], .tab-button[data-tab="offsetWaveform"], #tab-offsetWaveform, #offsetWaveformCanvas'
+    ).length`), 0);
+    assert.equal(await evaluate(`document.querySelectorAll('template[data-disabled-tool="offsetWaveform"]').length`), 3);
+    for (const manual of ['docs/docs.html', 'docs/docs-en.html']) {
+      const html = fs.readFileSync(path.join(root, manual), 'utf8');
+      assert.equal(await evaluate(`(() => {
+        const doc = new DOMParser().parseFromString(${JSON.stringify(html)}, 'text/html');
+        return doc.querySelectorAll('[data-doc-tab="offsetWaveform"], [data-doc-tab-panel="offsetWaveform"]').length;
+      })()`), 0, 'manual does not offer the disabled tool');
+    }
+    await evaluate(`localStorage.setItem('moddingHelperVisibleTabs', JSON.stringify({ offsetWaveform: true }));
+      applyTabVisibilitySettings(); true`);
+    assert.equal(await evaluate(`document.getElementById('tab-offsetWaveform')`), null);
     assert.equal(await evaluate('JSZip.version'), '3.10.2');
     assert.equal(await evaluate(`getNativeFilePath(new File(['test'], 'test.osu'))`), '');
     assert.equal(await evaluate(`document.querySelector('script[src*="jszip"]').src`), new URL('app/vendor/jszip/jszip.min.js', pageUrl).href);
@@ -213,10 +227,12 @@ async function run() {
     await until(async () => await evaluate('!!window.__loadedAudio?.url'), 'archive audio blob');
     assert.ok(await evaluate('window.__loadedAudio.durationMs > 0'), 'archive audio duration');
     assert.equal(await evaluate('window.__loadedDiffs.length'), 1);
-    for (const tab of ['doubleBarline', 'kiaiCompare', 'spread', 'offsetWaveform']) {
+    for (const tab of ['doubleBarline', 'kiaiCompare', 'spread']) {
       await evaluate(`document.querySelector('.tab-button[data-tab="${tab}"]').click(); true`);
       assert.equal(await evaluate(`document.getElementById('tab-${tab}').classList.contains('active')`), true);
     }
+    assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
+    assert.equal(await evaluate('offsetWaveformChartState.audioContext'), null);
     // Exercise browser drag-and-drop with an in-memory File (no native path).
     await evaluate(`(() => {
       const files = new DataTransfer();
@@ -269,9 +285,8 @@ async function run() {
       assert.equal(await evaluate('location.hash'), '');
       assert.match(await evaluate(`document.getElementById('websiteImportStatus').textContent`), /2 taiko difficulties/);
       assert.match(await evaluate(`document.getElementById('fileCheckOutput').textContent`), /skipped/);
-      assert.match(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /Audio is not fetched/);
-      assert.doesNotMatch(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /not found/);
-      assert.equal(await evaluate(`document.querySelectorAll('.tab-button.is-unavailable').length`), 2);
+      assert.equal(await evaluate(`document.getElementById('offsetWaveformEmpty')`), null);
+      assert.equal(await evaluate(`document.querySelectorAll('.tab-button.is-unavailable').length`), 1);
       await evaluate(`document.querySelector('.tab-button[data-tab="fileCheck"]').click(); window.scrollTo(0, 0); true`);
       assert.equal(await evaluate(`document.getElementById('tab-fileCheck').classList.contains('active')`), true);
       await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
@@ -281,7 +296,7 @@ async function run() {
       await selectFile(osuFile, path.basename(osuFile));
       assert.doesNotMatch(await evaluate(`document.getElementById('fileCheckOutput').textContent`), /website import/);
       assert.equal(await evaluate(`document.querySelectorAll('.tab-button.is-unavailable').length`), 0);
-      assert.match(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /not found/);
+      assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
     }
     console.log(`PASS ${version.product} ${pageUrl.startsWith('http') ? 'HTTP site' : 'local HTML'}: bundled ZIP, .osu/.osz, Japanese filenames, audio, drop, tabs, docs/languages, timestamps`);
   }

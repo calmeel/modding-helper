@@ -74,13 +74,10 @@
           onSeekChanged: function() { if (typeof refreshPlayheads === 'function') refreshPlayheads(); }
         });
 
-        /* Electron 既定: 保存設定がまだ無い初回のみ、web では既定 OFF の
-           「音声波形」を ON にする（タイムラインは exe では非表示なので対象外。
-           BN評価は既定 OFF にしたいので含めない）。
-           （localStorage は web と exe で別管理。既存ユーザーの保存設定は尊重） */
+        /* 初回のみElectron用ツールを有効化する。既存の保存設定は尊重する。 */
         try {
           if (!localStorage.getItem('moddingHelperVisibleTabs')) {
-            var defaultOnTabs = ['offsetWaveform', 'spectrogram'];
+            var defaultOnTabs = ['spectrogram'];
             var dispatchTarget = null;
             defaultOnTabs.forEach(function(tab) {
               var cb = document.querySelector('.tab-visibility-toggle[data-target-tab="' + tab + '"]');

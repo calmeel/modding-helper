@@ -594,7 +594,9 @@
 
   <details class="doc-tab-group">
     <summary>Hidden Features</summary>
+    <template data-disabled-tool="offsetWaveform">
     <button class="doc-tab-button" data-doc-tab="offsetWaveform">Audio waveform</button>
+    </template>
     <!-- Timeline tab removed from the app; keep this button for restoration.
     <button class="doc-tab-button" data-doc-tab="timeline">Timeline</button>
     -->
@@ -2785,6 +2787,7 @@ Displayed results should therefore be treated as confirmation targets rather tha
 
 </section>
 
+<template data-disabled-tool="offsetWaveform">
 <section class="doc-tab-panel" data-doc-tab-panel="offsetWaveform">
 <h2>Audio waveform</h2>
 
@@ -2831,6 +2834,8 @@ The clicked position is not guaranteed to be the correct musical peak, and the r
 Please make the final determination regarding the offset based on actual gameplay.
 </div>
 </section>
+
+</template>
 
 <!-- Timeline tab removed from the app; keep this section for restoration.
 <section class="doc-tab-panel" data-doc-tab-panel="timeline">

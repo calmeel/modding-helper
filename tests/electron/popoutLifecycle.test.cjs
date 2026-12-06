@@ -43,6 +43,8 @@ test('only realtime panels open, start hidden, show when ready and receive timin
     webContents: { send: (...args) => mainMessages.push(args) } }) });
   popouts.openPopout('metadata', 'ja');
   assert.equal(windows.length, 0, 'retired metadata panel cannot be opened');
+  popouts.openChartPopout('offsetWaveformCanvas', 'ja');
+  assert.equal(windows.length, 0, 'disabled waveform tool cannot open a chart popout');
   assert.equal(popouts.sendMapMetaToPopout, undefined);
   const initial = { time: 1000 };
   popouts.broadcastOsuData('osu-timing-info', initial);

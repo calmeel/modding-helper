@@ -59,7 +59,7 @@ function drawingFixture() {
   const data = scope.createOffsetWaveformData({ sampleRate: 1000, length: samples.length,
     numberOfChannels: 1, getChannelData: () => samples });
   const red = [{ time: 0, beatLength: 500, meter: 4 }, { time: 1000, beatLength: 400, meter: 3 }];
-  const opts = { waveform: { data, status: 'ready' }, waveformLabel: '音声波形',
+  const opts = { waveform: { data, status: 'ready' }, waveformLabel: 'lazer波形',
     gridRed: red, pxPerMs: 0.5, snap: 4 };
   const diff = { name: 'Oni', notes: [], red };
   return { scope, canvas, opts, diff, paths, fills, labels };
@@ -75,7 +75,7 @@ test('waveform adds one equal-height row without entering Diff or hit geometry, 
   const wave = f.fills.find(fill => fill.color === 'rgba(120, 215, 255, 0.9)');
   assert.ok(wave.points.every(p => p[1] >= geom.topPad + geom.laneH + 3
     && p[1] <= geom.topPad + 2 * geom.laneH - 3));
-  assert.ok(f.labels.includes('音声波形'));
+  assert.ok(f.labels.includes('lazer波形'));
   f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, svMode: true });
   assert.equal(f.canvas.__spreadGeom.rowCount, 1);
   f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, waveform: null });

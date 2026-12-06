@@ -149,6 +149,19 @@ The offset waveform files share `offsetWaveformChartState`:
   nearest-barline correction. It uses the shared chart navigation helpers.
 - `offsetWaveformData.js`: audio sample analysis and waveform resampling.
 
+The standalone Audio waveform tool is disabled in both browser and Electron builds.
+Its three UI fragments in `index.html` and two fragments in each manual are retained
+inside `template[data-disabled-tool="offsetWaveform"]`. Template contents are inert:
+they are excluded from tab/settings queries and DOM lookups, so the existing renderer
+guard skips initialization and audio decoding. To restore the tool, unwrap these
+templates while keeping their contents, and uncomment its entry in `CHART_TAB_MAP`
+in `electron/windows/popouts.js`. Optionally add `offsetWaveform` back to Electron's
+`defaultOnTabs` in `electron/inject/ui.js` for first-run visibility. Update the smoke
+expectations when restoring it. Existing visibility preferences are not migrated.
+Keep the chart modules loaded: the preview's lazer waveform shares waveform data
+generation and drawing with them. Its display and -20 ms correction are independent
+of the standalone tool.
+
 ## Verification
 
 - `npm test`: parser/check/order/persistence regression tests.

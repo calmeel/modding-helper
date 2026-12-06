@@ -571,7 +571,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         marquee: previewInput.marquee,
         waveform: options.showWaveform && !spSvMode && allDiffs.length
           ? spWaveform.sync(spAudio) : null,
-        waveformLabel: electronText('offsetWaveformAudio'),
+        waveformLabel: electronText('electronPreviewWaveform'),
         waveformLoadingText: electronText('offsetWaveformDecoding'),
         waveformMissingText: electronText('electronPreviewNoAudio'),
         waveformErrorText: electronText('offsetWaveformDecodeFailed'),

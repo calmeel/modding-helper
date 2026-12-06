@@ -880,7 +880,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   if (waveform) {
     ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    const lines = taikoWrapLines(ctx, opts.waveformLabel || 'Audio waveform', diffLabelW - 16,
+    const lines = taikoWrapLines(ctx, opts.waveformLabel || 'lazer waveform', diffLabelW - 16,
       Math.max(1, Math.floor((laneH - 2) / labelLineH)));
     const yMid = topPad + (n + 0.5) * laneH;
     lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
