@@ -1,9 +1,17 @@
 // メモ帳のDiff選択、現在時刻への追従、表示行の仮想化を担当する。
-function createElectronNotepad({ container, text: electronText, getPanelMode, getCurrentDiffFile, getSpreadTime, getOsuTime }) {
+function createElectronNotepad({ container, settingsBody, text: electronText, getPanelMode, getCurrentDiffFile, getSpreadTime, getOsuTime }) {
   var active = false;
+  var splitTimingPoints = true;
+  var colorValues = true;
+  try { splitTimingPoints = localStorage.getItem('moddingHelperNotepadSplitTimingPoints') !== '0'; } catch (e) {}
+  try { colorValues = localStorage.getItem('moddingHelperNotepadColorValues') !== '0'; } catch (e) {}
   /* メモ帳: 元の行を保持し、現在位置の周辺だけを描く（大量のノーツでも軽くする）。 */
   var notepadPanel = document.createElement('section');
   notepadPanel.id = 'etb-notepad';
+  notepadPanel.classList.toggle('etb-notepad-colors', colorValues);
+  ['don', 'kat', 'roll', 'denden'].forEach(function(kind) {
+    notepadPanel.style.setProperty('--etb-notepad-' + kind, TAIKO_COLORS[kind]);
+  });
   notepadPanel.innerHTML =
     '<div class="etb-notepad-toolbar">' +
       '<label for="etb-notepad-diff" data-i18n="electronNotepadDifficulty">' + electronText('electronNotepadDifficulty') + '</label>' +
@@ -12,20 +20,120 @@ function createElectronNotepad({ container, text: electronText, getPanelMode, ge
     '</div>' +
     '<div class="etb-notepad-columns">' +
       '<section class="etb-notepad-column"><h3>[TimingPoints]</h3><div class="etb-notepad-viewport"><pre></pre><div class="etb-notepad-playhead"></div></div></section>' +
+      '<section class="etb-notepad-column etb-notepad-green"><h3 data-i18n="electronNotepadGreenLines">' + electronText('electronNotepadGreenLines') + '</h3><div class="etb-notepad-viewport"><pre></pre><div class="etb-notepad-playhead"></div></div></section>' +
       '<section class="etb-notepad-column"><h3>[HitObjects]</h3><div class="etb-notepad-viewport"><pre></pre><div class="etb-notepad-playhead"></div></div></section>' +
     '</div>';
   container.appendChild(notepadPanel);
   var notepadSelect = notepadPanel.querySelector('select');
   var notepadStatus = notepadPanel.querySelector('#etb-notepad-status');
   var notepadViews = Array.from(notepadPanel.querySelectorAll('.etb-notepad-viewport'));
+  var notepadPre = notepadViews.map(function(view) { return view.querySelector('pre'); });
+  var notepadRanges = [];
   var notepadRawRef = null, notepadSource = null, notepadSelectedFile = null;
-  var notepadSections = [[], []];
-  var notepadRenderKeys = ['', ''];
+  var notepadOrderRef = null, notepadOrderedDiffs = [];
+  // 全TimingPoints / HitObjects / 赤線 / 緑線を保持する。
+  var notepadSections = [[], [], [], []];
+  var notepadRenderKeys = ['', '', ''];
   var notepadRaf = null;
   var notepadEmptyDiffs = [];
+  var notepadEmptyOrder = [];
+  var notepadManualTime = null, notepadTime = null;
+  var notepadLastOsuTime = null, notepadLastMode = null;
+  var notepadWheelLast = -Infinity, notepadWheelDirection = 0, notepadWheelSteps = 1;
+
+  var applySplitLayout = function() {
+    var columns = notepadPanel.querySelectorAll('.etb-notepad-column');
+    var heading = columns[0].querySelector('h3');
+    columns[0].classList.toggle('etb-notepad-red', splitTimingPoints);
+    columns[1].hidden = !splitTimingPoints;
+    if (splitTimingPoints) heading.setAttribute('data-i18n', 'electronNotepadRedLines');
+    else heading.removeAttribute('data-i18n');
+    heading.textContent = splitTimingPoints ? electronText('electronNotepadRedLines') : '[TimingPoints]';
+    notepadRenderKeys = ['', '', ''];
+  };
+  applySplitLayout();
+  if (settingsBody) {
+    var displaySection = document.createElement('div');
+    displaySection.className = 'etb-sfx-settings';
+    var displayTitle = document.createElement('div');
+    displayTitle.className = 'etb-sfx-settings-title';
+    displayTitle.setAttribute('data-i18n', 'electronDisplaySettings');
+    displayTitle.textContent = electronText('electronDisplaySettings');
+    displaySection.appendChild(displayTitle);
+    var label = document.createElement('label');
+    label.className = 'etb-sfx-opt';
+    var checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = 'etb-notepad-split-timingpoints';
+    checkbox.checked = splitTimingPoints;
+    checkbox.addEventListener('change', function() {
+      splitTimingPoints = checkbox.checked;
+      try { localStorage.setItem('moddingHelperNotepadSplitTimingPoints', splitTimingPoints ? '1' : '0'); } catch (e) {}
+      applySplitLayout();
+      if (active) refreshNotepad();
+    });
+    var caption = document.createElement('span');
+    caption.setAttribute('data-i18n', 'electronNotepadSplitTimingPoints');
+    caption.textContent = electronText('electronNotepadSplitTimingPoints');
+    label.appendChild(checkbox);
+    label.appendChild(document.createTextNode(' '));
+    label.appendChild(caption);
+    displaySection.appendChild(label);
+    var colorLabel = document.createElement('label');
+    colorLabel.className = 'etb-sfx-opt';
+    var colorCheckbox = document.createElement('input');
+    colorCheckbox.type = 'checkbox';
+    colorCheckbox.id = 'etb-notepad-color-values';
+    colorCheckbox.checked = colorValues;
+    colorCheckbox.addEventListener('change', function() {
+      colorValues = colorCheckbox.checked;
+      try { localStorage.setItem('moddingHelperNotepadColorValues', colorValues ? '1' : '0'); } catch (e) {}
+      notepadPanel.classList.toggle('etb-notepad-colors', colorValues);
+    });
+    var colorCaption = document.createElement('span');
+    colorCaption.setAttribute('data-i18n', 'electronNotepadColorValues');
+    colorCaption.textContent = electronText('electronNotepadColorValues');
+    colorLabel.appendChild(colorCheckbox);
+    colorLabel.appendChild(document.createTextNode(' '));
+    colorLabel.appendChild(colorCaption);
+    displaySection.appendChild(colorLabel);
+    settingsBody.appendChild(displaySection);
+  }
+
+  var renderNotepadLine = function(line, row, hitObject) {
+    var values = row.text.split(',');
+    var red = Number(values[6]) !== 0;
+    var type = Number(values[3]), hitSound = Number(values[4]);
+    var kind = type & 8 ? 'denden' : type & 2 ? 'roll' : type & 1 ? (hitSound & 10 ? 'kat' : 'don') : '';
+    var circle = kind === 'don' || kind === 'kat';
+    var sampleIndex = type & 8 ? 6 : type & 2 ? 10 : 5;
+    var tokens = [];
+    values.forEach(function(value, index) {
+      if (index) tokens.push({ text: ',', color: '' });
+      var color = hitObject ? (index === 2 ? 'time' : (circle ? index === 4 : index === 3) ? kind : '')
+        : index === 0 ? 'time' : index === 1 ? (red ? 'red' : 'green')
+        : index === 5 ? 'volume' : index === 7 && (Number(value) & 1) ? 'kiai'
+        : index === 7 && red && (Number(value) & 8) ? 'omit' : '';
+      if (hitObject && index === sampleIndex) {
+        value.split(':').forEach(function(part, samplePart) {
+          if (samplePart) tokens.push({ text: ':', color: '' });
+          tokens.push({ text: part, color: samplePart === 3 ? 'volume' : color });
+        });
+      } else tokens.push({ text: value, color: color });
+    });
+    // 行と値の要素を再利用し、色分けの切替でもDOMを作り直さない。
+    while (line.children.length > tokens.length) line.lastElementChild.remove();
+    while (line.children.length < tokens.length) line.appendChild(document.createElement('span'));
+    tokens.forEach(function(token, index) {
+      var element = line.children[index];
+      if (element.textContent !== token.text) element.textContent = token.text;
+      var className = token.color ? 'etb-notepad-value etb-notepad-' + token.color : '';
+      if (element.className !== className) element.className = className;
+    });
+  };
 
   var parseNotepadSections = function(text) {
-    var sections = [[], []], section = -1;
+    var sections = [[], [], [], []], section = -1;
     String(text || '').split(/\r?\n/).forEach(function(line) {
       var trimmed = line.trim();
       if (/^\[.*\]$/.test(trimmed)) {
@@ -37,79 +145,150 @@ function createElectronNotepad({ container, text: electronText, getPanelMode, ge
       var value = values[section === 0 ? 0 : 2];
       if (value == null || !value.trim()) return;
       var time = Number(value);
-      if (Number.isFinite(time)) sections[section].push({ time: time, text: line });
+      if (Number.isFinite(time)) {
+        var row = { time: time, text: line };
+        sections[section].push(row);
+        if (section === 0) sections[Number(values[6]) === 0 ? 3 : 2].push(row);
+      }
     });
     sections.forEach(function(rows) { rows.sort(function(a, b) { return a.time - b.time; }); });
     return sections;
   };
-  var findNotepadRow = function(rows, time, timingPoints) {
-    if (!rows.length) return -1;
-    if (time == null) return 0;
+  var findNotepadRow = function(rows, time) {
+    if (!rows.length || time == null) return -1;
     var lo = 0, hi = rows.length;
     while (lo < hi) {
       var mid = (lo + hi) >>> 1;
       if (rows[mid].time <= time) lo = mid + 1;
       else hi = mid;
     }
-    var index = Math.max(0, lo - 1);
-    if (!timingPoints && lo < rows.length &&
-        Math.abs(rows[lo].time - time) < Math.abs(rows[index].time - time)) index = lo;
-    return index;
+    return lo - 1;
   };
   var refreshNotepad = function() {
     var raw = window.__loadedDiffs || notepadEmptyDiffs;
-    if (raw !== notepadRawRef) {
+    var order = window.__loadedDiffOrder || notepadEmptyOrder;
+    if (raw !== notepadRawRef || order !== notepadOrderRef) {
       notepadRawRef = raw;
+      notepadOrderRef = order;
+      notepadOrderedDiffs = sortResultsForDisplay(raw, order);
       notepadSelect.textContent = '';
-      raw.forEach(function(diff) {
+      notepadOrderedDiffs.forEach(function(diff) {
         var option = document.createElement('option');
         option.value = diff.fileName;
-        option.textContent = diff.fileName;
+        var diffName = diff.fileName.match(/\[(.*)\]\.osu$/i);
+        option.textContent = diffName ? diffName[1]
+          : (typeof parseMetadataValue === 'function' && parseMetadataValue(diff.text || '', 'Version')) || diff.fileName;
         notepadSelect.appendChild(option);
       });
     }
     // osu! モードでは現在エディタで開いている難易度に追従する。
-    var wanted = getPanelMode() === 'osu' && getCurrentDiffFile() ? getCurrentDiffFile() : notepadSelectedFile;
+    var wanted = getPanelMode() === 'osu' && getCurrentDiffFile() ? getCurrentDiffFile()
+      : notepadSelectedFile || (notepadSource && notepadSource.fileName);
     var source = raw.find(function(diff) { return diff.fileName === wanted; });
-    if (!source && !(getPanelMode() === 'osu' && getCurrentDiffFile())) source = raw[0];
-    notepadSelect.disabled = getPanelMode() === 'osu' || !raw.length;
-    notepadSelect.value = source ? source.fileName : '';
+    if (!source && !(getPanelMode() === 'osu' && getCurrentDiffFile())) source = notepadOrderedDiffs[0];
+    var disabled = getPanelMode() === 'osu' || !raw.length;
+    if (notepadSelect.disabled !== disabled) notepadSelect.disabled = disabled;
+    var selectedValue = source ? source.fileName : '';
+    if (notepadSelect.value !== selectedValue) notepadSelect.value = selectedValue;
     if (source !== notepadSource) {
       notepadSource = source;
+      notepadManualTime = null;
+      notepadWheelLast = -Infinity;
       notepadSections = parseNotepadSections(source && source.text);
-      notepadRenderKeys = ['', ''];
+      notepadRenderKeys = ['', '', ''];
     }
-    var time = getPanelMode() === 'osu' ? getOsuTime() : getSpreadTime();
+    var mode = getPanelMode();
+    var osuTime = mode === 'osu' ? getOsuTime() : null;
+    // 一時停止中の同じ時刻では手動位置を保ち、再生・シークで時刻が動いたら追従へ戻す。
+    if (mode !== notepadLastMode || (osuTime != null && osuTime !== notepadLastOsuTime)) {
+      notepadManualTime = null;
+      notepadWheelLast = -Infinity;
+    }
+    notepadLastMode = mode;
+    notepadLastOsuTime = osuTime;
+    var time = notepadManualTime != null ? notepadManualTime : mode === 'osu' ? osuTime : getSpreadTime();
+    notepadTime = time;
+    // 全列のサイズを先に読み、列ごとのDOM更新による同期レイアウトを避ける。
+    var heights = notepadViews.map(function(view) { return view.clientHeight; });
+    var milliseconds = Math.round(time);
+    var timestamp = (milliseconds < 0 ? '-' : '') +
+      String(Math.floor(Math.abs(milliseconds) / 60000)).padStart(2, '0') + ':' +
+      String(Math.floor(Math.abs(milliseconds) / 1000) % 60).padStart(2, '0') + ':' +
+      String(Math.abs(milliseconds) % 1000).padStart(3, '0');
     var statusText = !source ? electronText('electronNoBeatmapLoadedPlain')
-      : time == null ? electronText('electronNotepadWaiting') : Math.round(time) + ' ms';
+      : time == null ? electronText('electronNotepadWaiting') : electronText('electronNotepadCurrentTime') + ' ' + timestamp + ' (' + milliseconds + ' ms)';
     if (notepadStatus.textContent !== statusText) notepadStatus.textContent = statusText;
     notepadViews.forEach(function(view, side) {
-      var rows = notepadSections[side];
-      var index = findNotepadRow(rows, time, side === 0);
-      var height = view.clientHeight;
-      var key = index + ':' + height + ':' + document.documentElement.lang;
+      if (side === 1 && !splitTimingPoints) return;
+      var section = side === 2 ? 1 : side === 1 ? 3 : splitTimingPoints ? 2 : 0;
+      var rows = notepadSections[section];
+      var index = findNotepadRow(rows, time);
+      var exact = index >= 0 && rows[index].time === time;
+      // 一致時は行の中央、それ以外は直前の行と次の行の境界を中央線に合わせる。
+      var position = exact ? index + 0.5 : index + 1;
+      var height = heights[side];
+      var key = position + ':' + height + ':' + document.documentElement.lang;
       if (notepadRenderKeys[side] === key) return;
       notepadRenderKeys[side] = key;
-      var pre = view.querySelector('pre');
-      pre.textContent = '';
+      var pre = notepadPre[side];
       var half = Math.ceil(height / 48) + 1;
-      var start = Math.max(0, index - half), end = Math.min(rows.length, index + half + 1);
-      pre.style.top = (height / 2 - 12 + (start - Math.max(0, index)) * 24) + 'px';
+      var range = notepadRanges[side];
+      // 余裕を持った行範囲を保持し、ノーツ通過ごとの全行再生成を避ける。
+      if (!range || range.rows !== rows || range.height !== height ||
+          Math.max(0, index - half) < range.start || Math.min(rows.length, index + half + 1) > range.end) {
+        var start = Math.max(0, index - half - 16);
+        var end = Math.min(rows.length, index + half + 17);
+        range = { rows: rows, height: height, start: start, end: end };
+        notepadRanges[side] = range;
+        if (pre.firstChild && pre.firstChild.nodeType === 3) pre.textContent = '';
+        while (pre.children.length > end - start) pre.lastElementChild.remove();
+        while (pre.children.length < end - start) pre.appendChild(document.createElement('span'));
+        for (var row = start; row < end; row++) {
+          renderNotepadLine(pre.children[row - start], rows[row], section === 1);
+        }
+      }
+      pre.style.top = (height / 2 + (range.start - position) * 24) + 'px';
       if (!rows.length) {
         pre.textContent = electronText(source ? 'electronNotepadEmptySection' : 'electronNoBeatmapLoadedPlain');
         return;
       }
-      for (var row = start; row < end; row++) {
-        var line = document.createElement('span');
-        line.textContent = rows[row].text;
-        if (row === index) line.className = 'etb-notepad-current';
-        pre.appendChild(line);
+      for (var offset = 0; offset < pre.children.length; offset++) {
+        var line = pre.children[offset];
+        var className = exact && range.start + offset === index ? 'etb-notepad-current' : '';
+        if (line.className !== className) line.className = className;
       }
     });
   };
   notepadSelect.addEventListener('change', function() {
     notepadSelectedFile = notepadSelect.value;
     refreshNotepad();
+  });
+  notepadViews.forEach(function(view, side) {
+    view.addEventListener('wheel', function(event) {
+      if (!active || !event.deltaY || event.shiftKey || event.ctrlKey || event.metaKey) return;
+      // 最新の譜面と再生位置を基準に、ホイールを回した列の行をたどる。
+      refreshNotepad();
+      var section = side === 2 ? 1 : side === 1 ? 3 : splitTimingPoints ? 2 : 0;
+      var rows = notepadSections[section];
+      if (!rows.length) return;
+      event.preventDefault();
+      var direction = event.deltaY > 0 ? 1 : -1;
+      var now = performance.now();
+      notepadWheelSteps = direction === notepadWheelDirection && now - notepadWheelLast < 90
+        ? Math.min(notepadWheelSteps + 1, 6) : 1;
+      notepadWheelLast = now;
+      notepadWheelDirection = direction;
+      var base = notepadTime;
+      var index = findNotepadRow(rows, base);
+      if (direction > 0) index += notepadWheelSteps;
+      else {
+        while (index >= 0 && rows[index].time >= base) index--;
+        index -= notepadWheelSteps - 1;
+      }
+      index = Math.max(0, Math.min(rows.length - 1, index));
+      notepadManualTime = rows[index].time;
+      refreshNotepad();
+    }, { passive: false });
   });
   var notepadLoop = function() {
     notepadRaf = null;

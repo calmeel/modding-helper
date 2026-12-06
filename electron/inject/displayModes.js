@@ -58,6 +58,7 @@ function createElectronDisplayModes({ text: electronText, getState, getMetadata,
     setDisp('etb-card-file',         !s && !isOsu);
     setDisp('etb-card-viewsettings',  s);
     setDisp('etb-card-loadsettings',  s);
+    setDisp('etb-card-notepadsettings', s);
     /* 右カラム(設定)のプレビュータブ設定。カラムの表示/非表示は CSS が担う */
     setDisp('etb-card-previewsettings', s);
     applyViewModeUi();   // モード切替でドロップエリアの置き場所が変わる

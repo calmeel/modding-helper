@@ -81,6 +81,7 @@ function createElectronPlayheads({ canShow, getCurrentDiffFile, isSpectrogramSee
   };
   var updatePlayheads = function(ms) {
     lastPlayheadMs = ms;
+    if (!canShow()) return;
     for (var i = 0; i < playheadChartIds.length; i++) positionPlayhead(playheadChartIds[i], ms);
   };
 

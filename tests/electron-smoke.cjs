@@ -405,8 +405,44 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
   console.log('PASS preview controller and note drawing');
   await evaluate(main, `document.getElementById('etb-tab-notepad').click(); true`);
-  await until(async () => await evaluate(main, `document.querySelectorAll('#etb-notepad pre span').length >= 4`), 'notepad virtualized rows');
+  await until(async () => await evaluate(main, `document.querySelectorAll('#etb-notepad pre > span').length >= 4`), 'notepad virtualized rows');
   assert.equal(await evaluate(main, `document.querySelector('#etb-notepad select').value`), path.basename(osuFile));
+  assert.equal(await evaluate(main, `document.querySelector('#etb-notepad select option:checked').textContent`), 'Oni');
+  assert.equal(await evaluate(main, `document.querySelector('label[for="etb-notepad-diff"]').textContent`), 'Diff');
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), true);
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), true);
+  assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column h3')).slice(0, 2)
+    .map(heading => getComputedStyle(heading).color)`), ['rgb(221, 221, 221)', 'rgb(221, 221, 221)']);
+  assert.equal(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column')).every(column => {
+    const heading = column.querySelector('h3');
+    const viewport = column.querySelector('.etb-notepad-viewport');
+    return heading.getBoundingClientRect().bottom <= column.parentElement.getBoundingClientRect().top &&
+      getComputedStyle(viewport).borderTopWidth === '0px';
+  })`), true);
+  assert.equal(await evaluate(main, `getComputedStyle(document.querySelector('.etb-notepad-columns')).backgroundColor`), 'rgb(26, 26, 31)');
+  await evaluate(main, `window.__smokeNotepadDiffs = window.__loadedDiffs;
+    window.__loadedDiffs = [{ fileName: 'Notepad.osu', text: '[TimingPoints]\\n0,500,4,1,0,100,1,0\\n1000,-100,4,1,0,80,0,0\\n[HitObjects]\\n256,192,1200,1,0,0:0:0:0:' }]; true`);
+  await until(async () => await evaluate(main, `document.querySelector('#etb-notepad select').value === 'Notepad.osu'`), 'notepad test data');
+  assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column')).map(column => ({
+    visible: getComputedStyle(column).display !== 'none',
+    lines: Array.from(column.querySelectorAll('pre > span'), row => row.textContent)
+  }))`), [
+    { visible: true, lines: ['0,500,4,1,0,100,1,0'] },
+    { visible: true, lines: ['1000,-100,4,1,0,80,0,0'] },
+    { visible: true, lines: ['256,192,1200,1,0,0:0:0:0:'] }
+  ]);
+  assert.equal(await evaluate(main, `getComputedStyle(document.querySelector('#etb-notepad pre')).fontSize`), '14px');
+  await evaluate(main, `document.getElementById('toggleTabSettings').click(); true`);
+  assert.equal(await evaluate(main, `getComputedStyle(document.getElementById('etb-card-notepadsettings')).display !== 'none'`), true);
+  await evaluate(main, `document.getElementById('etb-notepad-color-values').click(); true`);
+  assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column h3')).slice(0, 2)
+    .map(heading => getComputedStyle(heading).color)`), ['rgb(221, 221, 221)', 'rgb(221, 221, 221)']);
+  await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').click(); document.getElementById('etb-tab-notepad').click(); true`);
+  assert.equal(await evaluate(main, `document.querySelectorAll('.etb-notepad-column:not([hidden])').length`), 2);
+  assert.equal(await evaluate(main, `document.querySelector('.etb-notepad-column h3').textContent`), '[TimingPoints]');
+  assert.equal(await evaluate(main, `document.querySelector('.etb-notepad-column pre').textContent`), '0,500,4,1,0,100,1,01000,-100,4,1,0,80,0,0');
+  assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperNotepadSplitTimingPoints')`), '0');
+  await evaluate(main, `window.__loadedDiffs = window.__smokeNotepadDiffs; delete window.__smokeNotepadDiffs; true`);
   await evaluate(main, `(() => {
     document.getElementById('toggleTabSettings').click();
     document.getElementById('etb-preview-transparent-sliders-cb').click();
@@ -608,6 +644,8 @@ app.whenReady().then(async () => {
     require('node:url').pathToFileURL(path.join(root, 'images/icon.png')).href,
     require(path.join(root, 'package.json')).version));
   await evaluate(main, 'window.electronAPI.revealStartupUI()');
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
   assert.deepEqual(await optionState(), { checked: false, disabled: true });
   await sourceMode('osu');
   await until(skipped, 'preference persists after reload');
@@ -642,6 +680,238 @@ app.whenReady().then(async () => {
   assert.deepEqual(await evaluate(browser, 'window.__loadedDiffOrder'), ['Browser [Oni].osu']);
   assert.equal(await evaluate(browser, `document.querySelectorAll('#spreadOrderOutput pre').length`), 1);
   assert.equal(await evaluate(browser, `document.getElementById('electron-layout')`), null);
+  // 独立したメモ帳で時刻を固定し、線と行の位置を実際のDOMで確認する。
+  await browser.webContents.insertCSS(injection.loadInjectCss());
+  await evaluate(browser, fs.readFileSync(path.join(root, 'electron/inject/notepadController.js'), 'utf8') + `
+    (() => {
+      const host = document.createElement('div');
+      const settings = document.createElement('div');
+      document.body.replaceChildren(host, settings);
+      localStorage.removeItem('moddingHelperNotepadSplitTimingPoints');
+      localStorage.removeItem('moddingHelperNotepadColorValues');
+      window.__loadedDiffs = [{ fileName: 'Position.osu', text: ${JSON.stringify('[TimingPoints]\n100,500,4,1,0,100,1,0\n200,500,4,1,0,100,1,0\n100,-100,4,1,0,100,0,0\n200,-100,4,1,0,100,0,0\n[HitObjects]\n256,192,100,1,0\n256,192,200,1,0')} }];
+      window.__notepadPositionTest = createElectronNotepad({
+        container: host, settingsBody: settings, text: key => key,
+        getPanelMode: () => window.__notepadTestMode || 'file', getCurrentDiffFile: () => null,
+        getSpreadTime: () => window.__notepadTestTime, getOsuTime: () => window.__notepadTestOsuTime ?? null
+      });
+      Object.assign(document.getElementById('etb-notepad').style,
+        { display: 'flex', flexDirection: 'column', height: '400px' });
+    })()`);
+  for (const split of [true, false]) {
+    if (!split) await evaluate(browser, `document.getElementById('etb-notepad-split-timingpoints').click(); true`);
+    for (const time of [99, 100, 101, 199, 200, 201, null]) {
+      const placements = await evaluate(browser, `(() => {
+        window.__notepadPositionTest.setActive(false);
+        window.__notepadTestTime = ${JSON.stringify(time)};
+        window.__notepadPositionTest.setActive(true);
+        return Array.from(document.querySelectorAll('.etb-notepad-column:not([hidden])')).map(column => {
+          const view = column.querySelector('.etb-notepad-viewport');
+          const center = view.querySelector('.etb-notepad-playhead').getBoundingClientRect().top;
+          const rows = Array.from(view.querySelectorAll('pre > span'));
+          return { overlaps: rows.some(row => {
+            const rect = row.getBoundingClientRect();
+            return rect.top < center && rect.bottom > center;
+          }), highlighted: !!column.querySelector('.etb-notepad-current') };
+        });
+      })()`);
+      const exact = time === 100 || time === 200;
+      assert.deepEqual(placements, Array(split ? 3 : 2).fill({ overlaps: exact, highlighted: exact }),
+        'notepad row placement: split=' + split + ', time=' + time);
+    }
+  }
+  await evaluate(browser, `window.__notepadPositionTest.setActive(false); true`);
+  console.log('PASS notepad exact timestamps and gaps in split and combined views');
+  const notepadUpdates = await evaluate(browser, `(() => {
+    window.__loadedDiffs = [{ fileName: 'Dense.osu', text: '[HitObjects]\\n' +
+      Array.from({ length: 20000 }, (_, i) => '256,192,' + (i * 10) + ',1,0').join('\\n') }];
+    const update = time => {
+      window.__notepadPositionTest.setActive(false);
+      window.__notepadTestTime = time;
+      window.__notepadPositionTest.setActive(true);
+    };
+    update(10000);
+    const pre = document.querySelectorAll('#etb-notepad pre')[2];
+    const first = pre.firstElementChild;
+    const count = pre.children.length;
+    let reused = true;
+    for (let i = 1; i <= 300; i++) {
+      update(10000 + i * 10);
+      reused = reused && first === pre.firstElementChild && count === pre.children.length;
+    }
+    const current = pre.querySelector('.etb-notepad-current').textContent;
+    update(92493);
+    const status = document.getElementById('etb-notepad-status').textContent;
+    update(92494);
+    const between = !pre.querySelector('.etb-notepad-current');
+    window.__notepadPositionTest.setActive(false);
+    return { reused, count, current, status, between };
+  })()`);
+  assert.equal(notepadUpdates.reused, true, 'dense playback reuses the row elements');
+  assert.ok(notepadUpdates.count < 100, 'only nearby rows are mounted');
+  assert.equal(notepadUpdates.current, '256,192,13000,1,0');
+  assert.equal(notepadUpdates.status, 'electronNotepadCurrentTime 01:32:493 (92493 ms)');
+  assert.equal(notepadUpdates.between, true);
+  console.log('PASS notepad timestamp format and row reuse during dense playback');
+  const notepadColors = await evaluate(browser, `(() => {
+    const text = ${JSON.stringify('[TimingPoints]\n100,500,4,1,0,80,1,1\n200,-100,4,1,0,60,0,1\n300,400,4,1,0,90,1,0\n[HitObjects]\n256,192,100,1,0,0:0:0:55:\n256,192,200,5,10,0:0:0:0:\n256,192,300,2,0,B|300:192,1,100,0,0:0,0:0:0:0:\n256,192,400,8,0,500,0:0:0:0:\n256,192,500,6,10,B|300:192,1,100,0,0:0,0:0:0:0:\n256,192,600,12,10,700,0:0:0:0:')};
+    window.__loadedDiffs = [{ fileName: 'Colors.osu', text }];
+    window.__notepadTestTime = null;
+    window.__notepadPositionTest.setActive(true);
+    const views = document.querySelectorAll('#etb-notepad pre');
+    const color = (element, selector) => getComputedStyle(element.querySelector(selector)).color;
+    const values = {
+      red: color(views[0], '.etb-notepad-value.etb-notepad-red'),
+      green: color(views[0], '.etb-notepad-value.etb-notepad-green'),
+      volume: color(views[0], '.etb-notepad-volume'),
+      kiai: color(views[0], '.etb-notepad-kiai'),
+      kiaiCount: views[0].querySelectorAll('.etb-notepad-kiai').length,
+      notes: ['don', 'kat', 'roll', 'denden'].map(kind => color(views[2], '.etb-notepad-' + kind)),
+      time: color(views[2], '.etb-notepad-time'),
+      timingTime: color(views[0], '.etb-notepad-time'),
+      identifiersOnly: Array.from(views[2].children).every(row => {
+        const tokens = Array.from(row.children);
+        const identifiers = tokens.filter(token => /etb-notepad-(don|kat|roll|denden)\\b/.test(token.className));
+        const circle = (Number(tokens[6].textContent) & 1) !== 0;
+        return identifiers.length === 1 && identifiers[0] === tokens[circle ? 8 : 6];
+      }),
+      coordinate: getComputedStyle(views[2].firstElementChild.firstElementChild).color,
+      sampleVolume: color(views[2], '.etb-notepad-volume'),
+      unchangedText: views[2].firstElementChild.textContent === '256,192,100,1,0,0:0:0:55:'
+    };
+    const firstToken = views[2].firstElementChild.firstElementChild;
+    document.getElementById('etb-notepad-color-values').click();
+    values.disabled = Array.from(document.querySelectorAll('#etb-notepad .etb-notepad-value'))
+      .every(token => getComputedStyle(token).color === values.coordinate);
+    values.saved = localStorage.getItem('moddingHelperNotepadColorValues');
+    document.getElementById('etb-notepad-color-values').click();
+    values.restored = color(views[2], '.etb-notepad-don') === values.notes[0];
+    values.reused = firstToken === views[2].firstElementChild.firstElementChild;
+    window.__notepadPositionTest.setActive(false);
+    return values;
+  })()`);
+  assert.deepEqual(notepadColors, {
+    red: 'rgb(255, 128, 128)', green: 'rgb(128, 216, 153)', volume: 'rgb(197, 134, 192)',
+    kiai: 'rgb(245, 180, 0)', kiaiCount: 2,
+    notes: ['rgb(242, 75, 75)', 'rgb(91, 155, 213)', 'rgba(245, 180, 0, 0.92)', 'rgba(205, 205, 212, 0.9)'],
+    time: 'rgb(156, 220, 254)', timingTime: 'rgb(156, 220, 254)', identifiersOnly: true,
+    coordinate: 'rgb(207, 207, 216)', sampleVolume: 'rgb(197, 134, 192)', unchangedText: true,
+    disabled: true, saved: '0', restored: true, reused: true
+  });
+  console.log('PASS notepad value colors, preview palette, coordinates, toggling and persistence');
+  const notepadEffects = await evaluate(browser, `(() => {
+    window.__loadedDiffs = [{ fileName: 'Effects.osu', text: '[TimingPoints]\\n' +
+      [0, 1, 8, 9].map((effects, i) => (i * 100) + ',500,4,1,0,100,1,' + effects).join('\\n') }];
+    window.__notepadPositionTest.setActive(true);
+    document.getElementById('etb-notepad-split-timingpoints').click();
+    const pre = document.querySelector('#etb-notepad pre');
+    const colors = () => Array.from(pre.children, row => getComputedStyle(row.lastElementChild).color);
+    const split = colors();
+    document.getElementById('etb-notepad-color-values').click();
+    const disabled = colors();
+    document.getElementById('etb-notepad-color-values').click();
+    document.getElementById('etb-notepad-split-timingpoints').click();
+    const combined = colors();
+    window.__notepadPositionTest.setActive(false);
+    return { split, disabled, combined };
+  })()`);
+  assert.deepEqual(notepadEffects, {
+    split: ['rgb(207, 207, 216)', 'rgb(255, 180, 84)', 'rgb(255, 255, 255)', 'rgb(255, 180, 84)'],
+    disabled: Array(4).fill('rgb(207, 207, 216)'),
+    combined: ['rgb(207, 207, 216)', 'rgb(245, 180, 0)', 'rgb(207, 207, 216)', 'rgb(245, 180, 0)']
+  });
+  console.log('PASS red-line omit barline colors, kiai priority and coloring toggle');
+  const notepadOrder = await evaluate(browser, `(() => {
+    const files = ['Alpha.osu', 'Middle.osu', 'Zeta.osu'];
+    window.__loadedDiffs = files.map(fileName => ({ fileName, text: '[HitObjects]\\n256,192,100,1,0' }));
+    const refresh = order => {
+      window.__notepadPositionTest.setActive(false);
+      publishDisplayDiffOrder(order);
+      window.__notepadPositionTest.setActive(true);
+    };
+    refresh(['Zeta.osu', 'Middle.osu', 'Alpha.osu']);
+    const select = document.getElementById('etb-notepad-diff');
+    const initial = Array.from(select.options, option => option.value);
+    const first = select.value;
+    select.value = 'Middle.osu';
+    select.dispatchEvent(new Event('change'));
+    refresh(['Alpha.osu', 'Zeta.osu', 'Middle.osu']);
+    const changed = Array.from(select.options, option => option.value);
+    const selected = select.value;
+    refresh([]);
+    const automatic = Array.from(select.options, option => option.value);
+    const expected = sortResultsForDisplay(window.__loadedDiffs).map(diff => diff.fileName);
+    window.__notepadPositionTest.setActive(false);
+    return { initial, first, changed, selected, automatic, expected };
+  })()`);
+  assert.deepEqual(notepadOrder.initial, ['Zeta.osu', 'Middle.osu', 'Alpha.osu']);
+  assert.equal(notepadOrder.first, 'Zeta.osu');
+  assert.deepEqual(notepadOrder.changed, ['Alpha.osu', 'Zeta.osu', 'Middle.osu']);
+  assert.equal(notepadOrder.selected, 'Middle.osu', 'reordering preserves the selected Diff');
+  assert.deepEqual(notepadOrder.automatic, notepadOrder.expected);
+  console.log('PASS notepad follows shared Diff order and retains the selected file');
+  const notepadWheel = await evaluate(browser, `(() => {
+    window.__loadedDiffs = [{ fileName: 'Wheel.osu', text:
+      '[TimingPoints]\\n100,500,4,1,0,100,1,0\\n300,-100,4,1,0,100,0,0\\n500,400,4,1,0,100,1,0\\n[HitObjects]\\n' +
+      [100, 200, 400, 600].map(time => '256,192,' + time + ',1,0').join('\\n') }];
+    window.__notepadTestTime = 100;
+    window.__notepadPositionTest.setActive(true);
+    const views = document.querySelectorAll('.etb-notepad-viewport');
+    const status = () => document.getElementById('etb-notepad-status').textContent;
+    const wheel = (side, deltaY, extras = {}) => {
+      const event = new WheelEvent('wheel', { deltaY, cancelable: true, ...extras });
+      views[side].dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const refresh = () => {
+      window.__notepadPositionTest.setActive(false);
+      window.__notepadPositionTest.setActive(true);
+    };
+    const prevented = wheel(2, 100);
+    const forward = status();
+    wheel(2, -100);
+    const backward = status();
+    for (let i = 0; i < 10; i++) wheel(2, -100);
+    const first = status();
+    for (let i = 0; i < 10; i++) wheel(2, 100);
+    const last = status();
+    const horizontal = wheel(2, 100, { shiftKey: true });
+    const afterHorizontal = status();
+    window.__notepadTestMode = 'osu';
+    window.__notepadTestOsuTime = 100;
+    refresh();
+    wheel(2, 100);
+    const manual = status();
+    refresh();
+    const paused = status();
+    window.__notepadTestOsuTime = 300;
+    refresh();
+    const resumed = status();
+    document.getElementById('etb-notepad-split-timingpoints').click();
+    wheel(0, 100);
+    const red = status();
+    wheel(1, -100);
+    const green = status();
+    const redCurrent = views[0].querySelector('.etb-notepad-current');
+    const greenCurrent = views[1].querySelector('.etb-notepad-current').textContent;
+    window.__notepadTestOsuTime = 500;
+    refresh();
+    const synchronized = views[0].querySelector('.etb-notepad-current').textContent;
+    window.__notepadPositionTest.setActive(false);
+    const inactive = wheel(2, 100);
+    return { prevented, forward, backward, first, last, horizontal, afterHorizontal,
+      manual, paused, resumed, red, green, redCurrent: !!redCurrent, greenCurrent, synchronized, inactive };
+  })()`);
+  const notepadTimeText = ms => 'electronNotepadCurrentTime 00:00:' + String(ms).padStart(3, '0') + ' (' + ms + ' ms)';
+  assert.deepEqual(notepadWheel, {
+    prevented: true, forward: notepadTimeText(200), backward: notepadTimeText(100),
+    first: notepadTimeText(100), last: notepadTimeText(600), horizontal: false,
+    afterHorizontal: notepadTimeText(600), manual: notepadTimeText(200), paused: notepadTimeText(200),
+    resumed: notepadTimeText(300), red: notepadTimeText(500), green: notepadTimeText(300),
+    redCurrent: false, greenCurrent: '300,-100,4,1,0,100,0,0',
+    synchronized: '500,400,4,1,0,100,1,0', inactive: false
+  });
+  console.log('PASS notepad wheel navigation, bounds, paused inspection and live synchronization');
   assert.ok(BrowserWindow.getAllWindows().every(win => !win.isVisible()), 'all smoke windows stay hidden');
   browser.destroy();
   console.log('PASS browser layout and file loading');

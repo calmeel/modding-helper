@@ -57,6 +57,16 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   loadSettingsCard.appendChild(loadSettingsBody);
   futureCol.insertBefore(loadSettingsCard, viewSettingsCard);
 
+  var notepadSettingsCard = document.createElement('div');
+  notepadSettingsCard.className = 'etb-card';
+  notepadSettingsCard.id = 'etb-card-notepadsettings';
+  notepadSettingsCard.style.display = 'none';
+  notepadSettingsCard.innerHTML = '<div class="etb-card-head"><span class="etb-card-title" data-i18n="electronNotepadSettings">' +
+    electronText('electronNotepadSettings') + '</span></div>';
+  var notepadSettingsBody = document.createElement('div');
+  notepadSettingsBody.className = 'etb-card-body';
+  notepadSettingsCard.appendChild(notepadSettingsBody);
+
   /* プレビュータブ設定カード（設定モード時のみ表示。効果音・音量を内包） */
   var previewSettingsCard = document.createElement('div');
   previewSettingsCard.className = 'etb-card';
@@ -67,10 +77,11 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   var previewSettingsBody = document.createElement('div');
   previewSettingsBody.className = 'etb-card-body';
   previewSettingsCard.appendChild(previewSettingsBody);
-  /* 設定モードの右カラム（プレビュータブ設定を単独で置く）。設定以外は CSS で隠す。 */
+  /* 設定モードの右カラム。設定以外は CSS で隠す。 */
   var settingsRightCol = document.createElement('div');
   settingsRightCol.id = 'electron-col-settings-right';
   settingsRightCol.appendChild(previewSettingsCard);
+  settingsRightCol.appendChild(notepadSettingsCard);
 
   /* チェックリストカード */
   var tabsCol = document.createElement('div');
@@ -225,6 +236,6 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
     if (toolGroupEl) toolsBody.appendChild(toolGroupEl);
   } catch (e) { /* 失敗してもチェックリスト側に残るだけ */ }
 
-  return { metadataCard, diffOrderCard, outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody,
+  return { metadataCard, diffOrderCard, outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody, notepadSettingsBody,
     colsWrap, compactBar, fileBody };
 }

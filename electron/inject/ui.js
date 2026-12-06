@@ -116,6 +116,7 @@
 
         var notepad = createElectronNotepad({
           container: colsWrap, text: electronText, getSpreadTime,
+          settingsBody: desktopLayout.notepadSettingsBody,
           getPanelMode: function() { return panelMode; },
           getCurrentDiffFile: function() { return currentDiffFile; },
           getOsuTime: function() { return playback.lastTime; }
