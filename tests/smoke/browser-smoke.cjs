@@ -1,0 +1,299 @@
+// Test the web app in a real browser, without Electron or a preload bridge.
+// node tests/smoke/browser-smoke.cjs [absolute path to Chrome/Edge]
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { spawn } = require('node:child_process');
+const JSZip = require('jszip');
+const root = path.resolve(__dirname, '../..');
+const output = path.join(root, 'electron', 'dist-verify', 'browser-smoke');
+fs.mkdirSync(output, { recursive: true });
+const profile = fs.mkdtempSync(path.join(output, 'profile-'));
+const executable = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const beatmap = `osu file format v14
+[General]
+AudioFilename: audio.ogg
+PreviewTime:1000
+Mode:1
+[Metadata]
+Title:Browser regression test
+Artist:Test
+Creator:Test
+Version:Oni
+BeatmapID:123
+BeatmapSetID:456
+[Difficulty]
+HPDrainRate:5
+CircleSize:5
+OverallDifficulty:5
+ApproachRate:5
+SliderMultiplier:1.4
+SliderTickRate:1
+[Events]
+0,0,"bg.png",0,0
+[TimingPoints]
+0,500,4,1,0,100,1,0
+1000,-100,4,1,0,100,0,1
+[HitObjects]
+256,192,1000,1,0,0:0:0:0:
+256,192,1500,1,2,0:0:0:0:
+256,192,2000,1,8,0:0:0:0:
+`;
+const osuFile = path.join(output, 'Browser [Oni].osu');
+const oszFile = path.join(output, 'Browser.osz');
+fs.writeFileSync(osuFile, beatmap);
+const errors = [];
+const failedAssets = [];
+let browser;
+let socket;
+let id = 0;
+const pending = new Map();
+const server = http.createServer((request, response) => {
+  const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+  const target = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+  // Match the published static site: no access to node_modules or Electron files.
+  if (!target.startsWith(root + path.sep) || !/^\/(index\.html|app\/|checks\/|images\/|docs\/)/.test(pathname === '/' ? '/index.html' : pathname)) {
+    response.writeHead(404).end(); return;
+  }
+  fs.readFile(target, (error, data) => {
+    if (error) { response.writeHead(404).end(); return; }
+    const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon' };
+    response.writeHead(200, { 'Content-Type': mime[path.extname(target)] || 'application/octet-stream' });
+    response.end(data);
+  });
+});
+async function until(predicate, description) {
+  for (let i = 0; i < 300; i++) {
+    if (await predicate()) return;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`Timed out: ${description}`);
+}
+function command(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const messageId = ++id;
+    pending.set(messageId, { resolve, reject });
+    socket.send(JSON.stringify({ id: messageId, method, params }));
+  });
+}
+async function evaluate(expression) {
+  const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+  return result.result.value;
+}
+async function selectFile(filePath, expectedName) {
+  const { root: document } = await command('DOM.getDocument');
+  const { nodeId } = await command('DOM.querySelector', { nodeId: document.nodeId, selector: '#fileInput' });
+  await command('DOM.setFileInputFiles', { nodeId, files: [filePath] });
+  await evaluate(`document.getElementById('fileInput').dispatchEvent(new Event('change')); true`);
+  await until(async () => await evaluate('window.__loadedDiffs?.[0]?.fileName') === expectedName, expectedName);
+}
+async function run() {
+  const zip = new JSZip();
+  zip.file('日本語テスト [Oni].osu', beatmap);
+  zip.file('audio.ogg', fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'silence.ogg')));
+  zip.file('bg.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'));
+  fs.writeFileSync(oszFile, await zip.generateAsync({ type: 'nodebuffer' }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+  browser.on('error', error => errors.push(error.message));
+  await until(() => fs.existsSync(path.join(profile, 'DevToolsActivePort')), 'browser debugger');
+  const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.id) {
+      const waiter = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) waiter.reject(new Error(JSON.stringify(message.error)));
+      else waiter.resolve(message.result);
+    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
+    else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      errors.push(message.params.args.map(arg => arg.description || arg.value).join(' '));
+    } else if (message.method === 'Network.responseReceived') {
+      const response = message.params.response;
+      if (response.status >= 400 && /127\.0\.0\.1|jszip/.test(response.url)) failedAssets.push(response);
+    }
+  };
+  await command('Runtime.enable'); await command('Page.enable'); await command('Network.enable');
+  await command('Network.setBlockedURLs', { urls: ['https://cdn.jsdelivr.net/*'] });
+  const version = await command('Browser.getVersion');
+  // Previously saved visibility settings must not restore the retired tab.
+  await command('Page.addScriptToEvaluateOnNewDocument', {
+    source: `if (!localStorage.getItem('moddingHelperVisibleTabs')) {
+      localStorage.setItem('moddingHelperVisibleTabs', JSON.stringify({ timeline: true }));
+    }`
+  });
+  for (const pageUrl of [`http://127.0.0.1:${server.address().port}/`, pathToFileURL(path.join(root, 'index.html')).href]) {
+    await command('Page.navigate', { url: pageUrl });
+    await until(async () => await evaluate(`document.readyState === 'complete' && typeof JSZip === 'function' && typeof window.__loadModdingHelperFile === 'function'`), 'web initialization and bundled ZIP library');
+    assert.equal(await evaluate('typeof window.electronAPI'), 'undefined');
+    assert.equal(await evaluate(`document.querySelectorAll(
+      '.tab-visibility-toggle[data-target-tab="timeline"], .tab-button[data-tab="timeline"], #tab-timeline, #timelineRunButton'
+    ).length`), 0);
+    assert.equal(await evaluate('typeof require'), 'undefined');
+    assert.equal(await evaluate('JSZip.version'), '3.10.2');
+    assert.equal(await evaluate(`getNativeFilePath(new File(['test'], 'test.osu'))`), '');
+    assert.equal(await evaluate(`document.querySelector('script[src*="jszip"]').src`), new URL('app/vendor/jszip/jszip.min.js', pageUrl).href);
+    for (const language of ['Ja', 'Ja', 'En', 'En']) {
+      await evaluate(`document.getElementById('lang${language}').click(); true`);
+      const docsPath = language === 'Ja' ? 'docs/docs.html' : 'docs/docs-en.html';
+      assert.equal(await evaluate(`document.getElementById('manualLink').href`), new URL(docsPath, pageUrl).href);
+    }
+    await evaluate(`document.getElementById('langJa').click();
+      document.getElementById('toggleTabSettings').focus();
+      document.getElementById('toggleTabSettings').click(); true`);
+    assert.equal(await evaluate(`document.getElementById('tabSettingsModal').matches(':modal')`), true);
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.tab-settings-group legend'), el => el.textContent)`),
+      ['ノーツ', 'Kiai', 'SV', 'ボリューム', 'メタデータ', 'スプレッド比較', 'その他', 'ツール']);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.tab-settings-group [data-electron-only]')).display`), 'none');
+    await evaluate(`document.querySelector('.tab-visibility-toggle[data-target-tab="clapWhistle"]').click(); true`);
+    assert.equal(await evaluate(`document.querySelector('.tab-button[data-tab="clapWhistle"]').classList.contains('hidden-tab')`), true);
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem('moddingHelperVisibleTabs')).clapWhistle`), false);
+
+    if (pageUrl.startsWith('http')) {
+      for (const [name, width, height] of [['desktop', 1280, 900], ['mobile', 390, 740]]) {
+        await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        assert.equal(await evaluate(`(() => {
+          const r = document.getElementById('tabSettingsModal').getBoundingClientRect();
+          const panel = document.getElementById('tabSettingsPanel');
+          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+            panel.scrollWidth <= panel.clientWidth;
+        })()`), true, `${name} settings fit the viewport`);
+        const screenshot = await command('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(output, `settings-${name}.png`), Buffer.from(screenshot.data, 'base64'));
+      }
+      await command('Emulation.clearDeviceMetricsOverride');
+    }
+    await evaluate(`document.getElementById('closeTabSettings').click(); true`);
+    assert.equal(await evaluate(`document.getElementById('tabSettingsModal').open`), false);
+    assert.equal(await evaluate('document.activeElement.id'), 'toggleTabSettings');
+    await command('Page.reload');
+    await until(async () => await evaluate(`document.readyState === 'complete' && typeof window.__loadModdingHelperFile === 'function'`), 'settings persistence after reload');
+    assert.equal(await evaluate(`document.querySelector('.tab-visibility-toggle[data-target-tab="clapWhistle"]').checked`), false);
+    await evaluate(`document.getElementById('toggleTabSettings').click();
+      document.querySelector('.tab-visibility-toggle[data-target-tab="clapWhistle"]').click(); true`);
+    await command('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await until(async () => await evaluate(`!document.getElementById('tabSettingsModal').open`), 'Escape closes settings');
+    await evaluate(`document.getElementById('toggleTabSettings').click(); true`);
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', x: 2, y: 2, button: 'left', clickCount: 1 });
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 2, y: 2, button: 'left', clickCount: 1 });
+    assert.equal(await evaluate(`document.getElementById('tabSettingsModal').open`), false);
+    await evaluate(`document.getElementById('langEn').click(); true`);
+    console.log('PASS grouped settings dialog, saved visibility, close button, Escape and backdrop');
+    await selectFile(osuFile, path.basename(osuFile));
+    await until(async () => await evaluate(`!document.getElementById('openBeatmapPage').disabled && document.getElementById('output').textContent.includes('Oni')`), 'osu results');
+    assert.deepEqual(await evaluate(`document.getElementById('shiftOutput').textContent.split('\\n').find(line => line.startsWith('[Oni]') && line.includes(' | ')).split(' | ').slice(1, 4).map(cell => cell.trim())`), ['3', '0', '0']);
+    await evaluate(`document.querySelector('.tab-button[data-tab="shift1ms"]').click(); true`);
+    assert.equal(await evaluate(`document.querySelector('#shiftOutput table') === null && document.getElementById('shiftOutput').tagName === 'PRE'`), true);
+    if (pageUrl.startsWith('http')) {
+      await evaluate(`(() => {
+        const t = key => window.i18n.ja[key] || key;
+        const times = [[480, 240, 120], [480, 240, 160, 120, 81], [480, 240, 160, 120, 80, 61], [480, 96, 481]];
+        const names = ['Kantan', 'Futsuu', 'Muzukashii', 'Oni'];
+        const results = times.map((values, i) => runOffset1msCheck(
+          '[TimingPoints]\\n0,480,4,1,0,100,1,0\\n[HitObjects]\\n' + values.map(time => '256,192,' + time + ',1,0').join('\\n'),
+          '[' + names[i] + '].osu'
+        ));
+        document.getElementById('shiftOutput').innerHTML = formatMultipleShiftResults(results, t);
+        document.getElementById('shiftOutput').scrollIntoView();
+      })()`);
+      const screenshot = await command('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(output, 'offset-summary.png'), Buffer.from(screenshot.data, 'base64'));
+    }
+    const stamp = await evaluate(`document.querySelector('.timestamp-link')?.getAttribute('href')`);
+    assert.match(stamp, /^osu:\/\/edit\//);
+    await selectFile(oszFile, '日本語テスト [Oni].osu');
+    await until(async () => await evaluate('!!window.__loadedAudio?.url'), 'archive audio blob');
+    assert.ok(await evaluate('window.__loadedAudio.durationMs > 0'), 'archive audio duration');
+    assert.equal(await evaluate('window.__loadedDiffs.length'), 1);
+    for (const tab of ['doubleBarline', 'kiaiCompare', 'spread', 'offsetWaveform']) {
+      await evaluate(`document.querySelector('.tab-button[data-tab="${tab}"]').click(); true`);
+      assert.equal(await evaluate(`document.getElementById('tab-${tab}').classList.contains('active')`), true);
+    }
+    // Exercise browser drag-and-drop with an in-memory File (no native path).
+    await evaluate(`(() => {
+      const files = new DataTransfer();
+      files.items.add(new File([${JSON.stringify(beatmap)}], 'Dropped [Oni].osu'));
+      document.querySelector('.drop-area').dispatchEvent(new DragEvent('drop', {dataTransfer: files, bubbles: true, cancelable: true}));
+    })()`);
+    await until(async () => await evaluate('window.__loadedDiffs?.[0]?.fileName') === 'Dropped [Oni].osu', 'browser drag and drop');
+    if (pageUrl.startsWith('http')) {
+      // Run the actual userscript in a different JS world from the app, as in a
+      // browser extension. Test both startup orders with real DOM events and ZIPs.
+      const { frameTree } = await command('Page.getFrameTree');
+      const { executionContextId } = await command('Page.createIsolatedWorld', {
+        frameId: frameTree.frame.id, worldName: 'userscript-bridge-test'
+      });
+      const isolated = async expression => {
+        const result = await command('Runtime.evaluate', { expression, contextId: executionContextId,
+          awaitPromise: true, returnByValue: true });
+        if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+        return result.result.value;
+      };
+      // Adapt only the deployment URL/path to the local smoke server.
+      const userscript = fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8')
+        .replace('const helperUrl = "https://calmeel.github.io/modding-helper/";', `const helperUrl = ${JSON.stringify(pageUrl)};`)
+        .replace('location.pathname.startsWith("/modding-helper/")', 'location.pathname.startsWith("/")');
+      for (const appFirst of [true, false]) {
+        await evaluate(`location.hash = 'osu-import=12345678-1234-1234-1234-123456789abc';
+          document.getElementById('websiteImportStatus')?.remove(); true`);
+        const startApp = () => evaluate(`setupWebsiteImport({ loadFile: window.__loadModdingHelperFile,
+          t: key => window.i18n.en[key] || key }); true`);
+        if (appFirst) await startApp();
+        await isolated(`window.__bridgeDeleted = false;
+          window.GM_listValues = () => [];
+          window.GM_getValue = () => ({ createdAt: Date.now(), payload: { setId: 456, maps: [
+            { id: 123, text: ${JSON.stringify(beatmap)} },
+            { id: 124, text: ${JSON.stringify(beatmap)}.replace('BeatmapID:123', 'BeatmapID:124').replace('Version:Oni', 'Version:Kantan') }
+          ] } });
+          window.GM_deleteValue = () => { window.__bridgeDeleted = true; };
+          ${appFirst ? userscript : userscript.replace('bridge.dispatchEvent(new Event("modding-helper-import-data"));', '/* Simulate a suppressed sandbox event. */')}
+          true`);
+        if (!appFirst) await startApp();
+        await until(() => isolated('window.__bridgeDeleted'), `isolated userscript acknowledgment (appFirst=${appFirst})`);
+        assert.equal(await evaluate(`document.getElementById('modding-helper-import-bridge')`), null);
+      }
+      assert.equal(await evaluate('window.__loadedDiffs.length'), 2);
+      assert.equal(await evaluate(`document.getElementById('fileName').textContent`), '456 Test - Browser regression test');
+      await evaluate(`document.getElementById('langJa').click(); true`);
+      assert.equal(await evaluate(`document.getElementById('fileName').textContent`), '456 Test - Browser regression test');
+      await evaluate(`document.getElementById('langEn').click(); true`);
+      assert.equal(await evaluate('window.__loadedAudio'), null);
+      assert.equal(await evaluate('location.hash'), '');
+      assert.match(await evaluate(`document.getElementById('websiteImportStatus').textContent`), /2 taiko difficulties/);
+      assert.match(await evaluate(`document.getElementById('fileCheckOutput').textContent`), /skipped/);
+      assert.match(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /Audio is not fetched/);
+      assert.doesNotMatch(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /not found/);
+      assert.equal(await evaluate(`document.querySelectorAll('.tab-button.is-unavailable').length`), 2);
+      await evaluate(`document.querySelector('.tab-button[data-tab="fileCheck"]').click(); window.scrollTo(0, 0); true`);
+      assert.equal(await evaluate(`document.getElementById('tab-fileCheck').classList.contains('active')`), true);
+      await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+      const importScreenshot = await command('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(output, 'website-import.png'), Buffer.from(importScreenshot.data, 'base64'));
+      assert.equal(await evaluate(`document.getElementById('openBeatmapPage').disabled`), false);
+      await selectFile(osuFile, path.basename(osuFile));
+      assert.doesNotMatch(await evaluate(`document.getElementById('fileCheckOutput').textContent`), /website import/);
+      assert.equal(await evaluate(`document.querySelectorAll('.tab-button.is-unavailable').length`), 0);
+      assert.match(await evaluate(`document.getElementById('offsetWaveformEmpty').textContent`), /not found/);
+    }
+    console.log(`PASS ${version.product} ${pageUrl.startsWith('http') ? 'HTTP site' : 'local HTML'}: bundled ZIP, .osu/.osz, Japanese filenames, audio, drop, tabs, docs/languages, timestamps`);
+  }
+  assert.deepEqual(failedAssets, []);
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ status: 'passed', browser: version.product, errors, failedAssets }));
+}
+const deadline = setTimeout(() => { console.error('Browser smoke test timed out'); browser?.kill(); process.exit(1); }, 120000);
+run().catch(error => { console.error(error); console.error(JSON.stringify({ errors, failedAssets })); process.exitCode = 1; })
+  .finally(async () => {
+    clearTimeout(deadline);
+    try { if (socket?.readyState === WebSocket.OPEN) { await command('Browser.close'); socket.close(); } } catch (_) {}
+    browser?.kill();
+    server.closeAllConnections(); server.close();
+  });

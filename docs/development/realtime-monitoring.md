@@ -51,7 +51,7 @@ Run `npm start` on Windows to run the desktop app with the reader. No external
 OsuMemoryDataProvider/ProcessMemoryDataFinder installation is needed: this app
 uses the checked-in JavaScript and PowerShell files.
 
-- `npm test` includes `tests/osuWatcher.test.cjs`, which loads the actual watcher
+- `npm test` includes `tests/electron/osuWatcher.test.cjs`, which loads the actual watcher
   source and simulates process stdout. It checks map/timing updates, editor and
   test-play detection, resend/clear behavior, stop/restart behavior, and missing
   reader files.

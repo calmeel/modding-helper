@@ -50,7 +50,7 @@ most one interval per PCM sample to avoid zero-length intervals.
 
 ## Validation
 
-`node --test tests/spectrogram.test.cjs` covers calibration, channel isolation,
+`node --test tests/preview/spectrogram.test.cjs` covers calibration, channel isolation,
 dB averaging, transients, short/silent files, frequency cutoffs, Nyquist,
 palettes, cancellation, and rendering geometry.
 
