@@ -157,3 +157,65 @@ test('preview waveform samples the shifted source range and clips its start and 
   draw(1081);
   assert.equal(calls.length, 3, 'no data is drawn before or after the shifted audio');
 });
+
+test('spectrogram and waveform are independent rows outside Diff/hit geometry', () => {
+  const f = drawingFixture();
+  let views = 0;
+  const spectrogram = { view: () => { views++; return { status: 'ready', durationMs: 2000, tiles: [] }; } };
+  for (const waveform of [null, f.opts.waveform]) {
+    f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, waveform, spectrogram });
+    assert.equal(f.canvas.__spreadGeom.n, 1);
+    assert.equal(f.canvas.__spreadGeom.rowCount, waveform ? 3 : 2);
+    assert.equal(f.canvas.__spreadGeom.hits.length, 0);
+  }
+  f.scope.drawTaikoSpread(f.canvas, [], 500, { ...f.opts, waveform: null, spectrogram });
+  assert.equal(f.canvas.__spreadGeom.rowCount, 1, 'audio row can remain when all Diffs are hidden');
+  const beforeTest = views;
+  f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram, svMode: true });
+  assert.equal(f.canvas.__spreadGeom.rowCount, 1);
+  assert.equal(views, beforeTest);
+});
+
+test('spectrum always uses the same height as Diff and waveform lanes', () => {
+  const f = drawingFixture();
+  const heights = [];
+  const spectrogram = { view: (start, end, zoom, height) => {
+    heights.push(height); return { status: 'ready', durationMs: 2000, tiles: [] };
+  } };
+  for (const canvasHeight of [120, 300, 700]) {
+    f.canvas.clientHeight = canvasHeight;
+    f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram });
+    const geom = f.canvas.__spreadGeom;
+    assert.equal(geom.spectrogramHeight, geom.laneH);
+    assert.equal(geom.spectrogramTop, 4 + 2 * geom.laneH);
+    assert.equal(heights.at(-1), Math.round(geom.laneH));
+    assert.ok(geom.spectrogramTop + geom.spectrogramHeight <= canvasHeight - 4);
+    assert.equal(geom.n, 1);
+    assert.equal(geom.rowCount, 3);
+  }
+  f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram, svMode: true });
+  assert.equal(f.canvas.__spreadGeom.spectrogramHeight, 0);
+  assert.equal(f.canvas.__spreadGeom.rowCount, 1);
+});
+
+test('preview spectrum maps 1020ms to 1000ms at every zoom and samples only the shifted source range', () => {
+  const f = drawingFixture();
+  const images = [], requests = [];
+  const ctx = f.canvas.getContext('2d');
+  ctx.drawImage = (...args) => images.push(args);
+  const spectrogram = { view: (start, end) => {
+    requests.push({ start, end });
+    return { status: 'ready', durationMs: 2000, tiles: [{ canvas: {}, startMs: 1020, endMs: 1040 }] };
+  } };
+  for (const zoom of [0.25, 1, 2]) {
+    for (const currentTime of [980, 1000, 1040]) {
+      f.scope.drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, 400, zoom, 0, 800, 50, 80, f.opts);
+      const image = images.at(-1), request = requests.at(-1);
+      assert.equal(image[1], 400 + (1000 - currentTime) * zoom);
+      assert.equal(image[3], 20 * zoom);
+      assert.equal(request.start, currentTime - 400 / zoom + 20);
+      assert.equal(request.end, currentTime + 400 / zoom + 20);
+    }
+  }
+  assert.equal(ctx.imageSmoothingEnabled, false);
+});

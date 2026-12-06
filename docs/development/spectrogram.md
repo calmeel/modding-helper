@@ -33,7 +33,7 @@ licenses; this document does not establish copyright independence.
 - Width changes require new time intervals. Cache the decoded buffer, yield
   periodically during analysis, and cancel superseded analyses.
 
-The app retains its own surrounding UI, axes, grid, and optional seek bar.
+The full-song tab retains its own surrounding UI, axes, grid, and optional seek bar.
 The plot itself keeps a 5:3 width-to-height ratio, approximating the supplied
 Spek default-window screenshot. Axis margins are added separately; canvas and
 wrapper height follow the available width in both normal and detached views.
@@ -62,6 +62,11 @@ selection, width-dependent reanalysis, and rapid changes in a hidden Electron
 window. Its spectrogram screenshot is saved under
 `electron/dist-verify/smoke/spectrogram.png`.
 
+The preview adds a separate spectrum row below the waveform. It is initially
+off, is independently toggled in Preview Settings, and shares the full-song
+tab's channel and palette. Its visibility is saved; Test mode hides both audio
+rows. The preview screenshot is `electron/dist-verify/smoke/preview-spectrogram.png`.
+
 `node --test tests/electron/spectrogramAudio.test.cjs` exercises the bundled
 binary with synthetic MP3/Vorbis overshoot fixtures, verifies native rates and
 channel isolation, and checks cancellation, errors and float WAV validation.
@@ -76,7 +81,10 @@ main-frame requests, launches the fixed bundled executable with argument arrays
 and `windowsHide`, and pipes bytes through stdin/stdout. No temporary audio
 files, PATH lookup, user FFmpeg install or network protocols are used.
 Streaming float WAV carries the native rate and channel count alongside PCM.
-Decoded results are cached across channel and width changes. Replacing the
+`spectrogramSource.js` owns one decoded-PCM promise and one request sequence per
+window, shared by the full-song and preview views. Neither view uses the
+playback buffer for spectral analysis. Decoded results are cached across tab,
+channel and width changes. Replacing the
 audio or closing its window cancels the active subprocess. Input/output limits
 are 128 MiB/512 MiB, with a 180-second subprocess timeout.
 
@@ -92,3 +100,49 @@ run `npm run ffmpeg:check`, decoder tests and Electron smoke tests. Packaging
 hooks verify both local and packaged hashes and reject GPL/nonfree build flags.
 Assess decoder security fixes when deciding when to update. Retain matching
 source archives for previous releases. Publishing remains a separate action.
+
+## Scrolling preview
+
+`previewSpectrogram.js` requests 256-column tiles on a global PCM sample grid.
+The sample hop is a power of two selected for the current zoom. For narrow
+time intervals the FFT window is centered at the column's source timestamp;
+the full-song tab keeps Spek's trailing-window convention. Both use the same
+2048-point Hann, FFT normalization, dB averaging, range and palette functions.
+FFT resolution is about 46 ms at 44.1 kHz: zooming adds time samples, not extra
+independent frequency/time resolution.
+
+Only visible tiles and one tile on either side are requested, with visible
+work first. LRU retention is capped at 24 tiles; extremely wide viewports use
+a coarser hop to respect that bound. Async analysis yields between batches and
+tiles. Turning the row off, entering Test or leaving Preview cancels pending
+tile work. Seeks and source/channel replacement supersede stale requests.
+Changing palette or lane height regenerates bitmaps from cached magnitudes,
+without decoding or FFTs. Each output pixel retains the maximum magnitude of
+all frequency-bin cells it covers, preserving narrow harmonics in compact rows.
+Bin cells are mapped by their frequency boundaries.
+
+The preview uses a fixed Mel axis and -120 to 0 dB color range. Mel uses
+`log1p(f / 700)`, normalized to the native Nyquist frequency; its inverse maps
+pixel edges to FFT-bin cells. Its row has the same height as Diff and waveform
+lanes. Subtle frequency grid lines are drawn inside the spectrum when there is room.
+These conditions are independent of the full-song tool's linear axis and
+rendering. The channel and palette remain shared.
+
+The Mel display is informed by the
+[RX7 manual](https://s3.amazonaws.com/izotopedownloads/docs/rx700/ja/spectrogram-waveform-display/index.html).
+Analysis remains the app's fixed-size STFT.
+
+As with the lazer waveform, source timestamp `t` is drawn at `t - 20 ms`.
+This is a visual transform only; shared PCM, spectrum values, source timestamps
+and playback timing remain unshifted. Audio boundaries are clipped at those
+shifted positions. The extra rows do not enter Diff counts, note selection or
+sound-lane selection; the existing time grid, zoom and scrubbing apply to them.
+
+`tests/preview/previewSpectrogram.test.cjs` covers shared decode/settings,
+replacement races, centered tile alignment, cache reuse and suspension.
+`tests/preview/previewWaveform.test.cjs` also checks independent row geometry
+and the -20 ms spectrum transform at several zoom and seek positions. Electron
+smoke tests cover initial OFF, independent toggles, shared channel/palette,
+Test mode, fixed display conditions and saved visibility after reload. An original
+synthetic harmonic/transient fixture is captured in
+`electron/dist-verify/smoke/preview-spectrogram-mel.png` for visual inspection.

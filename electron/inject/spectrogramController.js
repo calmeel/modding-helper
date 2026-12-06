@@ -24,16 +24,8 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
   if (!canvas || !wrap) return;
 
   var specData = null, specKey = null, requestedKey = null, generation = 0;
-  var decodeUrl = null, decodePromise = null, channelUrl = null, channel = 0;
-  var decodeRequestId = 0, decodeFetch = null;
-  var cancelDecode = function () {
-    if (decodeFetch) { decodeFetch.abort(); decodeFetch = null; }
-    if (decodeRequestId) window.electronAPI.cancelSpectrogramAudio(decodeRequestId);
-  };
-  window.addEventListener('beforeunload', cancelDecode);
-  /* 保存済みのキーを維持。'spek' = Spek (SoX)、'alt' = Spectrum。 */
-  var colorMap = 'spek';
-  try { if (localStorage.getItem('moddingHelperSpectrogramColor') === 'alt') colorMap = 'alt'; } catch (e) {}
+  var source = getElectronSpectrogramSource();
+  var channel = 0, colorMap = source.snapshot().colorMap;
   if (colorSelect) colorSelect.value = colorMap;
   /* シークバー(再生ヘッド)の表示。既定 OFF。localStorage に保存 */
   try { setSeekEnabled((localStorage.getItem('moddingHelperSpectrogramSeek') === '1')); } catch (e) {}
@@ -57,17 +49,16 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
   var ensureComputed = function () {
     var a = window.__loadedAudio;
     var url = a && a.url ? a.url : null;
-    if (!url) { cancelDecode(); generation++; specData = null; specKey = null; requestedKey = null;
-      decodeUrl = null; decodePromise = null; channelUrl = null;
+    source.sync(url);
+    var shared = source.snapshot();
+    channel = shared.channel; colorMap = shared.colorMap;
+    if (colorSelect) colorSelect.value = colorMap;
+    if (!url) { generation++; specData = null; specKey = null; requestedKey = null;
       if (channelSelect) { channelSelect.replaceChildren(new Option('1 / 1', '0')); channelSelect.disabled = true; }
       setEmpty(true,
       // A loaded .osu does not mean audio is available to this tab.
       window.__loadedDiffs && !window.__loadedDiffs.length
         ? electronText('noOsuFiles') : electronText('noFileLoaded')); return; }
-    if (channelUrl !== url) {
-      channelUrl = url; channel = 0;
-      if (channelSelect) { channelSelect.replaceChildren(new Option('1 / 1', '0')); channelSelect.disabled = true; }
-    }
     // Measure the real plot, not the padded parent fallback used while hidden.
     // Keep this area in layout throughout decoding and analysis so scrollbars
     // and ResizeObserver cannot alternate between two different plot widths.
@@ -75,12 +66,12 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
     if (empty) empty.hidden = true;
     var cols = window.taikoSpectrogramColumns(canvas);
     var key = url + '|' + cols + '|' + channel;
-    if (key === specKey && specData) {
+    if (key === specKey && specData && shared.buffer) {
       // A pending analysis for a different width/channel must not overwrite this cache hit.
       if (requestedKey !== key) generation++;
       requestedKey = key; setEmpty(false); redraw(); return;
     }
-    if (key === requestedKey) return;
+    if (key === requestedKey && shared.status !== 'idle') return;
     requestedKey = key;
     var token = ++generation;
     var selectedChannel = channel;
@@ -92,26 +83,7 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
       status.textContent = isEn() ? 'Analyzing audio…' : '音声を解析中…';
       status.hidden = false;
     }
-    if (decodeUrl !== url || !decodePromise) {
-      cancelDecode();
-      decodeUrl = url;
-      var requestId = ++decodeRequestId;
-      decodeFetch = new AbortController();
-      decodePromise = fetch(url, { signal: decodeFetch.signal }).then(function (r) {
-        if (!r.ok) throw new Error('Could not read audio');
-        return r.arrayBuffer();
-      })
-      .then(function (ab) {
-        if (requestId !== decodeRequestId || decodeUrl !== url) throw new Error('Stale audio');
-        // Dedicated float decoding preserves MP3 overshoots and the native rate.
-        return window.electronAPI.decodeSpectrogramAudio(ab, requestId);
-      }).then(function (pcm) {
-        return { sampleRate: pcm.sampleRate, length: pcm.length,
-          numberOfChannels: pcm.numberOfChannels,
-          getChannelData: function (index) { return pcm.channels[index]; } };
-      });
-    }
-    decodePromise.then(function (buf) {
+    source.load(url).then(function (buf) {
         if (cancelled()) return null;
         if (channelSelect) {
           channelSelect.replaceChildren();
@@ -134,20 +106,16 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
       .catch(function () {
         if (cancelled()) return;
         requestedKey = null; specKey = null; specData = null;
-        decodeUrl = null; decodePromise = null;
         setEmpty(true, isEn() ? 'Could not analyze the audio.' : '音声を解析できませんでした。');
       });
   };
 
   if (channelSelect) channelSelect.addEventListener('change', function () {
-    channel = Number(channelSelect.value);
-    ensureComputed();
+    source.setChannel(Number(channelSelect.value));
   });
   /* 配色プルダウン */
   if (colorSelect) colorSelect.addEventListener('change', function () {
-    colorMap = (colorSelect.value === 'alt') ? 'alt' : 'spek';
-    try { localStorage.setItem('moddingHelperSpectrogramColor', colorMap); } catch (e) {}
-    redraw();
+    source.setColorMap(colorSelect.value);
   });
   /* シークバーの表示 ON/OFF（再生ヘッドの表示を切り替える） */
   if (seekToggle) seekToggle.addEventListener('change', function () {
@@ -161,6 +129,12 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
     var p = document.getElementById('tab-spectrogram');
     return p && p.classList.contains('active');
   };
+  source.subscribe(function () {
+    var shared = source.snapshot();
+    channel = shared.channel; colorMap = shared.colorMap;
+    if (colorSelect) colorSelect.value = colorMap;
+    if (isActive()) ensureComputed();
+  });
   /* タブボタンのクリックで計算＆描画（app/ui/setup.js の切替が active を付けた後に走る） */
   var btnEl = document.querySelector('.tab-button[data-tab="spectrogram"]');
   if (btnEl) btnEl.addEventListener('click', function () { setTimeout(ensureComputed, 0); });

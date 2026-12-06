@@ -54,6 +54,10 @@ function* taikoSpectrogramFrames(audioBuffer, opts) {
   const fftSize = opts.fftSize || 2048;
   const targetCols = opts.targetCols == null ? 1600 : opts.targetCols;
   const channel = opts.channel == null ? 0 : opts.channel;
+  // Preview tiles use a global sample grid and centered windows. Full-song
+  // rendering retains Spek's interval/trailing-window convention below.
+  const hop = opts.hopSamples;
+  const firstColumn = opts.firstColumn || 0;
   if (!Number.isInteger(fftSize) || fftSize < 2 || fftSize > 32768 || (fftSize & (fftSize - 1))) {
     throw new RangeError('FFT size must be a power of two between 2 and 32768');
   }
@@ -61,13 +65,16 @@ function* taikoSpectrogramFrames(audioBuffer, opts) {
       !Number.isInteger(channel) || channel < 0 || channel >= audioBuffer.numberOfChannels) {
     throw new RangeError('Invalid spectrogram columns or channel');
   }
+  if (hop != null && (!Number.isSafeInteger(hop) || hop < 1 ||
+      !Number.isSafeInteger(firstColumn) || firstColumn < 0)) throw new RangeError('Invalid spectrogram tile');
   const floorDb = TAIKO_SPEC_FLOOR_DB, ceilDb = TAIKO_SPEC_CEIL_DB;
 
   const sr = audioBuffer.sampleRate;
   const total = audioBuffer.length;
   const samples = audioBuffer.getChannelData(channel);
   const bins = fftSize / 2 + 1; // DCとナイキストを含む。
-  const cols = total ? Math.min(targetCols, total) : 0;
+  const cols = hop != null ? Math.max(0, Math.min(targetCols, Math.ceil(total / hop) - firstColumn))
+    : total ? Math.min(targetCols, total) : 0;
 
   // Hann窓（スペクトル漏れを抑える）
   const win = new Float32Array(fftSize);
@@ -79,17 +86,19 @@ function* taikoSpectrogramFrames(audioBuffer, opts) {
   const range = ceilDb - floorDb;                 // 120
 
   for (let cidx = 0; cidx < cols; cidx++) {
-    const begin = Math.floor(cidx * total / cols);
-    const end = Math.floor((cidx + 1) * total / cols);
+    const begin = hop != null ? (firstColumn + cidx) * hop : Math.floor(cidx * total / cols);
+    const end = hop != null ? Math.min(total, begin + hop) : Math.floor((cidx + 1) * total / cols);
     const count = Math.max(1, Math.floor((end - begin) / fftSize));
     sums.fill(0);
     // Spek: 区間内の非重複FFTをdB領域で平均する。区間が窓より短ければ
     // 区間末尾で1回、直前のサンプルも使う。音源より前だけをゼロで埋める。
     for (let frame = 0; frame < count; frame++) {
-      const frameEnd = end - begin < fftSize ? end : begin + (frame + 1) * fftSize;
+      const frameEnd = end - begin < fftSize
+        ? hop != null ? Math.floor(begin + hop / 2 + fftSize / 2) : end
+        : begin + (frame + 1) * fftSize;
       for (let i = 0; i < fftSize; i++) {
         const index = frameEnd - fftSize + i;
-        re[i] = (index < 0 ? 0 : samples[index]) * win[i];
+        re[i] = (index < 0 || index >= total ? 0 : samples[index]) * win[i];
         im[i] = 0;
       }
       taikoFFT(re, im);

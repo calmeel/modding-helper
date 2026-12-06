@@ -166,6 +166,23 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       waveformLabel.appendChild(document.createTextNode(' '));
       waveformLabel.appendChild(waveformText);
       diffVisList.appendChild(waveformLabel);
+      var spectrogramLabel = document.createElement('label');
+      spectrogramLabel.className = 'etb-sfx-opt';
+      var spectrogramCb = document.createElement('input');
+      spectrogramCb.type = 'checkbox';
+      spectrogramCb.id = 'etb-preview-spectrogram-cb';
+      spectrogramCb.checked = options.showSpectrogram;
+      spectrogramCb.addEventListener('change', function() {
+        options.showSpectrogram = spectrogramCb.checked;
+        try { localStorage.setItem('moddingHelperPreviewSpectrogram', options.showSpectrogram ? '1' : '0'); } catch (e) {}
+      });
+      var spectrogramText = document.createElement('span');
+      spectrogramText.setAttribute('data-i18n', 'spectrogramGraphTitle');
+      spectrogramText.textContent = electronText('spectrogramGraphTitle');
+      spectrogramLabel.appendChild(spectrogramCb);
+      spectrogramLabel.appendChild(document.createTextNode(' '));
+      spectrogramLabel.appendChild(spectrogramText);
+      diffVisList.appendChild(spectrogramLabel);
     };
     window.__spreadRebuildDiffList = rebuildDiffVisibilityList;
 

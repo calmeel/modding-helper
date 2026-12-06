@@ -415,6 +415,18 @@ app.whenReady().then(async () => {
     const original = window.drawTaikoSpread;
     window.drawTaikoSpread = (canvas, diffs, time, opts) => {
       window.__smokeWaveform = opts.waveform;
+      window.__smokePreviewSpectrumEnabled = !!opts.spectrogram;
+      if (opts.spectrogram && !opts.spectrogram.__smokeWrapped) {
+        const view = opts.spectrogram.view;
+        opts.spectrogram.view = (...args) => {
+          const state = view(...args);
+          window.__smokePreviewSpectrum = { status: state.status, tiles: state.tiles.length,
+            channel: state.channel, colorMap: state.colorMap, nyquist: state.nyquist,
+            scale: state.scale, minDb: state.minDb, maxDb: state.maxDb };
+          return state;
+        };
+        opts.spectrogram.__smokeWrapped = true;
+      }
       return original(canvas, diffs, time, opts);
     };
     window.__smokeRestoreWaveDraw = () => { window.drawTaikoSpread = original; };
@@ -434,6 +446,62 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-sb-stop').click(); true`);
   await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
   fs.writeFileSync(path.join(output, 'preview-waveform.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, 'window.__spreadRebuildDiffList()');
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').checked`), false);
+  await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').click(); true`);
+  await until(async () => await evaluate(main, `window.__smokePreviewSpectrum?.status === 'ready' && window.__smokePreviewSpectrum.tiles > 0`), 'preview spectral tiles ready');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 3);
+  assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.nyquist`), 22050);
+  assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.scale`), 'mel');
+  assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.minDb`), -120);
+  assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.maxDb`), 0);
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.spectrogramHeight === document.getElementById('etb-spread-canvas').__spreadGeom.laneH`), true);
+  assert.equal(await evaluate(main, `document.querySelectorAll('[id^="etb-preview-spectrum-"]').length`), 0);
+  await evaluate(main, `(() => {
+    const channel = document.getElementById('spectrogramChannelSelect');
+    channel.value = '1'; channel.dispatchEvent(new Event('change'));
+    const color = document.getElementById('spectrogramColorSelect');
+    color.value = 'alt'; color.dispatchEvent(new Event('change'));
+  })()`);
+  await until(async () => await evaluate(main, `window.__smokePreviewSpectrum?.status === 'ready' && window.__smokePreviewSpectrum.channel === 1 && window.__smokePreviewSpectrum.colorMap === 'alt'`), 'shared channel and palette');
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-spectrogram.png'), (await main.webContents.capturePage()).toPNG());
+  // Original synthetic harmonics/transients provide a visual fixture with more
+  // structure than the isolated sine waves used for channel calibration.
+  await evaluate(main, `(() => {
+    window.__smokeBeforeHarmonics = window.__loadedAudio;
+    const sr = 44100, length = sr * 3, wav = new ArrayBuffer(44 + length * 4), data = new DataView(wav);
+    const tag = (offset, value) => [...value].forEach((c, i) => data.setUint8(offset + i, c.charCodeAt(0)));
+    tag(0, 'RIFF'); data.setUint32(4, wav.byteLength - 8, true); tag(8, 'WAVEfmt ');
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 2, true);
+    data.setUint32(24, sr, true); data.setUint32(28, sr * 4, true); data.setUint16(32, 4, true); data.setUint16(34, 16, true);
+    tag(36, 'data'); data.setUint32(40, length * 4, true);
+    for (let i = 0; i < length; i++) {
+      const t = i / sr, phase = 2 * Math.PI * (140 * t + 8 * t * t);
+      const envelope = 0.25 + 0.75 * Math.exp(-8 * (t % 0.5));
+      let value = 0;
+      for (let k = 1; k <= 35; k++) value += Math.sin(phase * k) * 0.35 / k;
+      value = Math.round(value * envelope * 32767);
+      data.setInt16(44 + i * 4, value, true); data.setInt16(46 + i * 4, value, true);
+    }
+    window.__smokeHarmonicUrl = URL.createObjectURL(new Blob([wav]));
+    window.__loadedAudio = { url: window.__smokeHarmonicUrl };
+    window.__smokePreviewSpectrum = null;
+  })()`);
+  await until(async () => await evaluate(main, `window.__smokePreviewSpectrum?.status === 'ready' && window.__smokePreviewSpectrum.tiles > 0`), 'harmonic spectral fixture');
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-spectrogram-mel.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `window.__loadedAudio = window.__smokeBeforeHarmonics; window.__smokeWaveform = null; URL.revokeObjectURL(window.__smokeHarmonicUrl);`);
+  await until(async () => await evaluate(main, `window.__smokeWaveform?.status === 'ready' && window.__smokeWaveform.data.points.some(p => p.amplitudeLeft > 0.45 && p.amplitudeRight > 0.2)`), 'restore calibrated audio after harmonic fixture');
+  await evaluate(main, `document.getElementById('etb-preview-waveform-cb').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 2 && !window.__smokeWaveform`), 'spectrum independently shown without waveform');
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 1 && !window.__smokePreviewSpectrumEnabled`), 'Test hides spectrum');
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 2 && window.__smokePreviewSpectrumEnabled`), 'spectrum restored outside Test');
+  await evaluate(main, `document.getElementById('etb-preview-waveform-cb').click(); document.getElementById('etb-preview-spectrogram-cb').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 2 && !window.__smokePreviewSpectrumEnabled`), 'waveform independently shown without spectrum');
+  console.log('PASS preview spectrum independent rows, shared settings and Test mode');
   const snapWheel = await evaluate(main, `(() => {
     const canvas = document.getElementById('etb-spread-canvas');
     const slider = document.getElementById('etb-spread-snap-slider');
@@ -706,6 +774,7 @@ app.whenReady().then(async () => {
   // explicitly after reload so we can verify renderer startup with saved values.
   const loadedAgain = withTimeout(() => new Promise(resolve => main.webContents.once('did-finish-load', resolve)),
     20000, 'main window reload');
+  await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').click(); true`);
   main.webContents.reload();
   await loadedAgain;
   const injection = require(path.join(root, 'electron/inject/bundle'));
@@ -720,6 +789,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), true);
   await evaluate(main, `window.__spreadRebuildDiffList(); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-waveform-cb').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').checked`), true);
   assert.deepEqual(await optionState(), { checked: false, disabled: true });
   await sourceMode('osu');
   await until(skipped, 'preference persists after reload');

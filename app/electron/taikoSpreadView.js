@@ -385,6 +385,52 @@ function drawTaikoWaveformLane(ctx, waveform, currentTime, judgmentX, pxPerMs, x
   ctx.restore();
 }
 
+function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPerMs, x0, x1, y, laneH, opts) {
+  const viewStart = currentTime - (judgmentX - x0) / pxPerMs;
+  const viewEnd = currentTime + (x1 - judgmentX) / pxPerMs;
+  const offset = TAIKO_WAVEFORM_VISUAL_OFFSET_MS;
+  const state = spectrogram.view(viewStart + offset, viewEnd + offset, pxPerMs,
+    Math.round(laneH * (window.devicePixelRatio || 1)));
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(x0, y, x1 - x0, laneH);
+  if (state.durationMs != null) {
+    const left = judgmentX + (-offset - currentTime) * pxPerMs;
+    const right = judgmentX + (state.durationMs - offset - currentTime) * pxPerMs;
+    ctx.beginPath(); ctx.rect(left, y, right - left, laneH); ctx.clip();
+    ctx.imageSmoothingEnabled = false;
+    for (const tile of state.tiles) {
+      const x = judgmentX + (tile.startMs - offset - currentTime) * pxPerMs;
+      ctx.drawImage(tile.canvas, x, y, (tile.endMs - tile.startMs) * pxPerMs, laneH);
+    }
+  }
+  ctx.restore();
+  if (state.ticks && laneH >= 48) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
+    let previous = y + laneH + 20;
+    for (const tick of state.ticks) {
+      const tickY = y + laneH * (1 - tick.ratio);
+      const endpoint = tick.ratio === 0 || tick.ratio === 1;
+      if (!endpoint && (tickY < y + 22 || tickY > y + laneH - 22 || previous - tickY < 15)) continue;
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, tickY); ctx.lineTo(x1, tickY); ctx.stroke();
+      previous = tickY;
+    }
+    ctx.restore();
+  }
+  if (!state.tiles.length && state.status !== 'ready') {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
+    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const text = state.status === 'loading' ? opts.waveformLoadingText
+      : state.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
+    ctx.fillText(text || '', (x0 + x1) / 2, y + laneH / 2, Math.max(1, x1 - x0 - 16));
+    ctx.restore();
+  }
+}
+
 // diffs: [{name, notes, red}], currentTime: ms(or null)
 // opts: {pxPerMs, snap, emptyText, idleText}
 function drawTaikoSpread(canvas, diffs, currentTime, opts) {
@@ -435,13 +481,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
   const n = diffs.length;
   const waveform = !svMode && opts.waveform;
-  const rowCount = n + (waveform ? 1 : 0);
+  const spectrogram = !svMode && opts.spectrogram;
+  const rowCount = n + (waveform ? 1 : 0) + (spectrogram ? 1 : 0);
   if (rowCount === 0) {
     hits.length = 0;
     spreadGeom.topPad = 0;
     spreadGeom.laneH = 0;
     spreadGeom.n = 0;
     spreadGeom.rowCount = 0;
+    spreadGeom.spectrogramHeight = 0;
     spreadGeom.hits = hits;
     spreadGeom.playX0 = playX0;
     canvas.__spreadGeom = spreadGeom;
@@ -455,8 +503,11 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   /* 大音符の直径は radius*3。上下に小節線とKiai発光が見える余白を足し、
      譜面数が多くて入りきらない場合だけ均等割りに縮める。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
+  const regularRows = n + (waveform ? 1 : 0);
   const availH = (cssH - topPad - botPad) / rowCount;
   const laneH  = Math.max(24, Math.min(rWant * 3.9, availH));
+  const spectrumH = spectrogram ? laneH : 0;
+  const spectrumY = topPad + regularRows * laneH;
   /* サークル半径は常に実機縮尺（等速表示でも同じ大きさ）。
      譜面数が多くレーンが縮んだ時だけ、大音符が収まるように小さくする。 */
   const radius = Math.max(4, Math.min(rWant, (laneH - 6) / 3.8));
@@ -467,11 +518,11 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
      縮む）ほどノーツ間隔だけ実際より広く見えてゲームプレイ再現から外れる。
      縮んでいない時は radius===rWant なので係数1＝従来と同じ。 */
   const svHScale = svScale * (radius / rWant);
-  const gridY1 = topPad + rowCount * laneH;
+  const gridY1 = spectrumY + spectrumH;
   const playable = currentTime != null && Number.isFinite(currentTime);
 
   // レーン背景（交互）
-  for (let i = 0; i < rowCount; i++) {
+  for (let i = 0; i < regularRows; i++) {
     ctx.fillStyle = i % 2 === 0 ? "#202028" : "#1b1b22";
     ctx.fillRect(playX0, topPad + i * laneH, playX1 - playX0, laneH);
   }
@@ -503,6 +554,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     if (!playable) {
       drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
         playX0, playX1, topPad + n * laneH, gridY1, snap, showNcCymbal);
+    }
+  }
+  if (spectrogram) {
+    drawTaikoSpectrogramLane(ctx, spectrogram, playable ? currentTime : 0,
+      judgmentX, pxPerMs, playX0, playX1, spectrumY, spectrumH, opts);
+    if (!playable) {
+      drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
+        playX0, playX1, spectrumY, gridY1, snap, showNcCymbal);
     }
   }
 
@@ -805,9 +864,12 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
   // レーン区切り線（全幅）
   ctx.strokeStyle = "#2a2a33"; ctx.lineWidth = 1;
-  for (let i = 0; i <= rowCount; i++) {
+  for (let i = 0; i <= regularRows; i++) {
     const y = topPad + i * laneH;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cssW, y); ctx.stroke();
+  }
+  if (spectrogram) {
+    ctx.beginPath(); ctx.moveTo(0, gridY1); ctx.lineTo(cssW, gridY1); ctx.stroke();
   }
 
   // 左の難易度名・Timing Point情報カラム（ノーツの上に被せる）
@@ -885,6 +947,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     const yMid = topPad + (n + 0.5) * laneH;
     lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
   }
+  if (spectrogram) {
+    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const lines = taikoWrapLines(ctx, opts.spectrogramLabel || 'Spectrogram', diffLabelW - 16,
+      Math.max(1, Math.floor((spectrumH - 2) / labelLineH)));
+    const yMid = spectrumY + spectrumH / 2;
+    lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
+  }
 
   if (!playable) {
     ctx.fillStyle = "#777"; ctx.font = "14px sans-serif";
@@ -911,6 +981,8 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   spreadGeom.laneH = laneH;
   spreadGeom.n = n;
   spreadGeom.rowCount = rowCount;
+  spreadGeom.spectrogramHeight = spectrumH;
+  spreadGeom.spectrogramTop = spectrumY;
   spreadGeom.hits = hits;
   spreadGeom.playX0 = playX0;
   canvas.__spreadGeom = spreadGeom;
