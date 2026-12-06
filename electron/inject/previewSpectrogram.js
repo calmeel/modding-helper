@@ -33,18 +33,40 @@ function createPreviewSpectrogramBitmap(data, colorMap, height) {
   return canvas;
 }
 
-// Fixed sample-aligned tiles stay anchored while scrolling. Only the viewport
-// and one tile on either side are requested. LRU retention is bounded to 24 tiles.
+// A whole-song base remains available at every timestamp. Fixed sample-aligned
+// detail tiles refine the viewport; their LRU retention is bounded to 24 tiles.
 function createElectronPreviewSpectrogram(source) {
   var cache = new Map(), wanted = [], wantedKeys = new Set();
   var buffer = null, channel = -1, generation = 0, running = false, paused = true;
+  var overview = null, overviewFailed = false;
   var tileColumns = 256, maxTiles = 24;
-  var clear = function() { generation++; cache.clear(); wanted = []; wantedKeys.clear(); };
+  var clear = function() {
+    generation++; cache.clear(); wanted = []; wantedKeys.clear();
+    overview = null; overviewFailed = false;
+  };
   var pump = async function() {
     if (running || paused) return;
     running = true;
     try {
-      while (!paused) {
+      while (!paused && buffer) {
+        if (!overview && !overviewFailed) {
+          // At most 8192 columns (about 32 MiB of magnitudes), independent of
+          // viewport and zoom. Centered windows share the detail time origin.
+          var baseToken = generation, baseBuffer = buffer, baseChannel = channel;
+          var baseHop = Math.max(1024, Math.pow(2, Math.ceil(Math.log2(baseBuffer.length / 8192))));
+          var baseCancelled = function() { return paused || baseToken !== generation; };
+          try {
+            var baseData = await window.computeTaikoSpectrogramAsync(baseBuffer, {
+              fftSize: 2048, targetCols: Math.max(1, Math.ceil(baseBuffer.length / baseHop)),
+              channel: baseChannel, hopSamples: baseHop, firstColumn: 0,
+              shouldCancel: baseCancelled
+            });
+            if (!baseCancelled()) overview = { data: baseData, hop: baseHop, canvas: null };
+          } catch (error) {
+            if (!baseCancelled()) overviewFailed = true;
+          }
+          if (baseCancelled()) continue;
+        }
         var job = wanted.find(function(item) { return !cache.has(item.key); });
         if (!job) break;
         var token = generation, selectedBuffer = buffer, selectedChannel = channel;
@@ -86,7 +108,7 @@ function createElectronPreviewSpectrogram(source) {
       }
       if (!buffer) {
         if (state.status === 'idle') source.load(state.url).catch(function() {});
-        return { status: state.status === 'idle' ? 'loading' : state.status, tiles: [] };
+        return { status: state.status === 'idle' ? 'loading' : state.status, decoding: true, tiles: [] };
       }
       var sr = buffer.sampleRate, durationMs = buffer.length * 1000 / sr;
       var minHop = Math.max(1, (endMs - startMs) * sr / 1000 / (20 * tileColumns));
@@ -114,12 +136,17 @@ function createElectronPreviewSpectrogram(source) {
         wanted.sort(function(a, b) { return a.priority - b.priority; });
       }
       void pump();
+      var background = overview ? {
+        canvas: bitmap(overview, state.colorMap, 128), startMs: 0,
+        endMs: overview.data.cols * overview.hop * 1000 / sr
+      } : null;
       var nyquist = sr / 2;
       var frequencies = [0, 100, 300, 500, 1000, 2000, 5000, 10000];
       var ticks = frequencies.filter(function(hz) { return hz < nyquist; }).concat([nyquist]).map(function(hz) {
         return { hz: hz, ratio: previewSpectrogramFrequencyRatio(hz, nyquist) };
       });
-      return { status: failed ? 'error' : missing ? 'loading' : 'ready', tiles: tiles,
+      return { status: failed || overviewFailed ? 'error' : !overview || missing ? 'loading' : 'ready',
+        decoding: false, overview: background, tiles: tiles,
         durationMs: durationMs, nyquist: nyquist, channel: channel, colorMap: state.colorMap,
         scale: 'mel', minDb: -120, maxDb: 0, ticks: ticks };
     }

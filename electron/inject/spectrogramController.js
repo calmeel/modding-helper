@@ -24,6 +24,7 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
   if (!canvas || !wrap) return;
 
   var specData = null, specKey = null, requestedKey = null, generation = 0;
+  var renderedUrl = null, lastResizeColumns = null;
   var source = getElectronSpectrogramSource();
   var channel = 0, colorMap = source.snapshot().colorMap;
   if (colorSelect) colorSelect.value = colorMap;
@@ -53,7 +54,7 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
     var shared = source.snapshot();
     channel = shared.channel; colorMap = shared.colorMap;
     if (colorSelect) colorSelect.value = colorMap;
-    if (!url) { generation++; specData = null; specKey = null; requestedKey = null;
+    if (!url) { generation++; specData = null; specKey = null; requestedKey = null; renderedUrl = null;
       if (channelSelect) { channelSelect.replaceChildren(new Option('1 / 1', '0')); channelSelect.disabled = true; }
       setEmpty(true,
       // A loaded .osu does not mean audio is available to this tab.
@@ -65,6 +66,7 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
     wrap.hidden = false;
     if (empty) empty.hidden = true;
     var cols = window.taikoSpectrogramColumns(canvas);
+    lastResizeColumns = cols;
     var key = url + '|' + cols + '|' + channel;
     if (key === specKey && specData && shared.buffer) {
       // A pending analysis for a different width/channel must not overwrite this cache hit.
@@ -81,7 +83,8 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
     wrap.setAttribute('aria-busy', 'true');
     if (status) {
       status.textContent = isEn() ? 'Analyzing audio…' : '音声を解析中…';
-      status.hidden = false;
+      // Keep the existing image unobscured during width-dependent reanalysis.
+      status.hidden = !!(specData && renderedUrl === url && specData.channel === selectedChannel);
     }
     source.load(url).then(function (buf) {
         if (cancelled()) return null;
@@ -101,6 +104,7 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
         if (!data || cancelled()) return;
         specData = data;
         specKey = key;
+        renderedUrl = url;
         setEmpty(false); redraw();
       })
       .catch(function () {
@@ -142,8 +146,14 @@ function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekE
   if (typeof ResizeObserver !== 'undefined') {
     var resizeTimer;
     new ResizeObserver(function () {
+      if (!isActive()) return;
+      var cols = window.taikoSpectrogramColumns(canvas);
+      if (cols === lastResizeColumns) return;
+      lastResizeColumns = cols;
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { if (isActive()) ensureComputed(); }, 100);
+      // Supersede an in-flight size immediately, but do not clear its image.
+      generation++; requestedKey = null;
+      resizeTimer = setTimeout(function () { if (isActive()) ensureComputed(); }, 250);
     }).observe(wrap);
   }
   /* アクティブな間だけ、音源の差し替えを監視して作り直す。

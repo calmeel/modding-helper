@@ -100,13 +100,19 @@ test('async analysis matches synchronous results and can cancel stale work', asy
 
 test('renderer includes Nyquist, uses nearest-neighbor scaling, and keeps seek geometry', () => {
   let bitmap, scaling;
+  const events = [], presentations = [];
   const ctx = new Proxy({
     createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+    putImageData: img => { bitmap = img; events.push('pixels-ready'); },
     drawImage: (...args) => { scaling = args; }
   }, { get: (obj, key) => key in obj ? obj[key] : () => {} });
   core.window = { devicePixelRatio: 2 };
-  core.document = { createElement: () => ({ getContext: () => ({ putImageData: img => { bitmap = img; } }) }) };
-  const canvas = { clientWidth: 600, clientHeight: 300, getContext: () => ctx };
+  core.document = { createElement: () => ({ getContext: () => ctx }) };
+  const visible = new Proxy({ drawImage: (...args) => { presentations.push(args); events.push('present'); },
+    clearRect: () => assert.fail('the visible canvas must not be cleared while preparing a frame') },
+    { get: (obj, key) => key in obj ? obj[key] : () => {} });
+  const canvas = { clientWidth: 600, clientHeight: 300, getContext: () => visible,
+    set width(value) { this._width = value; events.push('resize'); }, get width() { return this._width; } };
   core.drawTaikoSpectrogram(canvas, { cols: 2, bins: 3, nyquist: 22050, duration: 2,
     floorDb: -120, ceilDb: 0, mag: [0, 0, 1, 0, 0, 0] });
   assert.equal(bitmap.height, 3);
@@ -115,6 +121,9 @@ test('renderer includes Nyquist, uses nearest-neighbor scaling, and keeps seek g
   assert.equal(scaling[3], 2);
   assert.equal(scaling[4], 3);
   assert.equal(canvas.width, 1200);
+  assert.equal(presentations.length, 1, 'one completed offscreen frame is presented');
+  assert.ok(events.indexOf('pixels-ready') < events.indexOf('resize'));
+  assert.equal(events.at(-1), 'present');
   assert.equal(canvas.__playheadGeom.viewEnd, 2000);
   assert.equal(core.taikoSpectrogramColumns(canvas), 460);
   assert.equal(canvas.__playheadGeom.plot.width / canvas.__playheadGeom.plot.height, 5 / 3);

@@ -198,11 +198,23 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   const layout = sizeTaikoSpectrogram(canvas);
   const cssW = layout.width, cssH = layout.height;
   const dpr = window.devicePixelRatio || 1;
-  if (canvas.width  !== Math.round(cssW * dpr)) canvas.width  = Math.round(cssW * dpr);
-  if (canvas.height !== Math.round(cssH * dpr)) canvas.height = Math.round(cssH * dpr);
-  const ctx = canvas.getContext("2d");
+  // Build a complete frame away from the visible canvas. Resizing the visible
+  // bitmap only happens immediately before presenting that completed frame.
+  const frame = drawTaikoSpectrogram._frame || (drawTaikoSpectrogram._frame = document.createElement('canvas'));
+  frame.width = Math.round(cssW * dpr); frame.height = Math.round(cssH * dpr);
+  const ctx = frame.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
+  const present = function() {
+    if (canvas.width !== frame.width) canvas.width = frame.width;
+    if (canvas.height !== frame.height) canvas.height = frame.height;
+    const visible = canvas.getContext('2d');
+    visible.save();
+    visible.setTransform(1, 0, 0, 1, 0, 0);
+    visible.globalCompositeOperation = 'copy';
+    visible.drawImage(frame, 0, 0);
+    visible.restore();
+  };
 
   const plot = layout.plot;
   ctx.fillStyle = "#000";
@@ -212,6 +224,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
     ctx.fillStyle = "#666"; ctx.font = "13px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(opts.emptyText || "No audio", cssW / 2, cssH / 2);
+    present();
     return;
   }
 
@@ -303,6 +316,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
 
   // 再生ヘッド用に、他グラフと同じジオメトリを残す（分離窓・追従バーが使える）
   canvas.__playheadGeom = { plot, viewStart: 0, viewEnd: dur * 1000 };
+  present();
 }
 
 if (typeof window !== "undefined") {

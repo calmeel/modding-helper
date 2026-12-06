@@ -129,6 +129,45 @@ test('fixed Mel axis expands the low band and supports exact inverse mapping', (
   }
 });
 
+test('large seeks and zoom changes keep the same whole-song base while detail tiles are pending', async () => {
+  const jobs = [];
+  const scope = vm.createContext({ Date, setTimeout, Map, Set });
+  scope.window = scope;
+  scope.taikoSpectrogramColor = () => [100, 100, 100];
+  scope.document = { createElement: () => ({ getContext: () => ({
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}
+  }) }) };
+  scope.computeTaikoSpectrogramAsync = (buffer, opts) => {
+    const job = { ...deferred(), opts }; jobs.push(job); return job.promise;
+  };
+  load(scope, 'electron/inject/previewSpectrogram.js');
+  const buffer = { sampleRate: 1000, length: 100000, numberOfChannels: 2 };
+  let snapshot = { buffer, channel: 0, colorMap: 'spek', status: 'ready' };
+  const preview = scope.createElectronPreviewSpectrogram({ snapshot: () => snapshot });
+  assert.equal(preview.view(0, 1000, 0.5, 40).overview, null);
+  assert.equal(jobs.length, 1);
+  preview.view(60000, 61000, 0.5, 40);
+  assert.equal(jobs[0].opts.shouldCancel(), false, 'seeking must not restart the whole-song analysis');
+  const cols = jobs[0].opts.targetCols;
+  jobs[0].resolve({ cols, bins: 3, nyquist: 500, mag: new Float32Array(cols * 3).fill(0.5) });
+  await waitFor(() => jobs.length === 2, 'detail analysis starts after the base');
+  const first = preview.view(60000, 61000, 0.5, 40);
+  assert.equal(first.status, 'loading');
+  assert.equal(first.decoding, false);
+  assert.equal(first.tiles.length, 0);
+  assert.ok(first.overview && first.overview.endMs >= 100000);
+  const jumped = preview.view(90000, 91000, 2, 80);
+  assert.equal(jumped.overview.canvas, first.overview.canvas, 'every destination has an immediate base image');
+  assert.equal(jobs.length, 2, 'the base is not recalculated for a seek, zoom or lane resize');
+  preview.suspend();
+  preview.view(10000, 11000, 0.25, 40);
+  assert.equal(preview.view(10000, 11000, 0.25, 40).overview.canvas, first.overview.canvas);
+  snapshot = { ...snapshot, channel: 1 };
+  assert.equal(preview.view(10000, 11000, 0.25, 40).overview, null, 'a different channel must not reuse the old image');
+  preview.suspend();
+  jobs[1].resolve({ cols: 256, bins: 3, nyquist: 500, mag: new Float32Array(256 * 3) });
+});
+
 test('compressed Mel rows retain narrow tones and use the fixed -120 to 0 dB color range', () => {
   const scope = vm.createContext({});
   scope.window = scope;

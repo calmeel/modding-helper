@@ -585,6 +585,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         waveformErrorText: electronText('offsetWaveformDecodeFailed'),
         spectrogram: showSpectrogram ? spSpectrogram : null,
         spectrogramLabel: electronText('spectrogramGraphTitle'),
+        spectrogramLoadingText: electronText('electronPreviewSpectrumAnalyzing'),
         gridRed: spreadRefRed(diffs) || spreadRefRed(allDiffs),
         emptyText: allDiffs.length
           ? (isEn ? 'All diffs are hidden. Enable a diff in Preview Settings → Shown diffs.'

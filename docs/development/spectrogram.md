@@ -31,7 +31,10 @@ licenses; this document does not establish copyright independence.
   default image scaling. Do not average RGB values or add pixel-wise magnitude
   averaging from MapsetVerifier #239.
 - Width changes require new time intervals. Cache the decoded buffer, yield
-  periodically during analysis, and cancel superseded analyses.
+  periodically during analysis, and cancel superseded analyses. Reanalyse
+  after 250 ms without a width change. While resizing, keep the existing
+  bitmap visible without the analysis overlay. Prepare the complete image,
+  axes and legend offscreen before replacing the visible bitmap in one draw.
 
 The full-song tab retains its own surrounding UI, axes, grid, and optional seek bar.
 The plot itself keeps a 5:3 width-to-height ratio, approximating the supplied
@@ -111,11 +114,22 @@ the full-song tab keeps Spek's trailing-window convention. Both use the same
 FFT resolution is about 46 ms at 44.1 kHz: zooming adds time samples, not extra
 independent frequency/time resolution.
 
-Only visible tiles and one tile on either side are requested, with visible
-work first. LRU retention is capped at 24 tiles; extremely wide viewports use
-a coarser hop to respect that bound. Async analysis yields between batches and
-tiles. Turning the row off, entering Test or leaving Preview cancels pending
-tile work. Seeks and source/channel replacement supersede stale requests.
+The first enabled view builds one whole-song base per decoded buffer/channel.
+Its hop is at least 1024 samples and grows in powers of two to cap the base at
+8192 columns (about 32 MiB of magnitudes). A fixed 128-pixel-high Mel bitmap
+provides an immediate image at every timestamp after that initial analysis.
+Seeks, zoom changes and lane resizing do not invalidate this base. Only its
+visible source-time slice is drawn, including the -20 ms visual transform.
+
+Detail tiles cover the viewport and one tile on either side. They are painted
+over the base as they finish; missing or evicted tiles never expose an empty
+row while the base is available. LRU retention is capped at 24 detail tiles;
+extremely wide viewports use a coarser hop to respect that bound. Async analysis
+yields between batches and tiles. Turning the row off, entering Test or leaving
+Preview cancels unfinished work, retaining completed caches. Source/channel
+replacement clears both levels; seeks supersede detail work only. Decode and
+initial-analysis messages are distinguished, and detail refinement has no
+loading overlay.
 Changing palette or lane height regenerates bitmaps from cached magnitudes,
 without decoding or FFTs. Each output pixel retains the maximum magnitude of
 all frequency-bin cells it covers, preserving narrow harmonics in compact rows.
@@ -139,9 +153,13 @@ shifted positions. The extra rows do not enter Diff counts, note selection or
 sound-lane selection; the existing time grid, zoom and scrubbing apply to them.
 
 `tests/preview/previewSpectrogram.test.cjs` covers shared decode/settings,
-replacement races, centered tile alignment, cache reuse and suspension.
+replacement races, centered tile alignment, cache reuse, suspension and base
+availability during large seeks and zoom changes.
 `tests/preview/previewWaveform.test.cjs` also checks independent row geometry
-and the -20 ms spectrum transform at several zoom and seek positions. Electron
+and the -20 ms spectrum transform at several zoom and seek positions, including
+destination-time cropping of the base while detail is pending. Renderer tests
+check that the visible bitmap is resized only after a complete offscreen frame
+is ready. Electron
 smoke tests cover initial OFF, independent toggles, shared channel/palette,
 Test mode, fixed display conditions and saved visibility after reload. An original
 synthetic harmonic/transient fixture is captured in

@@ -219,3 +219,20 @@ test('preview spectrum maps 1020ms to 1000ms at every zoom and samples only the 
   }
   assert.equal(ctx.imageSmoothingEnabled, false);
 });
+
+test('a seek draws the destination from the whole-song base without a loading message', () => {
+  const f = drawingFixture(), images = [];
+  const ctx = f.canvas.getContext('2d');
+  ctx.drawImage = (...args) => images.push(args);
+  const base = { canvas: { width: 1000, height: 128 }, startMs: 0, endMs: 10000 };
+  const spectrogram = { view: () => ({ status: 'loading', decoding: false,
+    durationMs: 10000, overview: base, tiles: [] }) };
+  f.scope.drawTaikoSpectrogramLane(ctx, spectrogram, 6000, 100, 1, 0, 200, 0, 80,
+    { ...f.opts, spectrogramLoadingText: 'Analyzing' });
+  assert.equal(images.length, 1);
+  assert.equal(images[0][1], 592, 'crop the base at source time 5920 ms, including the visual offset');
+  assert.equal(images[0][3], 20);
+  assert.equal(images[0][5], 0);
+  assert.equal(images[0][7], 200);
+  assert.equal(f.labels.includes('Analyzing'), false);
+});

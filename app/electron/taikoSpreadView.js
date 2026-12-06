@@ -399,6 +399,17 @@ function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPe
     const right = judgmentX + (state.durationMs - offset - currentTime) * pxPerMs;
     ctx.beginPath(); ctx.rect(left, y, right - left, laneH); ctx.clip();
     ctx.imageSmoothingEnabled = false;
+    if (state.overview) {
+      const base = state.overview;
+      const start = Math.max(0, viewStart + offset), end = Math.min(state.durationMs, viewEnd + offset);
+      if (end > start) {
+        const sourceScale = base.canvas.width / (base.endMs - base.startMs);
+        const x = judgmentX + (start - offset - currentTime) * pxPerMs;
+        ctx.drawImage(base.canvas, (start - base.startMs) * sourceScale, 0,
+          (end - start) * sourceScale, base.canvas.height,
+          x, y, (end - start) * pxPerMs, laneH);
+      }
+    }
     for (const tile of state.tiles) {
       const x = judgmentX + (tile.startMs - offset - currentTime) * pxPerMs;
       ctx.drawImage(tile.canvas, x, y, (tile.endMs - tile.startMs) * pxPerMs, laneH);
@@ -419,12 +430,13 @@ function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPe
     }
     ctx.restore();
   }
-  if (!state.tiles.length && state.status !== 'ready') {
+  if (!state.overview && !state.tiles.length && state.status !== 'ready') {
     ctx.save();
     ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
     ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const text = state.status === 'loading' ? opts.waveformLoadingText
+    const text = state.status === 'loading'
+      ? state.decoding ? opts.waveformLoadingText : opts.spectrogramLoadingText
       : state.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
     ctx.fillText(text || '', (x0 + x1) / 2, y + laneH / 2, Math.max(1, x1 - x0 - 16));
     ctx.restore();

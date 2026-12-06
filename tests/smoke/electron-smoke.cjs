@@ -347,7 +347,17 @@ app.whenReady().then(async () => {
   assert.ok(await evaluate(main, 'window.__smokeSpec.high > window.__smokeSpec.low + 0.3'));
   assert.equal(await evaluate(main, `document.getElementById('spectrogramStatus').hidden`), true);
   const originalBounds = main.getBounds();
-  main.setSize(originalBounds.width - 160, originalBounds.height);
+  const oldBitmapWidth = await evaluate(main, `document.getElementById('spectrogramCanvas').width`);
+  const beforeResizeCalls = await evaluate(main, 'window.__smokeSpecCalls');
+  for (const delta of [60, 100, 160]) {
+    main.setSize(originalBounds.width - delta, originalBounds.height);
+    await new Promise(resolve => setTimeout(resolve, 60));
+  }
+  assert.equal(await evaluate(main, 'window.__smokeSpecCalls'), beforeResizeCalls,
+    'continuous resizing defers FFT work until it settles');
+  await until(async () => await evaluate(main, `document.getElementById('spectrogramChartWrap').getAttribute('aria-busy') === 'true'`), 'resize reanalysis starts after settling');
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramStatus').hidden`), true, 'resizing never obscures a usable image');
+  assert.equal(await evaluate(main, `document.getElementById('spectrogramCanvas').width`), oldBitmapWidth, 'retain the old bitmap until the new frame is complete');
   await until(async () => await evaluate(main, `window.__smokeSpec?.cols !== ${spec.cols} && window.__smokeSpec?.cols === window.taikoSpectrogramColumns(document.getElementById('spectrogramCanvas'))`), 'spectrogram reanalysis on resize');
   const resizedAspect = await specAspect();
   assert.ok(Math.abs(resizedAspect.ratio - 5 / 3) < 0.001);
@@ -421,6 +431,7 @@ app.whenReady().then(async () => {
         opts.spectrogram.view = (...args) => {
           const state = view(...args);
           window.__smokePreviewSpectrum = { status: state.status, tiles: state.tiles.length,
+            overviewReady: !!state.overview,
             channel: state.channel, colorMap: state.colorMap, nyquist: state.nyquist,
             scale: state.scale, minDb: state.minDb, maxDb: state.maxDb };
           return state;
@@ -452,6 +463,7 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(main, `window.__smokePreviewSpectrum?.status === 'ready' && window.__smokePreviewSpectrum.tiles > 0`), 'preview spectral tiles ready');
   assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 3);
   assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.nyquist`), 22050);
+  assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.overviewReady`), true);
   assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.scale`), 'mel');
   assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.minDb`), -120);
   assert.equal(await evaluate(main, `window.__smokePreviewSpectrum.maxDb`), 0);
