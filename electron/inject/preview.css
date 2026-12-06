@@ -58,16 +58,15 @@
         border: 1px solid #3a3a45; border-radius: 4px;
         padding: 2px 4px; font-size: 14px; cursor: pointer;
       }
-      .etb-spread-zoom { display: inline-flex; align-items: center; gap: 6px; }
+      .etb-spread-zoom { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
       .etb-spread-zoom button {
-        width: 30px; height: 28px; line-height: 1; font-size: 16px;
+        width: 30px; height: 20px; line-height: 1; font-size: 16px;
         display: inline-flex; align-items: center; justify-content: center;
         background: #2a2a33; color: #eee;
         border: 1px solid #3a3a45; border-radius: 4px; cursor: pointer;
         padding: 0;
       }
       .etb-spread-zoom button:hover { background: #34343f; }
-      #etb-spread-zoomlabel { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 
       /* ── 下部バー（osu!エディタ風）: 時間/％ | 進捗バー | 再生操作 + 速度 ── */
       .etb-spread-bottom {

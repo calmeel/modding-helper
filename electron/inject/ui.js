@@ -262,11 +262,6 @@
               el.setAttribute('data-i18n-title', 'electronDetachWindow');
               el.title = electronText('electronDetachWindow');
             });
-          var zoomLabel = document.getElementById('etb-spread-zoomlabel');
-          var testButton = document.getElementById('etb-sb-test');
-          if (zoomLabel && testButton && testButton.classList.contains('active')) {
-            zoomLabel.textContent = electronText('electronRealSpeed');
-          }
         };
         updatePanelTitles();
 

@@ -10,9 +10,8 @@ function createElectronPreviewLayout(outBody, electronText) {
   spBar.innerHTML =
     /* 左: ズーム(+/-) */
     '<span class="etb-spread-zoom">' +
-    '<button type="button" id="etb-spread-zoomout">−</button>' +
-    '<span id="etb-spread-zoomlabel">100%</span>' +
     '<button type="button" id="etb-spread-zoomin">＋</button>' +
+    '<button type="button" id="etb-spread-zoomout">−</button>' +
     '</span>' +
     '<label class="etb-spread-sfx"><input type="checkbox" id="etb-spread-sfx-cb"> ' +
     '<span id="etb-spread-sfx-text" data-i18n="electronHitSounds">' +

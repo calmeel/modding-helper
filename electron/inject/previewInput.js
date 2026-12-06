@@ -201,8 +201,8 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     if (!isActive()) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
-    if (e.key === '+' || e.key === '=') { setZoom(getPxPerMs() * 1.25); e.preventDefault(); }
-    else if (e.key === '-' || e.key === '_') { setZoom(getPxPerMs() / 1.25); e.preventDefault(); }
+    if (e.key === '+' || e.key === '=') { setZoom(getPxPerMs() * 1.05); e.preventDefault(); }
+    else if (e.key === '-' || e.key === '_') { setZoom(getPxPerMs() / 1.05); e.preventDefault(); }
   });
 
   /* プレビュー表示中の Ctrl+C でコピー（文字入力中は通常のコピーを優先） */

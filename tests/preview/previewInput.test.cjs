@@ -182,7 +182,9 @@ test('preview shortcuts respect visibility and text input while allowing focused
   assert.equal(key({ key: 'Escape' }).prevented, true);
   assert.equal(f.input.notes.length, 0);
   key({ key: '+' });
-  assert.equal(f.zoom(), 1.25);
+  assert.equal(f.zoom(), 1.05);
   key({ key: '-', target: { tagName: 'INPUT' } });
-  assert.equal(f.zoom(), 1.25);
+  assert.equal(f.zoom(), 1.05);
+  key({ key: '-' });
+  assert.equal(f.zoom(), 1);
 });

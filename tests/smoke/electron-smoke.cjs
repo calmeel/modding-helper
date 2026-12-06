@@ -519,7 +519,7 @@ app.whenReady().then(async () => {
     const slider = document.getElementById('etb-spread-snap-slider');
     const label = document.getElementById('etb-spread-snap-val');
     const originalIndex = slider.value;
-    const zoomBefore = document.getElementById('etb-spread-zoomlabel').textContent;
+    const zoomBefore = canvas.__spreadGeom.hits.map(hit => hit.x);
     const setIndex = index => { slider.value = String(index); slider.dispatchEvent(new Event('input')); };
     const wheel = deltaY => canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, ctrlKey: true, cancelable: true }));
     setIndex(3);
@@ -533,7 +533,7 @@ app.whenReady().then(async () => {
     const maximum = label.textContent;
     setIndex(originalIndex);
     return { prevented, finer, coarser, minimum, maximum,
-      unchangedZoom: zoomBefore === document.getElementById('etb-spread-zoomlabel').textContent };
+      unchangedZoom: JSON.stringify(zoomBefore) === JSON.stringify(canvas.__spreadGeom.hits.map(hit => hit.x)) };
   })()`);
   assert.deepEqual(snapWheel, { prevented: true, finer: ['1/6', '4', '6'], coarser: '1/4',
     minimum: '1/1', maximum: '1/16', unchangedZoom: true });

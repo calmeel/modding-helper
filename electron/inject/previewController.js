@@ -56,16 +56,11 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var spBaseSpeedDiffsRef = null;
     var spBaseSpeedCanvasWidth = -1;
     var spBaseSpeedTimingInfo = null;
-    var updateSpZoomLabel = function () {
-      var l = document.getElementById('etb-spread-zoomlabel');
-      if (l) l.textContent = Math.round(spZoomRatio * 100) + '%';
-    };
     var setSpZoomRatio = function (ratio) {
       /* ゲーム画面表示(Test)中は実機と同じ速度で見せるためズーム不可 */
       if (spSvMode) return;
       spZoomRatio = Math.max(SP_ZOOM_RATIO_MIN, Math.min(SP_ZOOM_RATIO_MAX, ratio));
       spPxPerMs = spBasePxPerMs * spZoomRatio;
-      updateSpZoomLabel();
     };
     var setSpZoom = function (v) {
       setSpZoomRatio(v / spBasePxPerMs);
@@ -102,7 +97,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         ? calculated
         : SP_FALLBACK_BASE_PX;
       spPxPerMs = spBasePxPerMs * spZoomRatio;
-      updateSpZoomLabel();
     };
     /* ズームUIの有効/無効を SV モードに合わせて切り替える */
     var updateZoomEnabled = function () {
@@ -110,10 +104,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var zo = document.getElementById('etb-spread-zoomout');
       if (zi) zi.disabled = spSvMode;
       if (zo) zo.disabled = spSvMode;
-      var zl = document.getElementById('etb-spread-zoomlabel');
-      if (zl) zl.textContent = spSvMode
-        ? electronText('electronRealSpeed')
-        : (Math.round(spZoomRatio * 100) + '%');
     };
     /* ビートスナップ: ドラッグ / マウスホイールで変更（osu!エディタ風）。表示と同期 */
     var spSnapSlider = spBar.querySelector('#etb-spread-snap-slider');
@@ -170,9 +160,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
 
     var spZoomIn  = spBar.querySelector('#etb-spread-zoomin');
     var spZoomOut = spBar.querySelector('#etb-spread-zoomout');
-    if (spZoomIn)  spZoomIn.addEventListener('click',  function () { setSpZoom(spPxPerMs * 1.25); });
-    if (spZoomOut) spZoomOut.addEventListener('click', function () { setSpZoom(spPxPerMs / 1.25); });
-    updateSpZoomLabel();
+    if (spZoomIn)  spZoomIn.addEventListener('click',  function () { setSpZoom(spPxPerMs * 1.05); });
+    if (spZoomOut) spZoomOut.addEventListener('click', function () { setSpZoom(spPxPerMs / 1.05); });
     /* 効果音（ドン/カツ）: ON のとき、選択レーンのノーツを再生に合わせて鳴らす */
     var spHitSounds = false;   // 効果音 ON/OFF
     /* Kiai/NCは既定ON、BPM/SV/Volume情報は既定OFF。 */
