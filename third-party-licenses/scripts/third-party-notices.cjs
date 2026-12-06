@@ -76,6 +76,7 @@ function collectNotices() {
     'lazy-val includes a clearly identified downstream MIT supplement based on its published declaration.',
     '| Package | Version | Declared license | Notice |\n|---|---|---|---|\n' + rows.join('\n'),
     `Electron **${electron.version}**: [MIT license](electron/LICENSE.txt). The Windows app also includes\nthe runtime-supplied Chromium/component notices unchanged at\n\`resources/${noticeDir}/electron/LICENSES.chromium.html\`.`,
+    'FFmpeg: [license, complete corresponding source and build information](ffmpeg/README.md). The decoder is a separately bundled executable, outside the npm dependency index.',
     'See [third-party notices](../THIRD_PARTY_NOTICES.md) for implementation references and asset information.',
   ].join('\n\n') + '\n';
   if (!pakoNotice) throw new Error('pako runtime package not found');

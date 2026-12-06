@@ -65,10 +65,8 @@
           getTagDisplayMode: function() { return tagDisplayMode; }, setTagDisplayMode: function(mode) { tagDisplayMode = mode; },
           redrawMetadata: function() { if (lastMapMeta) renderMapPanel(lastMapMeta); }
         });
-        var ensureSpreadAudioCtx = preview.ensureAudioContext;
-
         setupElectronSpectrogram({
-          text: electronText, ensureSpreadAudioCtx,
+          text: electronText,
           getSeekEnabled: function() { return spectrogramSeekOn; },
           setSeekEnabled: function(enabled) { spectrogramSeekOn = enabled; },
           onSeekChanged: function() { if (typeof refreshPlayheads === 'function') refreshPlayheads(); }

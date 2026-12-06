@@ -22,6 +22,8 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('electronAPI', {
   revealStartupUI,
+  decodeSpectrogramAudio: (bytes, requestId) => ipcRenderer.invoke('spectrogram-decode-audio', bytes, requestId),
+  cancelSpectrogramAudio: requestId => ipcRenderer.send('spectrogram-cancel-audio', requestId),
   getSkinSounds: () => ipcRenderer.invoke('skin-sounds-state'),
   chooseSkinOsuFolder: () => ipcRenderer.invoke('skin-sounds-choose-folder'),
   clearSkinOsuFolder: () => ipcRenderer.invoke('skin-sounds-clear'),

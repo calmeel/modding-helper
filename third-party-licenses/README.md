@@ -42,4 +42,6 @@ Electron **45.2.3**: [MIT license](electron/LICENSE.txt). The Windows app also i
 the runtime-supplied Chromium/component notices unchanged at
 `resources/third-party-licenses/electron/LICENSES.chromium.html`.
 
+FFmpeg: [license, complete corresponding source and build information](ffmpeg/README.md). The decoder is a separately bundled executable, outside the npm dependency index.
+
 See [third-party notices](../THIRD_PARTY_NOTICES.md) for implementation references and asset information.

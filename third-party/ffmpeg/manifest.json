@@ -1,0 +1,28 @@
+{
+  "version": "8.1.4",
+  "license": "LGPL-2.1-or-later",
+  "platform": "win32-x64",
+  "sourceUrl": "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz",
+  "sourceModified": false,
+  "toolchain": {
+    "name": "LLVM-MinGW",
+    "version": "20261202",
+    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip",
+    "sha256": "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158",
+    "make": "GNU Make 4.4.1"
+  },
+  "files": {
+    "third-party/ffmpeg/win-x64/ffmpeg.exe": "fa80648eab465cd6616483a53eb28db762da70ccfd032694f53904b94679dffb",
+    "third-party/ffmpeg/build.sh": "c18f86c9fc6c06f6bb2c2bf8998a906722147b03b98ff6b19d2df5a794365135",
+    "third-party-licenses/ffmpeg/buildconf.txt": "2e706ae212d1b68ba5fa41ac896dfc67c561786a90e79aaba87bc339f45710f6",
+    "third-party-licenses/ffmpeg/COPYING": "99a69660981156c21336fdb5661f89341b013c94e4bf9e1c7467b4745718397f",
+    "third-party-licenses/ffmpeg/COPYING.GPLv2": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "third-party-licenses/ffmpeg/COPYING.LGPLv2.1": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+    "third-party-licenses/ffmpeg/COPYING.MinGW-w64-runtime.txt": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f",
+    "third-party-licenses/ffmpeg/COPYING.MinGW-w64.txt": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1",
+    "third-party-licenses/ffmpeg/LICENSE.md": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+    "third-party-licenses/ffmpeg/LLVM-LICENSE.txt": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee",
+    "third-party-licenses/ffmpeg/source/build.sh": "c18f86c9fc6c06f6bb2c2bf8998a906722147b03b98ff6b19d2df5a794365135",
+    "third-party-licenses/ffmpeg/source/ffmpeg-8.1.4.tar.xz": "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac"
+  }
+}

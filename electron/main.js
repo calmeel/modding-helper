@@ -9,6 +9,7 @@ const popouts = require('./windows/popouts');
 const { createDiffOrderPreferences } = require('./services/diffOrderPreferences');
 const updater = require('./services/updater');
 const windowState = require('./services/windowState');
+const { bundledFFmpegPath, decodeSpectrogramAudio } = require('./services/spectrogramAudio');
 const { configureWindowLinks } = require('./services/windowLinks');
 const osuWatcher = require('./osu/osuWatcher');
 
@@ -179,6 +180,40 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  const audioDecodes = new Map();
+  const allowedAudioUrl = pathToFileURL(path.join(root, 'index.html')).href;
+  const allowAudioRequest = event => BrowserWindow.fromWebContents(event.sender) &&
+    event.senderFrame === event.sender.mainFrame &&
+    event.senderFrame.url.split(/[?#]/)[0] === allowedAudioUrl;
+  const cancelAudio = senderId => {
+    const active = audioDecodes.get(senderId);
+    if (active) { audioDecodes.delete(senderId); active.task.cancel(); }
+  };
+  ipcMain.handle('spectrogram-decode-audio', async (event, bytes, requestId) => {
+    if (!allowAudioRequest(event) || !Number.isSafeInteger(requestId) || requestId < 1) {
+      throw new Error('Invalid audio request');
+    }
+    const senderId = event.sender.id;
+    cancelAudio(senderId);
+    const task = decodeSpectrogramAudio(bytes, { executable: bundledFFmpegPath({
+      isPackaged: app.isPackaged, resourcesPath: process.resourcesPath,
+    }) });
+    const entry = { task, requestId };
+    audioDecodes.set(senderId, entry);
+    const destroyed = () => cancelAudio(senderId);
+    event.sender.once('destroyed', destroyed);
+    try { return await task.promise; }
+    finally {
+      event.sender.removeListener('destroyed', destroyed);
+      if (audioDecodes.get(senderId) === entry) audioDecodes.delete(senderId);
+    }
+  });
+  ipcMain.on('spectrogram-cancel-audio', (event, requestId) => {
+    if (allowAudioRequest(event) && audioDecodes.get(event.sender.id)?.requestId === requestId) {
+      cancelAudio(event.sender.id);
+    }
+  });
+  app.on('before-quit', () => { for (const senderId of audioDecodes.keys()) cancelAudio(senderId); });
   const skinSounds = createSkinSoundService(app.getPath('userData'));
   let skinDialogOpen = false;
   const allowSkinRequest = event => mainWin && !mainWin.isDestroyed() &&

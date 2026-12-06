@@ -15,11 +15,12 @@
     "prebuild:electron": "node -e \"require('electron')\"",
     "build:electron": "electron-builder --win nsis",
     "build": "npm run build:electron",
-    "publish": "node -e \"require('electron')\" && electron-builder --win nsis --publish always"
+    "publish": "node -e \"require('electron')\" && electron-builder --win nsis --publish always",
+    "ffmpeg:check": "node third-party/ffmpeg/verify.cjs"
   },
   "build": {
-    "beforePack": "third-party-licenses/scripts/third-party-notices.cjs",
-    "afterPack": "third-party-licenses/scripts/check-packaged-notices.cjs",
+    "beforePack": "third-party/ffmpeg/before-pack.cjs",
+    "afterPack": "third-party/ffmpeg/after-pack.cjs",
     "electronDist": "node_modules/electron/dist",
     "appId": "com.vanity8.modding-helper",
     "productName": "Modding Helper",
@@ -59,18 +60,39 @@
       "!electron/sounds/**",
       "!tests/**",
       "!.claude/**",
-      "!.vscode/**"
+      "!.vscode/**",
+      "!third-party/ffmpeg/**",
+      "!third-party-licenses/ffmpeg/source/**"
     ],
     "asarUnpack": [
       "electron/osu/osuMemory.ps1"
     ],
     "extraFiles": [],
     "extraResources": [
-      { "from": "THIRD_PARTY_NOTICES.md", "to": "THIRD_PARTY_NOTICES.md" },
-      { "from": "LICENSE-GPL.txt", "to": "LICENSE-GPL.txt" },
-      { "from": "LICENSE-MIT.txt", "to": "LICENSE-MIT.txt" },
-      { "from": "third-party-licenses", "to": "third-party-licenses" },
-      { "from": "node_modules/electron/dist/LICENSES.chromium.html", "to": "third-party-licenses/electron/LICENSES.chromium.html" }
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "LICENSE-GPL.txt",
+        "to": "LICENSE-GPL.txt"
+      },
+      {
+        "from": "LICENSE-MIT.txt",
+        "to": "LICENSE-MIT.txt"
+      },
+      {
+        "from": "third-party-licenses",
+        "to": "third-party-licenses"
+      },
+      {
+        "from": "node_modules/electron/dist/LICENSES.chromium.html",
+        "to": "third-party-licenses/electron/LICENSES.chromium.html"
+      },
+      {
+        "from": "third-party/ffmpeg/win-x64",
+        "to": "ffmpeg"
+      }
     ],
     "directories": {
       "output": "electron/dist"

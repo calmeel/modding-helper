@@ -1,5 +1,5 @@
 // スペクトログラムの音源デコード、表示設定、再描画監視を担当する。
-function setupElectronSpectrogram({ text: electronText, ensureSpreadAudioCtx, getSeekEnabled, setSeekEnabled, onSeekChanged }) {
+function setupElectronSpectrogram({ text: electronText, getSeekEnabled, setSeekEnabled, onSeekChanged }) {
   /* ── スペクトログラムタブ（exe 限定）──
    音源をデコードして周波数成分を可視化する。高音カット（低品質再エンコード）を見つける用途。
    data-electron-only を外して露出し、タブが表示された時に計算＆描画する。 */
@@ -25,6 +25,12 @@ function setupElectronSpectrogram({ text: electronText, ensureSpreadAudioCtx, ge
 
   var specData = null, specKey = null, requestedKey = null, generation = 0;
   var decodeUrl = null, decodePromise = null, channelUrl = null, channel = 0;
+  var decodeRequestId = 0, decodeFetch = null;
+  var cancelDecode = function () {
+    if (decodeFetch) { decodeFetch.abort(); decodeFetch = null; }
+    if (decodeRequestId) window.electronAPI.cancelSpectrogramAudio(decodeRequestId);
+  };
+  window.addEventListener('beforeunload', cancelDecode);
   /* 保存済みのキーを維持。'spek' = Spek (SoX)、'alt' = Spectrum。 */
   var colorMap = 'spek';
   try { if (localStorage.getItem('moddingHelperSpectrogramColor') === 'alt') colorMap = 'alt'; } catch (e) {}
@@ -51,7 +57,7 @@ function setupElectronSpectrogram({ text: electronText, ensureSpreadAudioCtx, ge
   var ensureComputed = function () {
     var a = window.__loadedAudio;
     var url = a && a.url ? a.url : null;
-    if (!url) { generation++; specData = null; specKey = null; requestedKey = null;
+    if (!url) { cancelDecode(); generation++; specData = null; specKey = null; requestedKey = null;
       decodeUrl = null; decodePromise = null; channelUrl = null;
       if (channelSelect) { channelSelect.replaceChildren(new Option('1 / 1', '0')); channelSelect.disabled = true; }
       setEmpty(true,
@@ -87,24 +93,22 @@ function setupElectronSpectrogram({ text: electronText, ensureSpreadAudioCtx, ge
       status.hidden = false;
     }
     if (decodeUrl !== url || !decodePromise) {
+      cancelDecode();
       decodeUrl = url;
-      decodePromise = fetch(url).then(function (r) { return r.arrayBuffer(); })
+      var requestId = ++decodeRequestId;
+      decodeFetch = new AbortController();
+      decodePromise = fetch(url, { signal: decodeFetch.signal }).then(function (r) {
+        if (!r.ok) throw new Error('Could not read audio');
+        return r.arrayBuffer();
+      })
       .then(function (ab) {
-        /* decodeAudioData は AudioContext のレートにリサンプルして返す。
-           縦軸上限(ナイキスト)をファイル本来のレートで出すため、ヘッダから
-           本来のレートを読み、そのレートの OfflineAudioContext でデコードする。
-           読めなければ通常の ctx（＝出力レート）にフォールバック。 */
-        var nativeRate = null;
-        try { nativeRate = window.taikoSniffSampleRate(ab); } catch (e) {}
-        var ctx;
-        if (nativeRate && nativeRate >= 8000 && nativeRate <= 96000) {
-          var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-          ctx = new OAC(1, 1, nativeRate);
-        } else {
-          ctx = (typeof ensureSpreadAudioCtx === 'function' && ensureSpreadAudioCtx())
-            || new (window.AudioContext || window.webkitAudioContext)();
-        }
-        return ctx.decodeAudioData(ab);
+        if (requestId !== decodeRequestId || decodeUrl !== url) throw new Error('Stale audio');
+        // Dedicated float decoding preserves MP3 overshoots and the native rate.
+        return window.electronAPI.decodeSpectrogramAudio(ab, requestId);
+      }).then(function (pcm) {
+        return { sampleRate: pcm.sampleRate, length: pcm.length,
+          numberOfChannels: pcm.numberOfChannels,
+          getChannelData: function (index) { return pcm.channels[index]; } };
       });
     }
     decodePromise.then(function (buf) {

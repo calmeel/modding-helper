@@ -299,6 +299,8 @@ app.whenReady().then(async () => {
     window.__smokeSpecCalls = 0;
     window.computeTaikoSpectrogramAsync = async (...args) => {
       window.__smokeSpecCalls++;
+      const decoded = args[0];
+      window.__smokeDecodedPeak = decoded.getChannelData(0).reduce((peak, x) => Math.max(peak, Math.abs(x)), 0);
       // Keep analysis pending longer than the resize debounce, as real songs do.
       await new Promise(resolve => setTimeout(resolve, 180));
       return originalCompute(...args);
@@ -378,6 +380,37 @@ app.whenReady().then(async () => {
   await main.webContents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
   main.setBounds(originalBounds);
   console.log('PASS spectrogram calibration, channels, resizing and cancellation');
+  await evaluate(main, 'window.__smokeBeforeFixtures = window.__loadedAudio');
+  for (const [file, rate] of [['overshoot.mp3', 44100], ['overshoot.ogg', 48000]]) {
+    const encoded = fs.readFileSync(path.join(__dirname, '../fixtures/spectrogram', file)).toString('base64');
+    await evaluate(main, `(() => {
+      const bytes = Uint8Array.from(atob(${JSON.stringify(encoded)}), x => x.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes]));
+      window.__smokeFixtureUrl = url;
+      window.__smokeFixturePcm = null;
+      const draw = window.drawTaikoSpectrogram;
+      window.drawTaikoSpectrogram = (canvas, data, options) => {
+        window.__smokeFixturePcm = { sampleRate: data.sampleRate, channels: document.getElementById('spectrogramChannelSelect').options.length };
+        draw(canvas, data, options);
+      };
+      window.__smokeRestoreFixtureDraw = () => { window.drawTaikoSpectrogram = draw; };
+      const compute = window.computeTaikoSpectrogramAsync;
+      window.computeTaikoSpectrogramAsync = (pcm, options) => {
+        window.__smokeFixturePeak = pcm.getChannelData(0).reduce((peak, x) => Math.max(peak, Math.abs(x)), 0);
+        return compute(pcm, options);
+      };
+      window.__smokeRestoreFixtureCompute = () => { window.computeTaikoSpectrogramAsync = compute; };
+      window.__loadedAudio = { url };
+    })()`);
+    await until(async () => await evaluate(main, '!!window.__smokeFixturePcm'), 'FFmpeg IPC fixture ' + file);
+    const pcm = await evaluate(main, '({ ...window.__smokeFixturePcm, peak: window.__smokeFixturePeak })');
+    assert.equal(pcm.sampleRate, rate);
+    assert.equal(pcm.channels, 2);
+    assert.ok(pcm.peak > 1.1, 'preload/IPC must preserve decoded overshoots: ' + file);
+    await evaluate(main, `window.__smokeRestoreFixtureDraw(); window.__smokeRestoreFixtureCompute(); URL.revokeObjectURL(window.__smokeFixtureUrl);`);
+  }
+  await evaluate(main, 'window.__loadedAudio = window.__smokeBeforeFixtures');
+  console.log('PASS FFmpeg MP3/Vorbis native rates, stereo and overshoots through IPC');
   await evaluate(main, `(() => {
     const original = window.drawTaikoSpread;
     window.drawTaikoSpread = (canvas, diffs, time, opts) => {

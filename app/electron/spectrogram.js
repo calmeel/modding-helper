@@ -8,52 +8,6 @@
 // モッディング用途の主眼は「高音がどこでカットされているか」の可視化。
 // 低品質な MP3 の再エンコード（例: 128kbps で 16kHz 以上がバッサリ落ちる）を目で見つける。
 
-// 音声ファイルの「本来の」サンプリングレートをヘッダから読む（wav/mp3/ogg 対応）。
-//   Web Audio の decodeAudioData は AudioContext のレートにリサンプルして返すため、
-//   縦軸上限(ナイキスト)を正しく出すにはファイル本来のレートが要る（Spek は ffmpeg で読む）。
-//   判別できなければ null。
-function taikoSniffSampleRate(arrayBuffer) {
-  const u8 = new Uint8Array(arrayBuffer);
-  const le32 = (o) => (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) >>> 0;
-
-  // WAV: "RIFF"…"WAVE"… の "fmt " チャンクにサンプルレート
-  if (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) {  // RIFF
-    for (let i = 12; i < u8.length - 16; i++) {
-      if (u8[i] === 0x66 && u8[i + 1] === 0x6d && u8[i + 2] === 0x74 && u8[i + 3] === 0x20) { // "fmt "
-        const sr = le32(i + 12);                 // データ先頭(+8) の audioFormat(2)+channels(2) の後
-        if (sr > 0) return sr;
-      }
-    }
-  }
-
-  // OGG(Vorbis): "OggS" … "\x01vorbis" の識別ヘッダ
-  if (u8[0] === 0x4f && u8[1] === 0x67 && u8[2] === 0x67 && u8[3] === 0x53) {  // OggS
-    for (let i = 0; i < Math.min(u8.length - 20, 70000); i++) {
-      if (u8[i] === 0x01 && u8[i + 1] === 0x76 && u8[i + 2] === 0x6f && u8[i + 3] === 0x72 &&
-          u8[i + 4] === 0x62 && u8[i + 5] === 0x69 && u8[i + 6] === 0x73) {   // \x01vorbis
-        const sr = le32(i + 12);                 // sig(7)+version(4)+channels(1)
-        if (sr > 0) return sr;
-      }
-    }
-  }
-
-  // MP3: ID3v2 をスキップしてフレーム同期を探し、レート表から引く
-  let off = 0;
-  if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {                    // "ID3"
-    off = 10 + (((u8[6] & 0x7f) << 21) | ((u8[7] & 0x7f) << 14) | ((u8[8] & 0x7f) << 7) | (u8[9] & 0x7f));
-  }
-  const table = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
-  for (let i = off; i < u8.length - 4 && i < off + 200000; i++) {
-    if (u8[i] === 0xFF && (u8[i + 1] & 0xE0) === 0xE0) {
-      const verBits = (u8[i + 1] >> 3) & 0x03;   // 11=MPEG1 / 10=MPEG2 / 00=MPEG2.5
-      const layerBits = (u8[i + 1] >> 1) & 0x03;
-      const srIndex = (u8[i + 2] >> 2) & 0x03;
-      if (layerBits !== 0 && srIndex !== 3 && table[verBits]) return table[verBits][srIndex];
-    }
-  }
-  return null;
-}
-
 // 実数配列に対する基数2の反復 FFT（in-place）。re/im は長さ N=2^k の Float32Array。
 function taikoFFT(re, im) {
   const n = re.length;
@@ -343,7 +297,6 @@ function drawTaikoSpectrogram(canvas, data, opts) {
 }
 
 if (typeof window !== "undefined") {
-  window.taikoSniffSampleRate = taikoSniffSampleRate;
   window.computeTaikoSpectrogram = computeTaikoSpectrogram;
   window.computeTaikoSpectrogramAsync = computeTaikoSpectrogramAsync;
   window.taikoSpectrogramColumns = taikoSpectrogramColumns;

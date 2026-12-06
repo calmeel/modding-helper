@@ -1,0 +1,6 @@
+# Preserve the exact bytes verified by the FFmpeg distribution manifest.
+third-party/ffmpeg/build.sh text eol=lf
+third-party/ffmpeg/win-x64/ffmpeg.exe -text
+third-party-licenses/ffmpeg/** -text
+tests/fixtures/spectrogram/*.mp3 -text
+tests/fixtures/spectrogram/*.ogg -text

@@ -59,6 +59,17 @@ Build tools such as electron-builder, sharp and png-to-ico are not production
 npm dependencies. The index is not an exhaustive inventory of components inside
 the Electron runtime or installer binaries; their supplied notices also apply.
 
+### FFmpeg
+
+Spectrogram analysis uses the separately bundled **FFmpeg 8.1.4** executable,
+licensed under **LGPL-2.1-or-later**. Copyright (c) the FFmpeg developers.
+See the [FFmpeg notices, corresponding source and build information](third-party-licenses/ffmpeg/README.md).
+Installed applications include these materials at
+`resources/third-party-licenses/ffmpeg/`, including the complete upstream source
+archive and build script. Compiler runtime notices are retained there too.
+This audio-only build uses no additional codec libraries and enables neither
+GPL nor nonfree features. The application's own license remains GPL-3.0-only.
+
 ## Implementation references
 
 The following projects informed the implementations listed below. They are not
@@ -68,7 +79,7 @@ is independent of the consulted source.
 
 | Project | Use in Modding Helper | License and notices |
 |---|---|---|
-| [Spek 0.8.5](https://github.com/alexkay/spek/tree/v0.8.5) | Spectrogram FFT normalization, time-interval averaging, palettes and scaling behavior | GPLv3; [upstream authors/license notice](third-party-licenses/references/Spek-LICENCE.txt), [GPL text](LICENSE-GPL.txt). The JavaScript implementation and application UI differ from the original. No Spek executable, FFmpeg binary or BASS library is bundled for this feature. |
+| [Spek 0.8.5](https://github.com/alexkay/spek/tree/v0.8.5) | Spectrogram FFT normalization, time-interval averaging, palettes and scaling behavior | GPLv3; [upstream authors/license notice](third-party-licenses/references/Spek-LICENCE.txt), [GPL text](LICENSE-GPL.txt). The JavaScript implementation and application UI differ from the original. FFmpeg is separately bundled as described above. |
 | [MapsetVerifier #239](https://github.com/Naxesss/MapsetVerifier/pull/239) | Spectrogram comparison and bug-fix discussion | Reference link. Its BASS stream and pixel-averaging implementation were not introduced here. |
 | [osu!taiko Mapping Helper](https://github.com/miyagish1m4/osutaiko-mapping-helper) | Reference application for osu! monitoring | Program/docs MIT; [retained notice](third-party-licenses/references/MappingHelper-MIT.txt). Upstream Resources images have separate AGPL terms; no permission for those images is inferred from MIT. |
 | [ProcessMemoryDataFinder / OsuMemoryDataProvider](https://github.com/Piotrekol/ProcessMemoryDataFinder) | Memory-reader reference recorded in the monitoring implementation's history | [Upstream GPLv3](https://github.com/Piotrekol/ProcessMemoryDataFinder/blob/HEAD/LICENSE), [GPL text](LICENSE-GPL.txt). No NuGet library is installed; the application contains its own JavaScript/PowerShell integration. |
