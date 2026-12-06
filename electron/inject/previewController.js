@@ -15,7 +15,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var spCanvas = previewLayout.canvas;
 
     /* 表示状態: スナップ分割・ズーム(pxPerMs)・再生速度 */
-    var SP_SNAP_DIVS = [1, 2, 3, 4, 6, 8, 12, 16];
+    var SP_SNAP_DIVS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16];
+    var SP_WHEEL_SNAP_DIVS = [1, 2, 4, 8, 16];
     var spSnap = 4;
     try { var sn = parseInt(localStorage.getItem('moddingHelperPreviewSnap'), 10); if (SP_SNAP_DIVS.indexOf(sn) >= 0) spSnap = sn; } catch (e) {}
     var spPlaybackRate = 1;
@@ -121,9 +122,14 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       updateSnapUi();
     };
     var stepSnap = function (direction) {
-      var cur = SP_SNAP_DIVS.indexOf(spSnap);
-      if (cur < 0) cur = SP_SNAP_DIVS.indexOf(4);
-      setSnapByIndex(cur + direction);
+      // スライダーで選んだ特殊分割からも、回転方向の次の通常分割へ移る。
+      var candidates = direction > 0 ? SP_WHEEL_SNAP_DIVS : SP_WHEEL_SNAP_DIVS.slice().reverse();
+      for (var i = 0; i < candidates.length; i++) {
+        if (direction > 0 ? candidates[i] > spSnap : candidates[i] < spSnap) {
+          setSnapByIndex(SP_SNAP_DIVS.indexOf(candidates[i]));
+          return;
+        }
+      }
     };
     var spSnapEl = spBar.querySelector('#etb-spread-snap2');
     if (spSnapEl) spSnapEl.addEventListener('wheel', function (e) {

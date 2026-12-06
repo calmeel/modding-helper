@@ -161,11 +161,12 @@ function taikoTickColor(beatPos, snap) {
   if (beatPos === 0) return null;
   const g = taikoGcd(beatPos, snap) || 1;
   const den = snap / g;
+  if (snap === 9 && den === 3) return "rgba(150,95,215,0.42)"; // 3/9・6/9 紫
   if (den === 2) return "rgba(237,80,80,0.45)";   // 1/2 赤
   if (den === 4) return "rgba(90,140,230,0.45)";   // 1/4 青
   if (den === 3) return "rgba(200,95,215,0.42)";   // 1/3 マゼンタ
   if (den === 6) return "rgba(150,95,215,0.42)";   // 1/6 紫
-  if (den === 8) return "rgba(220,200,70,0.40)";   // 1/8 黄
+  if (den === 5 || den === 7 || den === 8 || den === 9) return "rgba(220,200,70,0.40)"; // 黄
   return "rgba(150,150,160,0.36)";                  // その他 灰
 }
 

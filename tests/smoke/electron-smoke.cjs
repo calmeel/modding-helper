@@ -531,12 +531,33 @@ app.whenReady().then(async () => {
     const minimum = label.textContent;
     setIndex(slider.max); wheel(-100);
     const maximum = label.textContent;
+    const divisions = [];
+    for (let index = 0; index <= Number(slider.max); index++) {
+      setIndex(index);
+      divisions.push([label.textContent, localStorage.getItem('moddingHelperPreviewSnap')]);
+    }
+    const toolbar = document.getElementById('etb-spread-snap2');
+    const toolbarWheel = deltaY => toolbar.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    setIndex(0);
+    const wheelDivisions = [label.textContent];
+    for (let i = 0; i < 4; i++) { toolbarWheel(-100); wheelDivisions.push(label.textContent); }
+    for (let i = 0; i < 4; i++) { toolbarWheel(100); wheelDivisions.push(label.textContent); }
+    const specialTransitions = [];
+    for (const index of [2, 4, 5, 6, 8, 9]) {
+      setIndex(index); toolbarWheel(-100); const finer = label.textContent;
+      setIndex(index); wheel(100);
+      specialTransitions.push([finer, label.textContent]);
+    }
     setIndex(originalIndex);
-    return { prevented, finer, coarser, minimum, maximum,
+    return { prevented, finer, coarser, minimum, maximum, divisions, wheelDivisions, specialTransitions,
       unchangedZoom: JSON.stringify(zoomBefore) === JSON.stringify(canvas.__spreadGeom.hits.map(hit => hit.x)) };
   })()`);
-  assert.deepEqual(snapWheel, { prevented: true, finer: ['1/6', '4', '6'], coarser: '1/4',
-    minimum: '1/1', maximum: '1/16', unchangedZoom: true });
+  assert.deepEqual(snapWheel, { prevented: true, finer: ['1/8', '7', '8'], coarser: '1/4',
+    minimum: '1/1', maximum: '1/16', unchangedZoom: true,
+    divisions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16].map(div => ['1/' + div, String(div)]),
+    wheelDivisions: ['1/1', '1/2', '1/4', '1/8', '1/16', '1/8', '1/4', '1/2', '1/1'],
+    specialTransitions: [['1/4', '1/2'], ['1/8', '1/4'], ['1/8', '1/4'],
+      ['1/8', '1/4'], ['1/16', '1/8'], ['1/16', '1/8']] });
   console.log('PASS Ctrl-wheel snap direction, bounds, saved value and toolbar synchronization');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
   await evaluate(main, `window.__smokeRestoreWaveDraw(); window.__smokeRestoreSpec(); true`);

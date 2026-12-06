@@ -16,7 +16,7 @@ function target(extra = {}) {
     }
   }, extra);
 }
-function fixture() {
+function fixture(snap = 4) {
   const noteA = { time: 1000 }, noteB = { time: 1500 }, noteC = { time: 2000 };
   const diffs = [{ notes: [noteA, noteB] }, { notes: [noteC] }];
   const hits = [
@@ -40,7 +40,7 @@ function fixture() {
   }
   const input = scope.createElectronPreviewInput({ canvas, playback,
     isActive: () => active, getDiffs: () => diffs,
-    getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => 4,
+    getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => snap,
     stepSnap: direction => snapSteps.push(direction),
     getPxPerMs: () => zoom, setZoom: value => { zoom = value; },
     getTime: () => playback.manualTime, setManual: value => { playback.manualTime = value; },
@@ -139,6 +139,19 @@ test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl change
   assert.equal(f.audio.currentTime, 1.375);
   assert.equal(f.audio.paused, false);
   assert.equal(f.silences(), 2);
+});
+
+test('wheel seeking uses fifth, seventh and ninth beat divisions', () => {
+  for (const snap of [5, 7, 9]) {
+    const f = fixture(snap);
+    f.audio.paused = false;
+    f.canvas.fire('wheel', { deltaY: 1 });
+    assert.ok(Math.abs(f.playback.manualTime - (1000 + 500 / snap)) < 1e-9);
+    assert.ok(Math.abs(f.audio.currentTime - f.playback.manualTime / 1000) < 1e-9);
+    f.advance(100);
+    f.canvas.fire('wheel', { deltaY: -1 });
+    assert.ok(Math.abs(f.playback.manualTime - 1000) < 1e-9);
+  }
 });
 
 test('double click and progress dragging align audio and clamp progress outside the bar', () => {
