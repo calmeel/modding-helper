@@ -62,7 +62,7 @@ function collectNotices() {
     rows.push(`| ${pkg.name} | ${pkg.version} | ${pkg.license} | [Full notice](npm/${filename}) |`);
     count++;
   }
-  if (hash('app/vendor/jszip/jszip.min.js') !== hash('node_modules/jszip/dist/jszip.min.js')) {
+  if (hash('third-party/jszip/jszip.min.js') !== hash('node_modules/jszip/dist/jszip.min.js')) {
     throw new Error('Vendored JSZip differs from installed JSZip; review browser bundle notices separately');
   }
   // Electron is a devDependency for npm but its runtime is shipped to users.
@@ -93,7 +93,7 @@ function checkNotices() {
   const result = collectNotices();
   if (Object.entries(result.files).some(([name, contents]) => !fs.existsSync(path.join(root, name)) ||
         !fs.readFileSync(path.join(root, name)).equals(Buffer.from(contents))) ||
-      unexpectedNpmFiles(result).length || read('app/vendor/jszip/PAKO-LICENSE') !== result.pakoNotice) {
+      unexpectedNpmFiles(result).length || read('third-party/jszip/PAKO-LICENSE') !== result.pakoNotice) {
     throw new Error('Third-party notices are stale. Run npm run licenses:generate and review the changes.');
   }
   return result;
@@ -122,7 +122,7 @@ function checkPackagedNotices(context) {
   if (listPackage(archive).some(name => /node_modules[\\/]jszip[\\/]vendor[\\/]/.test(name))) {
     throw new Error('Unused npm JSZip vendor helpers must not be included in the app archive');
   }
-  for (const name of ['app/vendor/jszip/LICENSE.markdown', 'app/vendor/jszip/PAKO-LICENSE']) {
+  for (const name of ['third-party/jszip/LICENSE.markdown', 'third-party/jszip/PAKO-LICENSE']) {
     if (!extractFile(archive, path.normalize(name)).equals(fs.readFileSync(path.join(root, name)))) {
       throw new Error(`Archived browser notice missing or changed: ${name}`);
     }
@@ -155,7 +155,7 @@ if (require.main === module) {
         fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
         fs.writeFileSync(path.join(root, name), contents);
       }
-      fs.writeFileSync(path.join(root, 'app/vendor/jszip/PAKO-LICENSE'), result.pakoNotice);
+      fs.writeFileSync(path.join(root, 'third-party/jszip/PAKO-LICENSE'), result.pakoNotice);
       console.log(`Generated ${noticeDir}: ${result.count} runtime npm packages and Electron`);
     }
   } catch (error) {

@@ -54,7 +54,7 @@ const server = http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   const target = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
   // Match the published static site: no access to node_modules or Electron files.
-  if (!target.startsWith(root + path.sep) || !/^\/(index\.html|app\/|checks\/|images\/|docs\/)/.test(pathname === '/' ? '/index.html' : pathname)) {
+  if (!target.startsWith(root + path.sep) || !/^\/(index\.html|app\/|checks\/|images\/|docs\/|third-party\/jszip\/)/.test(pathname === '/' ? '/index.html' : pathname)) {
     response.writeHead(404).end(); return;
   }
   fs.readFile(target, (error, data) => {
@@ -153,7 +153,7 @@ async function run() {
     assert.equal(await evaluate(`document.getElementById('tab-offsetWaveform')`), null);
     assert.equal(await evaluate('JSZip.version'), '3.10.2');
     assert.equal(await evaluate(`getNativeFilePath(new File(['test'], 'test.osu'))`), '');
-    assert.equal(await evaluate(`document.querySelector('script[src*="jszip"]').src`), new URL('app/vendor/jszip/jszip.min.js', pageUrl).href);
+    assert.equal(await evaluate(`document.querySelector('script[src*="jszip"]').src`), new URL('third-party/jszip/jszip.min.js', pageUrl).href);
     for (const language of ['Ja', 'Ja', 'En', 'En']) {
       await evaluate(`document.getElementById('lang${language}').click(); true`);
       const docsPath = language === 'Ja' ? 'docs/docs.html' : 'docs/docs-en.html';

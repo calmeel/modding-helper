@@ -26,7 +26,7 @@ function fixture(t) {
   pkg('jszip', '3.10.2', '(MIT OR GPL-3.0-or-later)');
   write('node_modules/jszip/LICENSE.markdown', 'JSZip fixture copyright and MIT notice');
   write('node_modules/jszip/dist/jszip.min.js', 'fixture browser bundle');
-  write('app/vendor/jszip/jszip.min.js', 'fixture browser bundle');
+  write('third-party/jszip/jszip.min.js', 'fixture browser bundle');
   pkg('pako', '1.0.11', '(MIT AND Zlib)');
   write('node_modules/pako/LICENSE', 'pako fixture copyright and MIT notice');
   write('node_modules/pako/lib/zlib/deflate.js', "'use strict';\n// (C) Fixture Author\n// zlib source notice\n// 3. This notice may not be removed or altered from any source distribution.\n\nconst unrelated = 1;\n");
@@ -63,7 +63,7 @@ test('notice generation preserves README/zlib notices and supplies MIT text with
   assert.match(lazy, /Permission is hereby granted/);
   assert.doesNotMatch(lazy, /JSZip fixture/);
   assert.equal(fs.readFileSync(path.join(f.root, 'third-party-licenses/electron/LICENSE.txt'), 'utf8'), 'Electron fixture copyright and MIT notice');
-  const pako = fs.readFileSync(path.join(f.root, 'app/vendor/jszip/PAKO-LICENSE'), 'utf8');
+  const pako = fs.readFileSync(path.join(f.root, 'third-party/jszip/PAKO-LICENSE'), 'utf8');
   assert.match(pako, /pako fixture copyright and MIT notice/);
   assert.match(pako, /\(C\) Fixture Author/);
   assert.doesNotMatch(pako, /unrelated/);
@@ -89,7 +89,7 @@ test('new packages without license text and changed browser bundles require revi
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /Missing license text: unreviewed-library/);
   f.write('node_modules/unreviewed-library/LICENSE', 'fixture notice');
-  f.write('app/vendor/jszip/jszip.min.js', 'different browser bundle');
+  f.write('third-party/jszip/jszip.min.js', 'different browser bundle');
   const changed = f.run();
   assert.notEqual(changed.status, 0);
   assert.match(changed.stderr, /Vendored JSZip differs/);
