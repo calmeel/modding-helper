@@ -94,7 +94,8 @@
            初期値は保存済みのチェック対象設定に合わせる（app/main.js と一致させる）。 */
         var panelMode = 'file';
         try {
-          if (localStorage.getItem('moddingHelperCheckSource') === 'osu') panelMode = 'osu';
+          var savedSource = localStorage.getItem('moddingHelperCheckSource');
+          if (savedSource === 'osu' || savedSource === 'songs') panelMode = savedSource;
         } catch (e) {}
 
         /* スプレッド表示の時刻ソース:
@@ -276,6 +277,7 @@
           },
           refreshView: applyPanelModeUi, refreshTitles: updatePanelTitles,
           onLanguageChanged: function() {
+            desktopLayout.songsSearch.refreshLanguage();
             updateWaitingText();
             updatePanelTitles();
             if (lastMapMeta) renderMapPanel(lastMapMeta);
@@ -347,10 +349,10 @@
         /* ── app/main.js から呼ぶパネル制御 API ── */
           window.__osuPanel = {
             setMode: function(mode) {
-              panelMode = (mode === 'file') ? 'file' : 'osu';
+              panelMode = mode === 'osu' || mode === 'songs' ? mode : 'file';
               setMapActionState(null);
               refreshMapActionState();
-              if (panelMode === 'file') {
+              if (panelMode !== 'osu') {
                 /* osu モードの最後の位置を残さず、以降の IPC 追従も止める。 */
                 playback.lastTime = null;
                 currentDiffFile = null;
@@ -366,7 +368,7 @@
               }
             },
             renderFileMeta: function(data) {
-              if (panelMode !== 'file') return;
+              if (panelMode === 'osu') return;
               if (!data) { clearMetaToWaiting(); }
               else { renderMapPanel(data); }
               window.electronAPI.setFileBeatmapMeta(data);

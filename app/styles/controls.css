@@ -254,19 +254,12 @@ body:has(.settings-dialog[open]) {
   cursor: pointer;
 }
 
+.osu-source-option[hidden] { display: none; }
+
 .osu-source-option:has(input:disabled),
 .osu-source-option input:disabled {
   color: #8a8a9a;
   cursor: default;
-}
-
-.osu-source-reload {
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
-.osu-source-reload[hidden] {
-  display: none;
 }
 
 .osu-source-status {
@@ -274,6 +267,8 @@ body:has(.settings-dialog[open]) {
   color: #8a8a9a;
   min-height: 1em;
 }
+
+#osuSourceStatus:empty { display: none; }
 
 .osu-source-status.error { color: #d98a8a; }
 .osu-source-status.ok    { color: #8ac49a; }

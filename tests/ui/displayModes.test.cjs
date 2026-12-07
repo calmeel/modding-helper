@@ -30,6 +30,9 @@ function fixture() {
   const state = { viewMode: 'wide', panelMode: 'file', settingsMode: false, previewMode: false, notepadMode: false };
   let metadata = null, hidden = 0, refreshed = 0, rebuilt = 0, compact = false, notepad = false, preview = false;
   const fileBody = element(), compactBar = element(), head = element(), actions = element(), dropArea = element();
+  const songsBody = element(), songsElement = element();
+  let searchActive = false;
+  songsBody.appendChild(songsElement);
   head.appendChild(actions);
   fileBody.appendChild(dropArea);
   compactBar.appendChild(get('etb-compact-meta'));
@@ -41,18 +44,18 @@ function fixture() {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../electron/inject/displayModes.js'), 'utf8'), scope);
   const controller = scope.createElectronDisplayModes({
     text: key => `text:${key}`, getState: () => state, getMetadata: () => metadata,
-    dropArea, layout: { fileBody, compactBar }, metadataCard: { head, actions },
+    dropArea, layout: { fileBody, compactBar, songsBody, songsSearch: { element: songsElement, setActive: value => { searchActive = value; } } }, metadataCard: { head, actions },
     diffOrderCard: { setCompact: on => { compact = on; } },
     notepad: { setActive: on => { notepad = on; } },
     hideAllPlayheads: () => hidden++, schedulePlayheadRefresh: () => refreshed++
   });
-  return { controller, state, get, actions, dropArea, fileBody, compactBar, head, viewModes,
+  return { controller, state, get, actions, dropArea, fileBody, compactBar, head, viewModes, songsBody, songsElement, searchActive: () => searchActive,
     setMetadata: value => { metadata = value; },
     flags: () => ({ hidden, refreshed, rebuilt, compact, notepad, preview }) };
 }
 
 test('display modes preserve card visibility and top-tab state across all layouts and sources', () => {
-  for (const viewMode of ['wide', 'compact']) for (const panelMode of ['file', 'osu']) {
+  for (const viewMode of ['wide', 'compact']) for (const panelMode of ['file', 'osu', 'songs']) {
     for (const tab of ['check', 'settings', 'preview', 'notepad']) {
       const f = fixture();
       Object.assign(f.state, { viewMode, panelMode, settingsMode: tab === 'settings',
@@ -60,7 +63,10 @@ test('display modes preserve card visibility and top-tab state across all layout
       f.controller.applyPanel();
       const settings = tab === 'settings';
       assert.equal(f.get('etb-card-meta').style.display, settings ? 'none' : '');
-      assert.equal(f.get('etb-card-file').style.display, settings || panelMode === 'osu' ? 'none' : '');
+      assert.equal(f.get('etb-card-file').style.display, settings || panelMode !== 'file' ? 'none' : '');
+      assert.equal(f.get('etb-card-songs').style.display, !settings && panelMode === 'songs' ? '' : 'none');
+      assert.equal(f.songsElement.parentElement, viewMode === 'compact' && panelMode === 'songs' ? f.compactBar : f.songsBody);
+      assert.equal(f.searchActive(), panelMode === 'songs' && tab === 'check');
       assert.equal(f.get('etb-card-difforder').style.display, settings || viewMode === 'compact' ? 'none' : '');
       assert.equal(f.get('etb-card-viewsettings').style.display, settings ? '' : 'none');
       assert.equal(f.get('etb-checklist-settings-body').style.display, settings ? '' : 'none');

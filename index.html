@@ -72,23 +72,17 @@
         </div>
         <div id="tabSettingsPanel" class="tab-settings-panel">
           <div id="osuSourceSettings" class="osu-source-settings" hidden>
-            <div class="osu-source-title" data-i18n="checkSourceTitle">Check target</div>
-            <label class="osu-source-option">
-              <input type="radio" name="osuSource" value="file" checked>
-              <span data-i18n="checkSourceFile">File (select / drag &amp; drop)</span>
-            </label>
-            <label class="osu-source-option">
-              <input type="radio" name="osuSource" value="osu">
-              <span data-i18n="checkSourceOsu">Beatmap open in osu! (osu!stable only)</span>
-            </label>
-            <button id="osuReloadBtn" class="doc-btn osu-source-reload" data-i18n="checkSourceReload" hidden>🔄 Reload</button>
+            <label class="osu-source-title" for="osuSourceSelect" data-i18n="checkSourceTitle">Check target</label>
+            <select id="osuSourceSelect">
+              <option value="file" data-i18n="checkSourceFile">File (select / drag &amp; drop)</option>
+              <option value="osu" data-i18n="checkSourceOsu">Follow the beatmap currently open in osu!</option>
+              <option value="songs" data-i18n="checkSourceSongs">Songs folder</option>
+            </select>
             <div id="osuSourceStatus" class="osu-source-status"></div>
-            <div class="osu-source-title" data-i18n="checkSourceSettingsTitle">Check target settings</div>
-            <label class="osu-source-option">
-              <input id="skipMultipleAudioMapsets" type="checkbox" aria-describedby="skipMultipleAudioHint" disabled>
+            <label id="skipMultipleAudioOption" class="osu-source-option" hidden>
+              <input id="skipMultipleAudioMapsets" type="checkbox" disabled>
               <span data-i18n="skipMultipleAudioMapsets">Do not load mapsets with multiple audio tracks</span>
             </label>
-            <div id="skipMultipleAudioHint" class="osu-source-status" data-i18n="skipMultipleAudioHint">Only applies to beatmaps open in osu!.</div>
           </div>
 
           <fieldset class="tab-settings-group">

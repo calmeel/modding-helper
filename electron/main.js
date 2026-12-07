@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { readMapset } = require('./osu/readMapset');
 const { createSkinSoundService } = require('./services/sounds');
+const { createSongsLibrary } = require('./services/songsLibrary');
 const mapsetWatcher = require('./osu/mapsetWatcher');
 const popouts = require('./windows/popouts');
 const { createDiffOrderPreferences } = require('./services/diffOrderPreferences');
@@ -20,6 +21,8 @@ const docsPath = path.join(root, 'docs', 'docs.html');
 let beatmapActionMode = 'file';
 let fileBeatmapMeta = null;
 let fileBeatmapPath = null;
+let selectedSongsFolder = null;
+let songsLoadGeneration = 0;
 
 function positiveOsuId(value) {
   const id = Number(value);
@@ -36,10 +39,9 @@ function parseOsuId(text, key) {
 // 読み込みモードに応じたタイトルバー操作の対象を返す。
 // renderer にはパス自体を渡さず、操作の可否だけを公開する。
 function getCurrentBeatmapActionTarget() {
-  if (beatmapActionMode === 'file') {
-    const folder = fileBeatmapPath && /\.osu$/i.test(fileBeatmapPath)
-      ? path.dirname(fileBeatmapPath)
-      : null;
+  if (beatmapActionMode !== 'osu') {
+    const fileFolder = fileBeatmapPath && /\.osu$/i.test(fileBeatmapPath) ? path.dirname(fileBeatmapPath) : null;
+    const folder = beatmapActionMode === 'songs' ? selectedSongsFolder : fileFolder;
     return {
       folder,
       canOpenFolder: !!(folder && fs.existsSync(folder)),
@@ -215,6 +217,23 @@ app.whenReady().then(() => {
   });
   app.on('before-quit', () => { for (const senderId of audioDecodes.keys()) cancelAudio(senderId); });
   const skinSounds = createSkinSoundService(app.getPath('userData'));
+  const songsLibrary = createSongsLibrary(app.getPath('userData'), state => {
+    if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('songs-index-state', state);
+  });
+  let songsStarted = false, songsRoot;
+  let songsConfiguration = Promise.resolve();
+  function ensureSongsRoot() {
+    const work = songsConfiguration.then(async () => {
+      const folder = await skinSounds.getOsuFolder();
+      if (!songsStarted || songsRoot !== folder) {
+        songsStarted = true; songsRoot = folder; selectedSongsFolder = null; songsLoadGeneration++;
+        if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('songs-root-changed');
+      }
+      await songsLibrary.configure(folder);
+    });
+    songsConfiguration = work.catch(() => { songsStarted = false; });
+    return work;
+  }
   let skinDialogOpen = false;
   const allowSkinRequest = event => mainWin && !mainWin.isDestroyed() &&
     event.sender === mainWin.webContents && event.senderFrame === event.sender.mainFrame;
@@ -228,7 +247,11 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('skin-sounds-clear', async event => {
     if (!allowSkinRequest(event)) return { error: 'not-allowed' };
-    try { return await skinSounds.clear(); } catch (_) { return { error: 'save-failed' }; }
+    try {
+      const result = await skinSounds.clear();
+      if (songsStarted) await ensureSongsRoot();
+      return result;
+    } catch (_) { return { error: 'save-failed' }; }
   });
   ipcMain.handle('skin-sounds-choose-folder', async event => {
     if (!allowSkinRequest(event) || skinDialogOpen) return { cancelled: true };
@@ -236,11 +259,40 @@ app.whenReady().then(() => {
     try {
       const chosen = await dialog.showOpenDialog(mainWin, { properties: ['openDirectory'] });
       if (chosen.canceled || !chosen.filePaths.length) return { cancelled: true };
-      return await skinSounds.setFolder(chosen.filePaths[0]);
+      const result = await skinSounds.setFolder(chosen.filePaths[0]);
+      if (songsStarted) await ensureSongsRoot();
+      return result;
     } catch (error) { return { error: error.message === 'invalid-folder' ? 'invalid-folder' : 'save-failed' }; }
     finally { skinDialogOpen = false; }
   });
   const diffOrderPreferences = createDiffOrderPreferences(app.getPath('userData'));
+  ipcMain.handle('songs-search', async (event, query) => {
+    if (!allowSkinRequest(event) || typeof query !== 'string' || query.length > 1000) return { phase: 'error', results: [] };
+    try { await ensureSongsRoot(); return await songsLibrary.search(query); }
+    catch { return { phase: 'error', results: [] }; }
+  });
+  ipcMain.handle('songs-load-mapset', async (event, id, requestId) => {
+    if (!allowSkinRequest(event) || beatmapActionMode !== 'songs' || typeof id !== 'string' ||
+        !Number.isSafeInteger(requestId)) return null;
+    await ensureSongsRoot();
+    const generation = ++songsLoadGeneration;
+    selectedSongsFolder = null; fileBeatmapMeta = null;
+    const folder = await songsLibrary.resolve(id);
+    if (!folder || generation !== songsLoadGeneration || beatmapActionMode !== 'songs') return null;
+    const result = await readMapset(folder, {
+      skipMultipleAudio: false,
+      onBeatmaps: async sources => {
+        const preferences = await diffOrderPreferences.load(folder);
+        if (generation === songsLoadGeneration && !event.sender.isDestroyed()) event.sender.send('osu-mapset-progress', {
+          requestId, folder, phase: 'beatmaps', sources, preferences, source: 'songs'
+        });
+      }
+    });
+    if (generation !== songsLoadGeneration || beatmapActionMode !== 'songs') return null;
+    selectedSongsFolder = result ? folder : null;
+    mapsetWatcher.watch(selectedSongsFolder, event.sender);
+    return result;
+  });
   let preferencesFlushedForQuit = false;
   let waitingForPreferences = false;
   app.on('before-quit', event => {
@@ -248,7 +300,7 @@ app.whenReady().then(() => {
     event.preventDefault();
     if (waitingForPreferences) return;
     waitingForPreferences = true;
-    void diffOrderPreferences.flush().catch(error => {
+    void Promise.all([diffOrderPreferences.flush(), songsLibrary.close()]).catch(error => {
       console.warn('Could not save Diff order preferences before quitting:', error);
     }).finally(() => {
       preferencesFlushedForQuit = true;
@@ -358,7 +410,10 @@ app.whenReady().then(() => {
   });
   ipcMain.on('chart-source-mode', (event, mode) => {
     if (!mainWin || mainWin.isDestroyed() || event.sender !== mainWin.webContents) return;
-    beatmapActionMode = mode === 'osu' ? 'osu' : 'file';
+    beatmapActionMode = ['osu', 'songs'].includes(mode) ? mode : 'file';
+    songsLoadGeneration++;
+    selectedSongsFolder = null;
+    mapsetWatcher.watch(null);
     popouts.setChartSourceMode(mode);
   });
   ipcMain.on('diff-order-changed', (event, payload) => {

@@ -58,7 +58,7 @@ function createElectronMetadataCard({ text, getMode, getTagDisplayMode, onDataCh
   var updateWaitingText = function() {
     var w = get('osu-map-waiting');
     if (!w) return;
-    w.innerHTML = electronText(getMode() === 'file'
+    w.innerHTML = electronText(getMode() !== 'osu'
       ? 'electronFileMetaWaiting'
       : 'electronOsuMetaWaiting');
   };

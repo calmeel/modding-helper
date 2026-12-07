@@ -3,12 +3,12 @@ const fs = require('fs');
 const path = require('path');
 
 const CSS_FILES = ['base.css', 'titlebar.css', 'layout.css', 'metadata.css',
-  'checklist.css', 'preview.css', 'titlebarOverrides.css', 'ui.css'];
+  'checklist.css', 'preview.css', 'titlebarOverrides.css', 'ui.css', 'songsSearch.css'];
 const JS_FILES = ['metadataCard.js', 'diffOrderCard.js', 'skinSoundSettings.js', 'previewSettings.js',
   'previewAudio.js', 'previewWaveform.js', 'spectrogramSource.js', 'previewSpectrogram.js', 'previewHitTesting.js', 'previewDiffData.js',
   'previewLayout.js', 'previewHitSounds.js', 'previewInput.js', 'previewController.js',
   'spectrogramController.js', 'notepadController.js',
-  'playheadController.js', 'navigation.js', 'titlebar.js', 'layout.js', 'displayModes.js', 'ui.js'];
+  'playheadController.js', 'navigation.js', 'titlebar.js', 'songsSearch.js', 'layout.js', 'displayModes.js', 'ui.js'];
 let css;
 let script;
 

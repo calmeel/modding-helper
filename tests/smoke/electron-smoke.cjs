@@ -806,8 +806,8 @@ app.whenReady().then(async () => {
     return { checked: el.checked, disabled: el.disabled };
   })()`);
   const sourceMode = mode => evaluate(main, `(() => {
-    const radio = document.querySelector('input[name="osuSource"][value="${mode}"]');
-    radio.checked = true; radio.dispatchEvent(new Event('change'));
+    const select = document.getElementById('osuSourceSelect');
+    select.value = '${mode}'; select.dispatchEvent(new Event('change'));
   })()`);
   const togglePolicy = () => evaluate(main, `document.getElementById('skipMultipleAudioMapsets').click()`);
   const skipped = () => evaluate(main, `document.getElementById('osuSourceStatus').textContent === i18n[document.documentElement.lang].osuSourceMultipleAudioSkipped`);
@@ -919,6 +919,62 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin').value === 'Full 日本語' && document.getElementById('etb-sound-skin-status').textContent === i18n.ja.electronSkinUsing`), 'saved sound skin after reload');
   assert.equal(await evaluate(main, `document.getElementById('etb-osu-folder-path').value`), skinOsu);
   fs.writeFileSync(path.join(output, 'mapset-loading-settings.png'), (await main.webContents.capturePage()).toPNG());
+
+  // Songs uses the existing osu! root and loads a whole taiko mapset without game linkage.
+  const songsSet = path.join(skinOsu, 'Songs', 'Songs search smoke');
+  fs.mkdirSync(songsSet, { recursive: true });
+  const songsText = beatmap.replace('Title:Security update smoke test', 'Title:Songs library smoke\nTitleUnicode:検索テスト\nArtistUnicode:作曲者')
+    .replace('[TimingPoints]', '[Events]\n0,0,"bg.png",0,0\n[TimingPoints]');
+  fs.writeFileSync(path.join(songsSet, 'Songs [Oni].osu'), songsText);
+  fs.copyFileSync(path.join(root, 'images', 'icon.png'), path.join(songsSet, 'bg.png'));
+  const standardSet = path.join(skinOsu, 'Songs', 'Standard only');
+  fs.mkdirSync(standardSet); fs.writeFileSync(path.join(standardSet, 'standard.osu'), beatmap.replace('Mode:1', 'Mode:0'));
+  await sourceMode('songs');
+  await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
+  await until(async () => (await evaluate(main, `window.electronAPI.searchSongs('作曲者')`)).phase === 'ready', 'Songs worker index');
+  assert.equal((await evaluate(main, `window.electronAPI.searchSongs('作曲者')`)).results.length, 1);
+  assert.equal((await evaluate(main, `window.electronAPI.searchSongs('Security update')`)).results.length, 0);
+  assert.equal(await evaluate(main, `window.electronAPI.loadSongsMapset('../escape', 99999)`), null);
+  const typeSongQuery = () => evaluate(main, `(() => {
+    const input = document.getElementById('etb-songs-query'); input.value = '作曲者'; input.focus();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await typeSongQuery();
+  await until(async () => await evaluate(main, `!document.getElementById('etb-songs-popup').hidden && document.querySelectorAll('.etb-songs-option').length === 1`), 'Songs search candidates');
+  assert.equal(await evaluate(main, `document.querySelector('.etb-songs-option').textContent`), '作曲者 - 検索テスト (Test)');
+  assert.equal(await evaluate(main, `document.getElementById('etb-songs-search').closest('#etb-card-songs') !== null`), true);
+  await evaluate(main, `document.getElementById('etb-songs-query').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    document.getElementById('etb-songs-query').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true`);
+  await until(async () => await evaluate(main, `window.__loadedDiffs?.[0]?.fileName === 'Songs [Oni].osu' && document.getElementById('etb-compact-bg').naturalWidth > 0`), 'Songs metadata and BG');
+  assert.deepEqual(await evaluate(main, `window.electronAPI.getCurrentMapActions()`), { canOpenFolder: true, canOpenBeatmapPage: true });
+  await evaluate(main, `document.getElementById('etb-open-map-folder').click(); true`);
+  await until(() => openedFolders.at(-1) === songsSet, 'Songs folder action');
+  main.webContents.send('osu-map-info', { artist: 'Must not replace Songs', title: 'Other game map' });
+  assert.equal(await evaluate(main, `document.getElementById('etb-compact-meta').textContent.includes('Must not replace')`), false);
+  await typeSongQuery();
+  await until(async () => await evaluate(main, `document.querySelectorAll('.etb-songs-option').length === 1`), 'wide Songs popup');
+  await main.webContents.capturePage();
+  fs.writeFileSync(path.join(output, 'songs-search-wide.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `const compact = document.getElementById('etb-viewmode-compact').closest('label').querySelector('input'); compact.checked = true; compact.dispatchEvent(new Event('change')); true`);
+  await typeSongQuery();
+  await until(async () => await evaluate(main, `!document.getElementById('etb-songs-popup').hidden && document.querySelectorAll('.etb-songs-option').length === 1`), 'compact Songs popup');
+  assert.equal(await evaluate(main, `document.getElementById('etb-songs-search').parentElement.id`), 'etb-compact-bar');
+  assert.equal(await evaluate(main, `getComputedStyle(document.getElementById('etb-compact-drop')).display`), 'none');
+  assert.equal(await evaluate(main, `document.getElementById('electron-layout').classList.contains('etb-compact')`), true);
+  await main.webContents.capturePage();
+  fs.writeFileSync(path.join(output, 'songs-search-compact.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.getElementById('etb-songs-query').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
+  assert.equal(await evaluate(main, `document.getElementById('etb-songs-popup').hidden`), true);
+  fs.writeFileSync(path.join(songsSet, 'Songs [Oni].osu'), songsText.replace('TitleUnicode:検索テスト', 'TitleUnicode:保存後の曲名'));
+  await until(async () => (await evaluate(main, `window.electronAPI.searchSongs('保存後の曲名')`)).results.length === 1, 'Songs live metadata index');
+  await until(async () => await evaluate(main, `document.getElementById('osu-map-meta').textContent.includes('保存後の曲名')`), 'selected Songs live reload');
+  await until(async () => await evaluate(chart, `window.__loadedDiffs?.[0]?.fileName === 'Songs [Oni].osu'`), 'detached chart receives Songs mapset');
+  assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperCheckSource')`), 'songs');
+  await selectFile(main, oszFile, 'Archive [Oni].osu');
+  assert.equal(await evaluate(main, `document.getElementById('osuSourceSelect').value`), 'file');
+  await evaluate(main, `const wide = document.getElementById('etb-viewmode-wide').closest('label').querySelector('input'); wide.checked = true; wide.dispatchEvent(new Event('change')); true`);
+  console.log('PASS Songs search, taiko-only index, Unicode candidates, compact placement, BG, folder action, live updates and file fallback');
+
   await evaluate(main, `window.electronAPI.clearSkinOsuFolder()`);
   await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-osu-folder-path').value === '' && document.getElementById('etb-sound-skin').value === ''`), 'cleared sound skin');

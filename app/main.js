@@ -352,13 +352,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const osuSource = createOsuSourceController({
+    persistMode: !isChartPopout,
     t, invalidateLoads: fileSession.invalidateLoads, handleFile: fileSession.handleFile,
     clearResults: fileSession.clearResults,
     showDiffOrderLoading: fileSession.showDiffOrderLoading,
     showEarlyDiffOrder: fileSession.showEarlyDiffOrder,
     finishEarlyDiffOrder: fileSession.finishEarlyDiffOrder,
     onModeChanged(mode) {
-      if (mode === "osu") fileSession.publishChartSourceFile(null);
+      fileSession.publishChartSourceFile(null);
 
       // 左パネル（メタ/タイミング）のモードを連動。osu モードはリアルタイム表示、
       // file モードは読み込んだファイルのメタデータ表示に切り替える。
@@ -381,10 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ユーザーが手動でファイルを選択/ドロップしたら自動でファイルモードに戻す
   const userFileHandler = async (file, processOptions = {}) => {
     if (!processOptions.websiteImport) document.getElementById("websiteImportStatus")?.remove();
-    const osuRadio = document.querySelector('input[name="osuSource"][value="osu"]');
-    if (osuRadio && osuRadio.checked) {
-      const fileRadio = document.querySelector('input[name="osuSource"][value="file"]');
-      if (fileRadio) fileRadio.checked = true;
+    if (osuSource.mode !== 'file') {
       applyOsuSourceMode("file");
     }
     return await fileSession.handleFile(file, processOptions);

@@ -80,6 +80,7 @@ function createSkinSoundService(userData) {
     return result;
   }
   return {
+    getOsuFolder: () => serial(() => settings.osuFolder),
     getState: () => serial(() => snapshot()),
     setFolder: folder => serial(async () => {
       if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw new Error('invalid-folder');

@@ -1,10 +1,11 @@
 // Electronの読み込みモード、保存監視、再読み込みと状態表示を管理する。
 function createOsuSourceController({ t, invalidateLoads, handleFile, clearResults, onModeChanged,
-  showDiffOrderLoading, showEarlyDiffOrder, finishEarlyDiffOrder }) {
+  showDiffOrderLoading, showEarlyDiffOrder, finishEarlyDiffOrder, persistMode = true }) {
   let osuSourceMode        = "file";
   let osuLastLoadedFolder  = null;
   let osuLastSkipped = false;
   let osuLoadId = 0;
+  let songsSelectedId = null;
   let skipMultipleAudioMapsets = true;
   let osuStatusKey         = "";
   let osuStatusCls         = "";
@@ -29,22 +30,55 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
     invalidateLoads();
     osuLastLoadedFolder = null;
     osuLastSkipped = false;
-    osuSourceMode = (mode === "osu") ? "osu" : "file";
+    const nextMode = mode === 'osu' || mode === 'songs' ? mode : 'file';
+    if (nextMode !== osuSourceMode && (nextMode === 'songs' || osuSourceMode === 'songs')) {
+      clearResults();
+    }
+    songsSelectedId = null;
+    osuSourceMode = nextMode;
+    const select = document.getElementById('osuSourceSelect');
+    if (select) select.value = osuSourceMode;
+    const skipOptionLabel = document.getElementById('skipMultipleAudioOption');
+    if (skipOptionLabel) skipOptionLabel.hidden = osuSourceMode !== 'osu';
     const skipOption = document.getElementById("skipMultipleAudioMapsets");
     if (skipOption) {
       skipOption.disabled = osuSourceMode !== "osu";
       skipOption.checked = osuSourceMode === "osu" && skipMultipleAudioMapsets;
     }
-    try { localStorage.setItem("moddingHelperCheckSource", osuSourceMode); } catch {}
+    if (persistMode) {
+      try { localStorage.setItem("moddingHelperCheckSource", osuSourceMode); } catch {}
+    }
     if (window.electronAPI && typeof window.electronAPI.setChartSourceMode === "function") {
       window.electronAPI.setChartSourceMode(osuSourceMode);
     }
 
-    const reloadBtn = document.getElementById("osuReloadBtn");
-    if (reloadBtn) reloadBtn.hidden = (osuSourceMode !== "osu");
-
-    if (osuSourceMode === "file") setOsuStatus("", "");
+    if (osuSourceMode !== "osu") setOsuStatus("", "");
     onModeChanged(osuSourceMode);
+  }
+
+  async function loadFromSongs(id) {
+    if (osuSourceMode !== 'songs') return false;
+    const loadId = ++osuLoadId;
+    songsSelectedId = id;
+    clearResults();
+    window.__osuPanel?.renderFileMeta(null);
+    showDiffOrderLoading?.();
+    setOsuStatus('songsLoading', '');
+    try {
+      const res = await window.electronAPI.loadSongsMapset(id, loadId);
+      if (loadId !== osuLoadId || osuSourceMode !== 'songs') return false;
+      if (!res) throw new Error('missing-mapset');
+      const file = new File([res.buffer], res.name, { type: 'application/octet-stream' });
+      const loaded = await handleFile(file, { mapsetFolder: res.folder });
+      if (loadId !== osuLoadId || osuSourceMode !== 'songs') return false;
+      finishEarlyDiffOrder?.(loaded === true);
+      setOsuStatus(loaded ? '' : 'songsLoadError', loaded ? '' : 'error');
+      return loaded === true;
+    } catch {
+      if (loadId !== osuLoadId || osuSourceMode !== 'songs') return false;
+      finishEarlyDiffOrder?.(false); setOsuStatus('songsLoadError', 'error');
+      return false;
+    }
   }
 
   async function loadFromOsu(force) {
@@ -74,7 +108,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
     }
     if (res.unchanged) {
       finishEarlyDiffOrder?.(true);
-      setOsuStatus(osuLastSkipped ? "osuSourceMultipleAudioSkipped" : "osuSourceLoaded", osuLastSkipped ? "" : "ok");
+      setOsuStatus(osuLastSkipped ? "osuSourceMultipleAudioSkipped" : "", "");
       return;
     }
     if (res.skipped === "multiple-audio") {
@@ -100,7 +134,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
       if (typeof window.electronAPI.requestMapInfo === "function") {
         window.electronAPI.requestMapInfo();
       }
-      setOsuStatus("osuSourceLoaded", "ok");
+      setOsuStatus("", "");
     } catch {
       if (loadId !== osuLoadId || osuSourceMode !== "osu") return;
       finishEarlyDiffOrder?.(false);
@@ -117,7 +151,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
     }
     settings.hidden = false;
     window.electronAPI.onMapsetProgress?.(progress => {
-      if (osuSourceMode !== 'osu' || progress.requestId !== osuLoadId) return;
+      if (osuSourceMode !== (progress.source || 'osu') || progress.requestId !== osuLoadId) return;
       if (progress.phase === 'loading' && progress.folder !== osuLastLoadedFolder) {
         showDiffOrderLoading?.();
       } else if (progress.phase === 'beatmaps') {
@@ -140,17 +174,17 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
       loadFromOsu(true);
     });
 
-    settings.querySelectorAll('input[name="osuSource"]').forEach(radio => {
-      radio.checked = (radio.value === saved);
-      radio.addEventListener("change", () => {
-        if (!radio.checked) return;
-        applyOsuSourceMode(radio.value);
-        if (radio.value === "osu") loadFromOsu(true);
-      });
+    const select = document.getElementById('osuSourceSelect');
+    select?.addEventListener('change', () => {
+      applyOsuSourceMode(select.value);
+      if (select.value === 'osu') loadFromOsu(true);
     });
-
-    const reloadBtn = document.getElementById("osuReloadBtn");
-    if (reloadBtn) reloadBtn.addEventListener("click", () => loadFromOsu(true));
+    window.__songsSource = { load: loadFromSongs };
+    window.electronAPI.onSongsRootChanged?.(() => {
+      if (osuSourceMode !== 'songs') return;
+      ++osuLoadId; songsSelectedId = null; clearResults();
+      window.__osuPanel?.renderFileMeta(null);
+    });
 
     // osu! 側で譜面が変わったら（osu モード時）自動で再読み込み
     if (typeof window.electronAPI.onOsuMapInfo === "function") {
@@ -163,6 +197,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
     if (typeof window.electronAPI.onMapsetChanged === "function") {
       window.electronAPI.onMapsetChanged(() => {
         if (osuSourceMode === "osu") loadFromOsu(true);
+        if (osuSourceMode === 'songs' && songsSelectedId) void loadFromSongs(songsSelectedId);
       });
     }
 

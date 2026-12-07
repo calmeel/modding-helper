@@ -51,7 +51,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
       Object.fromEntries((state.spread.hiddenDiffs || []).map(name => [name, true])));
   }
   async function persistDiffPreferences() {
-    if (isChartPopout || !activeMapsetFolder || getSourceMode() !== 'osu' ||
+    if (isChartPopout || !activeMapsetFolder || !['osu', 'songs'].includes(getSourceMode()) ||
         !window.electronAPI?.saveDiffOrderPreferences) return;
     try {
       const saved = await window.electronAPI.saveDiffOrderPreferences(activeMapsetFolder,
@@ -173,7 +173,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
 
       // file モードのときは読み込んだファイルのメタデータを左パネルに表示
       lastLoadedFileForMeta = file;
-      if (getSourceMode() === "file") {
+      if (getSourceMode() !== "osu") {
         publishChartSourceFile(file);
         await renderFileMetaToPanel(file);
       }
@@ -226,8 +226,10 @@ function createFileSessionController({ state, dom, t, isChartPopout,
 
   async function renderFileMetaToPanel(file) {
     if (!window.__osuPanel || typeof window.__osuPanel.renderFileMeta !== "function") return;
+    const loadId = beatmapPageLoadId;
     try {
       const fileMeta = await extractMapMetaFromFile(file);
+      if (loadId !== beatmapPageLoadId || getSourceMode() === 'osu') return;
       window.__osuPanel.renderFileMeta(fileMeta);
     } catch { /* メタ抽出失敗は無視（チェック結果には影響しない） */ }
   }

@@ -33,6 +33,14 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   fileCard.appendChild(fileBody);
   futureCol.appendChild(fileCard);
 
+  var songsCard = document.createElement('div');
+  songsCard.className = 'etb-card'; songsCard.id = 'etb-card-songs'; songsCard.style.display = 'none';
+  songsCard.innerHTML = '<div class="etb-card-head"><span class="etb-card-title" data-i18n="checkSourceSongs">' +
+    electronText('checkSourceSongs') + '</span></div>';
+  var songsBody = document.createElement('div'); songsBody.className = 'etb-card-body';
+  var songsSearch = createElectronSongsSearch({ text: electronText, onChoose: function(id) { return window.__songsSource.load(id); } });
+  songsBody.appendChild(songsSearch.element); songsCard.appendChild(songsBody); futureCol.appendChild(songsCard);
+
   /* 表示モード設定カード（設定モード時のみ表示。ワイド/コンパクトの切替） */
   var viewSettingsCard = document.createElement('div');
   viewSettingsCard.className = 'etb-card';
@@ -238,5 +246,5 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   } catch (e) { /* 失敗してもチェックリスト側に残るだけ */ }
 
   return { metadataCard, diffOrderCard, outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody, notepadSettingsBody,
-    colsWrap, compactBar, fileBody };
+    colsWrap, compactBar, fileBody, songsBody, songsSearch };
 }

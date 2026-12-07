@@ -45,10 +45,19 @@ function createElectronDisplayModes({ text: electronText, getState, getMetadata,
        （複製するとイベントの張り直しが要るため） */
     var slot = document.getElementById('etb-compact-drop');
     if (slot && dropArea) {
-      var wantInBar = (viewMode === 'compact' && panelMode !== 'osu');
+      var wantInBar = (viewMode === 'compact' && panelMode === 'file');
       if (wantInBar) { if (dropArea.parentElement !== slot) slot.appendChild(dropArea); }
       else if (dropArea.parentElement !== fileBody) fileBody.appendChild(dropArea);
       slot.style.display = wantInBar ? '' : 'none';
+    }
+    if (layout.songsSearch) {
+      var searchParent = viewMode === 'compact' && panelMode === 'songs' ? compactBar : layout.songsBody;
+      if (layout.songsSearch.element.parentElement !== searchParent) {
+        searchParent.appendChild(layout.songsSearch.element);
+      }
+      layout.songsSearch.element.style.display = panelMode === 'songs' ? '' : 'none';
+      var state = getState();
+      layout.songsSearch.setActive(panelMode === 'songs' && !state.settingsMode && !state.previewMode && !state.notepadMode);
     }
     updateCompactMeta();
     schedulePlayheadRefresh(); // 幅が変わるのでグラフの再生ヘッドを置き直す
@@ -66,7 +75,8 @@ function createElectronDisplayModes({ text: electronText, getState, getMetadata,
     /* 左カラム（設定モード中のカードは隠す。カラム全体はプレビューで CSS が隠す） */
     setDisp('etb-card-meta',         !s);
     setDisp('etb-card-difforder',    !s && viewMode !== 'compact');
-    setDisp('etb-card-file',         !s && !isOsu);
+    setDisp('etb-card-file',         !s && panelMode === 'file');
+    setDisp('etb-card-songs',        !s && panelMode === 'songs');
     setDisp('etb-card-viewsettings',  s);
     setDisp('etb-card-loadsettings',  s);
     setDisp('etb-card-notepadsettings', s);
