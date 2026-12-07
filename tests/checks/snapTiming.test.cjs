@@ -345,8 +345,13 @@ for (const [time, snap, diff, nearest, offset] of [
     assert.equal(preview.snap, nearest);
     assert.equal(preview.diff, offset);
     assert.equal(preview.level, "warn");
-    assert.deepEqual(preview.supplementalSnaps, [{ snap, diff }]);
+    assert.deepEqual(preview.supplementalSnaps, snap === 24
+      ? [{ snap, diff }, { snap: 48, diff }]
+      : [{ snap, diff }]);
     assert.deepEqual(kiai.results[0].supplementalSnaps, preview.supplementalSnaps);
+    assert.deepEqual(run('runOffset1msCheck(text, "[Oni].osu").results[0].supplementalSnaps', {
+      text: beatmap(time)
+    }), preview.supplementalSnaps);
     const html = run('formatPreviewPointResult([preview], k => i18n.en[k])', { preview });
     assert.match(html, new RegExp(`1/${snap} snap`));
     assert.ok(html.includes(`${nearest} snap | ${offset > 0 ? "+" : ""}${offset} ms | `));
@@ -359,10 +364,77 @@ for (const [time, snap, diff, nearest, offset] of [
 }
 
 test("1 ms warnings and larger offsets without a special match have no supplement", () => {
-  for (const time of [501, 10, 102]) {
+  for (const time of [501, 2, 3]) {
     const { kiai, preview } = analyze(time);
     assert.deepEqual(kiai.results[0].supplementalSnaps, []);
     assert.deepEqual(preview.supplementalSnaps, []);
+  }
+});
+
+test("first-stage exact and 1ms matches suppress all later-stage candidates", () => {
+  const run = runtime();
+  for (const time of [100, 101]) {
+    assert.deepEqual(run('findSupplementalOffsetSnaps(time, {time: 0, beatLength: 500})', { time }), [
+      { snap: 5, diff: 100 - time }
+    ]);
+    assert.ok(run('findSupplementalOffsetSnaps(time, {time: 0, beatLength: 500}, true)', { time })
+      .some(match => match.snap === 10));
+  }
+});
+
+test("second-stage exact and 1ms matches suppress third-stage candidates in every check", () => {
+  for (const time of [49, 50, 51]) {
+    const { run, offset, kiai, preview } = analyze(time);
+    const expected = [{ snap: 10, diff: 50 - time }];
+    if (time === 51) expected.push({ snap: 48, diff: 1 });
+    // 1/20 and 1/30 also match, but belong to the third stage.
+    assert.deepEqual(run('findOffsetSnapMatches(time, {time: 0, beatLength: 500}, [20, 30])', {
+      time
+    }), [{ snap: 20, diff: 50 - time }, { snap: 30, diff: 50 - time }]);
+    assert.deepEqual(offset.results[0].supplementalSnaps, expected);
+    assert.deepEqual(kiai.results[0].supplementalSnaps, expected);
+    assert.deepEqual(preview.supplementalSnaps, expected);
+    const advanced = run('runOffset1msCheck(text, "test.osu", {includeAdvancedSnaps: true})', {
+      text: beatmap(time)
+    });
+    assert.equal(advanced.results[0].level, "error");
+    assert.deepEqual(advanced.results[0].supplementalSnaps, expected);
+  }
+});
+
+test("all second- and third-stage divisions are shared by offset, Kiai and preview checks", () => {
+  const run = runtime();
+  for (const snap of [10, 11, 13, 14, 15, 17, 18, 19, 20, 21, 24, 27, 28, 30, 32, 36, 48]) {
+    // Wide grid spacing isolates genuine matches from integer-ms coincidences.
+    const text = beatmap(10000, { beat: snap * 10000 });
+    const result = run(`({
+      off: runOffset1msCheck(text, "test.osu"),
+      on: runOffset1msCheck(text, "test.osu", {includeAdvancedSnaps: true}),
+      kiai: runKiaiSnapCheck(text, "test.osu"),
+      preview: runPreviewPointCheck(text, "test.osu")
+    })`, { text });
+    const matches = result.off.results[0].supplementalSnaps;
+    assert.ok(matches.some(match => match.snap === snap && match.diff === 0), `1/${snap}`);
+    assert.deepEqual(result.on.results[0].supplementalSnaps, matches);
+    assert.deepEqual(result.kiai.results[0].supplementalSnaps, matches);
+    assert.deepEqual(result.preview.supplementalSnaps, matches);
+    assert.equal(result.off.results[0].level, "error");
+    assert.equal(result.on.results[0].level, "error");
+  }
+});
+
+test("advanced mode keeps accepted and 1ms special snaps out of supplementary checks", () => {
+  const run = runtime();
+  for (const time of [100, 101]) {
+    const result = run('runOffset1msCheck(text, "test.osu", {includeAdvancedSnaps: true})', {
+      text: beatmap(time)
+    });
+    if (time === 100) assert.deepEqual(result.results, []);
+    else {
+      assert.equal(result.results[0].level, "warn");
+      assert.deepEqual(result.results[0].supplementalSnaps, []);
+    }
+    assert.ok(result.wheelResults.every(row => row.supplementalSnaps.length === 0));
   }
 });
 

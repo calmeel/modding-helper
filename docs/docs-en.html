@@ -856,8 +856,8 @@ In some maps, the estimated slider tail timing may not perfectly match the actua
 The following snap divisions are used as the target grid:
 <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code>1/4</code>, <code>1/6</code>, <code>1/8</code>, <code>1/12</code>, <code>1/16</code>.<br>
 Objects that are not on this target grid are detected as unsnapped.<br><br>
-Enabling the checkbox also includes <code>1/5</code>, <code>1/7</code>, and <code>1/9</code> snaps in the target grid.<br>
-When the checkbox is disabled, only unsnapped objects shown as red errors (offsets of ±2 ms or more) are additionally checked against <code>1/5</code>, <code>1/7</code>, <code>1/9</code>, and <code>1/24</code> snaps. Exact matches and candidates within ±1 ms are shown as supplementary notes. All matching candidates are listed, and the original result and warning color remain unchanged. Yellow ±1 ms warnings and osu!stable grid time check rows do not receive supplementary notes.
+Enabling the “Include uncommon snaps” checkbox also includes <code>1/5</code>, <code>1/7</code>, and <code>1/9</code> snaps in the target grid.<br>
+Unsnapped objects shown as red errors (offsets of ±2 ms or more) receive supplementary snap candidates, checked in this order:<br>Stage 1: <code>1/5</code>, <code>1/7</code>, <code>1/9</code><br>Stage 2: <code>1/10</code>, <code>1/14</code>, <code>1/18</code>, <code>1/24</code>, <code>1/32</code>, <code>1/48</code><br>Stage 3: <code>1/11</code>, <code>1/13</code>, <code>1/15</code>, <code>1/17</code>, <code>1/19</code>, <code>1/20</code>, <code>1/21</code>, <code>1/27</code>, <code>1/28</code>, <code>1/30</code>, <code>1/36</code><br>The tool proceeds to the next stage only if no candidate matches exactly (0 ms) or within ±1 ms. With the checkbox enabled, stage 1 is already part of the target grid, so supplementary checks start at stage 2. All matches from the selected stage are listed, and the original result and warning color remain unchanged. Yellow ±1 ms warnings and osu!stable grid time check rows do not receive supplementary notes.
 </div>
 </div>
 
@@ -952,7 +952,7 @@ The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code
   <li>Matching only one client: the matching client and the difference to the other client's candidate time are shown in yellow.</li>
   <li>Matching neither client: the nearest of the eight normal snaps and the difference to its candidate time in milliseconds are shown in red, for both ±1 ms offsets and offsets of ±2 ms or more.</li>
 </ul>
-When the nearest normal snap is at least 2 ms away, the tool also checks <code>1/5</code>, <code>1/7</code>, <code>1/9</code>, and <code>1/24</code>. All exact matches and candidates within ±1 ms in either client are listed as supplementary notes. The original result and warning color remain unchanged.<br><br>
+For details on how matches to uncommon snaps are displayed, see the “1ms Offset” section.<br><br>
 The grid comparison checks osu!stable grid time against candidate times calculated with the lazer resnap formula. Matches to only one are shown in white in a separate section and do not themselves trigger warnings. The same time may appear in both sections. The directional and boundary handling of lazer grid navigation is not reproduced.<br>
 If no valid red timing point is available, the tool reports that snap cannot be calculated and does not search for supplementary snaps.
 </div>
@@ -1679,7 +1679,7 @@ The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code
   <li>Matching only one client: the matching client and the difference to the other client's candidate time are shown in yellow.</li>
   <li>Matching neither client: the nearest of the eight normal snaps and the difference to its candidate time in milliseconds are shown in yellow, for both ±1 ms offsets and offsets of ±2 ms or more.</li>
 </ul>
-When the nearest normal snap is at least 2 ms away, the tool also checks <code>1/5</code>, <code>1/7</code>, <code>1/9</code>, and <code>1/24</code>. All exact matches and candidates within ±1 ms in either client are listed as supplementary notes. The original result and warning color remain unchanged.<br><br>
+For details on how matches to uncommon snaps are displayed, see the “1ms Offset” section.<br><br>
 The grid comparison checks osu!stable grid time against candidate times calculated with the lazer resnap formula. Matches to only one are shown in white in a separate section and do not themselves trigger warnings. The same time may appear in both sections. The directional and boundary handling of lazer grid navigation is not reproduced.<br>
 If no valid red timing point is available, the tool reports that snap cannot be calculated in yellow and does not search for supplementary snaps.<br><br>
 

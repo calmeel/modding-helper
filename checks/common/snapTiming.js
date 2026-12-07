@@ -1,7 +1,8 @@
 // Shared resnap and grid candidate calculations for timing checks.
 const DEFAULT_BEAT_SNAPS = [1, 2, 3, 4, 6, 8, 12, 16];
 const ADVANCED_SNAPS = [5, 7, 9];
-const SUPPLEMENTAL_OFFSET_SNAPS = [...ADVANCED_SNAPS, 24];
+const SECONDARY_OFFSET_SNAPS = [10, 14, 18, 24, 32, 48];
+const TERTIARY_OFFSET_SNAPS = [11, 13, 15, 17, 19, 20, 21, 27, 28, 30, 36];
 
 function getBeatSnapCandidates(includeAdvancedSnaps = false) {
   return includeAdvancedSnaps
@@ -30,10 +31,20 @@ function analyzeTimingSnap(time, timingPoints) {
   };
 }
 
-function findSupplementalOffsetSnaps(time, timingPoint) {
+function findSupplementalOffsetSnaps(time, timingPoint, includeAdvancedSnaps = false) {
+  if (!includeAdvancedSnaps) {
+    const advancedMatches = findOffsetSnapMatches(time, timingPoint, ADVANCED_SNAPS);
+    if (advancedMatches.length) return advancedMatches;
+  }
+  const secondaryMatches = findOffsetSnapMatches(time, timingPoint, SECONDARY_OFFSET_SNAPS);
+  if (secondaryMatches.length) return secondaryMatches;
+  return findOffsetSnapMatches(time, timingPoint, TERTIARY_OFFSET_SNAPS);
+}
+
+function findOffsetSnapMatches(time, timingPoint, snaps) {
   const matches = [];
 
-  for (const snap of SUPPLEMENTAL_OFFSET_SNAPS) {
+  for (const snap of snaps) {
     const lazer = createOffsetSnapCandidate(
       time,
       getLazerOffsetSnapTime(time, timingPoint.time, timingPoint.beatLength, snap),

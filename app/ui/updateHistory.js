@@ -354,6 +354,18 @@ const updateHistoryEntries = [
       ]
     }
   },
+  {
+    date: "2026/12/07",
+    type: "update",
+    items: {
+      en: [
+        "Renamed '1ms Offset' to 'Snap'. Expanded the search range for uncommon snaps."
+      ],
+      ja: [
+        "「1msズレ」を「スナップ」に改名。特殊スナップの探索範囲を拡大。"
+      ]
+    }
+  },
 ];
 
 const updateHistoryTypeLabels = {

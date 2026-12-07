@@ -39,8 +39,8 @@ function runOffset1msCheck(text, fileName, options = {}) {
         const level = best.compatibility
           ? "warn"
           : getOffsetIssueLevelFromDiff(best.diff);
-        const supplementalSnaps = !options.includeAdvancedSnaps && level === "error"
-          ? findSupplementalOffsetSnaps(item.time, currentTp)
+        const supplementalSnaps = level === "error"
+          ? findSupplementalOffsetSnaps(item.time, currentTp, options.includeAdvancedSnaps)
           : [];
         results.push({
           time: item.time,
