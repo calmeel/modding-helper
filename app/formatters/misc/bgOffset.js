@@ -44,7 +44,7 @@ function formatBgOffsetResult(results, t) {
 
   const lines = [];
 
-  lines.push(formatBgOffsetTable(rows));
+  lines.push(formatBgOffsetTable(rows, t));
   lines.push("");
   lines.push(formatSeparator());
   lines.push(formatSectionTitle(t("bgOffsetCheckTitle")));
@@ -159,7 +159,7 @@ function groupBgOffsetRows(rows) {
   return [...map.values()];
 }
 
-function formatBgOffsetTable(rows) {
+function formatBgOffsetTable(rows, t) {
   const offsetMismatches = new Map(groupBgOffsetRows(rows).map(group => [
     group.normalizedFileName,
     {
@@ -215,7 +215,7 @@ function formatBgOffsetTable(rows) {
     const yWarning = mismatch?.y;
     const typeWarning = row.imageType === "png" || row.imageTypeMismatch;
     const hasWarning = xWarning || yWarning || typeWarning;
-    const status = row.missingBackground ? "error" : hasWarning ? "warning" : "ok";
+    const status = row.missingBackground ? t("summaryError") : hasWarning ? t("summaryWarning") : "OK";
     const level = row.missingBackground ? "error" : hasWarning ? "warn" : null;
     const typeText = formatBgImageType(row.imageType);
     const actualText = formatBgImageType(row.actualImageType);

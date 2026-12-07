@@ -157,7 +157,7 @@ function escapeHtml(text) {
 
 function visibleWidth(text) {
   return [...String(text)].reduce((sum, ch) => {
-    return sum + (/[^\x00-\xff]/.test(ch) ? 2 : 1);
+    return sum + (/[^\x00-\xff†‘’]/.test(ch) ? 2 : 1);
   }, 0);
 }
 

@@ -34,14 +34,14 @@ test("BG status ends the table and equivalent JPG/JPEG types are ok", () => {
   const { table, cells } = render([map("Oni")]);
   assert.deepEqual(table[0].split("|").map(cell => cell.trim()),
     ["Diff", "File", "Type", "Actual", "xOffset", "yOffset", "Status"]);
-  assert.equal(cells[0][6], "ok");
+  assert.equal(cells[0][6], "OK");
   assert.equal(context.getBgOffsetIssueLevel([map("Oni")]), "none");
 });
 
 test("missing BG marks status and file red and takes priority on the tab", () => {
   const missing = { fileName: "song [Kantan].osu", backgrounds: [] };
   const { cells } = render([map("Oni", { imageType: "png" }), missing]);
-  assert.equal(cells[0][6], error("error"));
+  assert.equal(cells[0][6], error("エラー"));
   assert.equal(cells[0][1], error("-"));
   assert.equal(cells[0][4], "-");
   for (const results of [[missing], [map("Oni", { xOffset: 10 }), missing], [missing, map("Oni")]]) {
@@ -55,11 +55,11 @@ test("offset differences highlight only the differing axis within the same BG", 
     map("Hell Oni", { fileName: "other.jpg", normalizedFileName: "other.jpg" })];
   const { cells, table } = render(results);
   for (const [index, value] of [[0, "0"], [1, "20"]]) {
-    assert.equal(cells[index][6], warn("warning"));
+    assert.equal(cells[index][6], warn("警告"));
     assert.equal(cells[index][4], "0");
     assert.equal(cells[index][5], warn(value));
   }
-  assert.equal(cells[2][6], "ok");
+  assert.equal(cells[2][6], "OK");
   assert.equal(context.getBgOffsetIssueLevel(results), "warn");
   const separatorPositions = line => [...plain(line)].flatMap((char, index) => char === "|" ? [index] : []);
   for (const line of table.slice(2)) assert.deepEqual(separatorPositions(line), separatorPositions(table[0]));
@@ -73,23 +73,23 @@ test("matching nonzero xOffsets still warn, while a yOffset alone does not", () 
   for (const value of [-12, 12]) {
     const results = [map("Oni", { xOffset: value }), map("Inner Oni", { xOffset: value })];
     const { cells, output } = render(results);
-    assert.ok(cells.every(row => row[6] === warn("warning") && row[4] === warn(String(value))));
+    assert.ok(cells.every(row => row[6] === warn("警告") && row[4] === warn(String(value))));
     assert.ok(!output.includes(t("bgOffsetNoIssues")));
     assert.equal(context.getBgOffsetIssueLevel(results), "warn");
   }
-  assert.equal(render([map("Oni", { yOffset: 12 })]).cells[0][6], "ok");
+  assert.equal(render([map("Oni", { yOffset: 12 })]).cells[0][6], "OK");
 });
 
 test("PNG and type mismatches warn and color only the applicable type cells", () => {
   const png = [map("Oni", { imageType: "png", actualImageType: "png" })];
   const { cells } = render(png);
-  assert.equal(cells[0][6], warn("warning"));
+  assert.equal(cells[0][6], warn("警告"));
   assert.equal(cells[0][2], warn("PNG"));
   assert.equal(cells[0][3], "PNG");
   assert.equal(context.getBgOffsetIssueLevel(png), "warn");
   const mismatch = [map("Oni", { actualImageType: "png", imageTypeMismatch: { expected: "jpeg", actual: "png" } })];
   const rendered = render(mismatch);
-  assert.equal(rendered.cells[0][6], warn("warning"));
+  assert.equal(rendered.cells[0][6], warn("警告"));
   assert.equal(rendered.cells[0][2], warn("JPG"));
   assert.equal(rendered.cells[0][3], warn("PNG"));
   assert.ok(!rendered.output.includes('class="result-error"'));

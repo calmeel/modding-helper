@@ -206,7 +206,8 @@ test("advanced snaps still calculate the LCM when slider offsets require individ
   assert.equal(result.summary.status, "review");
   for (const lang of ["ja", "en"]) {
     const html = run(`formatOffsetSnapSummary([result], k => i18n.${lang}[k] || k)`, { result });
-    assert.match(html, /<span class="result-warn">Check individually<\/span>/);
+    const review = lang === "ja" ? "個別にチェックしてください" : "Check individually";
+    assert.ok(html.includes(`<span class="result-warn">${review}</span>`));
     assert.doesNotMatch(html, /unknown \(check individually\)/);
   }
 });
@@ -264,14 +265,20 @@ test("offset overview renders one compact row per difficulty in both languages",
     const table = run(`formatOffsetSnapSummary(items, k => i18n.${lang}[k] || k)`, { items });
     const lines = table.split("\n");
     assert.deepEqual(lines[0].split(" | ").map(cell => cell.trim()),
-      ["Difficulty", "Snapped", "1ms offsets", "unknown snap", "Resnap with"]);
+      ["Difficulty", "Snapped", "1ms offsets", "Unknown snap", "Resnap with"]);
     assert.match(table, /<span class="result-warn">1<\/span>/);
     assert.match(table, /<span class="result-error">1<\/span>/);
     assert.doesNotMatch(table, /<span class="result-(?:warn|error)">0<\/span>/);
-    assert.match(table, /<span class="result-warn">1\/1 snap \(Only 1\/1 snap is used\)<\/span>/);
-    assert.match(table, /<span class="result-error">unknown<\/span>/);
-    assert.match(table, /All snapped/);
-    assert.doesNotMatch(table, /<span class="result-(?:warn|error)">All snapped<\/span>/);
+    const resnap = lang === "ja" ? "1/1 スナップ（1/1 snap のみ使用）"
+      : "1/1 snap (Only 1/1 snap is used)";
+    const unknown = lang === "ja" ? "判定不能" : "Unknown";
+    const snapped = lang === "ja" ? "すべてスナップ済み" : "All snapped";
+    assert.ok(table.includes(`<span class="result-warn">${resnap}</span>`));
+    assert.ok(table.includes(`<span class="result-error">${unknown}</span>`));
+    assert.ok(table.includes(snapped));
+    for (const level of ["warn", "error"]) {
+      assert.ok(!table.includes(`<span class="result-${level}">${snapped}</span>`));
+    }
     const separator = run('formatSeparator()');
     assert.ok(html.startsWith(table + "\n\n" + separator + "\n\n"));
     assert.equal(lines.filter(line => line.includes('class="diff-name"')).length, 3);

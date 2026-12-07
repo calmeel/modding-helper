@@ -43,7 +43,7 @@ function formatSliderSettingsSummaryTable(results, t) {
     const str = `${strValue}${strSuffix}`;
     const hasSmIssue = result.issues.some(issue => issue.type === "sliderMultiplier");
     const hasStrIssue = result.issues.some(issue => issue.type === "sliderTickRate");
-    const status = result.issues.length ? "Warning" : "OK";
+    const status = result.issues.length ? t("summaryWarning") : "OK";
 
     return {
       result,

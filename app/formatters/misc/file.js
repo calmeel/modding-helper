@@ -43,7 +43,7 @@ function formatOsuFileNameSummaryTable(results, t) {
     result,
     diff: getDifficultyNameText(result.fileName),
     fileName: result.actualFileName,
-    status: result.matches ? "OK" : "Warning"
+    status: result.matches ? "OK" : t("summaryWarning")
   }));
   const headers = {
     diff: "Diff",

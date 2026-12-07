@@ -160,7 +160,7 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
     type: getSpreadSvGradientTypeLabel(gradient, t),
     status:
       gradient.status === "warn"
-        ? "Warning"
+        ? t("summaryWarning")
         : "OK"
   }));
 
@@ -264,7 +264,7 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
       p90: summary ? formatSpreadScrollSpeed(summary.percentile90Speed) : "N/A",
       limitValue,
       tooFastLevel,
-      status: tooFastLevel === "warn" ? "Warning" : "OK",
+      status: tooFastLevel === "warn" ? t("summaryWarning") : "OK",
       delta: summary ? formatSpreadScrollSpeed(summary.deltaSpeed) : "N/A",
       ratio: summary ? formatSpreadRatio(summary.ratio) : "N/A",
       sv: summary

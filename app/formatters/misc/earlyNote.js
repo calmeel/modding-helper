@@ -64,9 +64,9 @@ function formatEarlyNoteSummaryTable(results, t) {
 
     const status =
       result.level === "error"
-        ? "Error"
+        ? t("summaryError")
         : result.level === "warn"
-          ? "Warning"
+          ? t("summaryWarning")
           : "OK";
 
     return {

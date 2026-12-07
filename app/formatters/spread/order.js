@@ -10,7 +10,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   const rows = sortedResults.map((result, index) => {
     const order = String(index + 1);
     const diff = getDifficultyNameText(result.fileName);
-    const estimated = formatSpreadSortLabel(result.sortInfo);
+    const estimated = formatSpreadSortLabel(result.sortInfo, t);
     const category = getSpreadEffectiveCategory(result, manualCategories);
 
     return { result, order, diff, estimated, category, index };
@@ -58,7 +58,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
       `<button class="spread-order-button" data-spread-order-action="up" data-file-name="${escapeHtml(row.result.fileName)}"${upDisabled}>↑</button>` +
       `<button class="spread-order-button" data-spread-order-action="down" data-file-name="${escapeHtml(row.result.fileName)}"${downDisabled}>↓</button>`;
 
-    const categorySelect = formatSpreadCategorySelect(row.result.fileName, row.category);
+    const categorySelect = formatSpreadCategorySelect(row.result.fileName, row.category, t);
 
     const diffText = getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
@@ -75,14 +75,14 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   return `<pre>${lines.join("\n")}</pre>`;
 }
 
-function formatSpreadCategorySelect(fileName, selectedCategory) {
+function formatSpreadCategorySelect(fileName, selectedCategory, t) {
   const options = [
     ["kantan", "Kantan"],
     ["futsuu", "Futsuu"],
     ["muzukashii", "Muzukashii"],
     ["oni", "Oni"],
     ["innerPlus", "Inner Oni+"],
-    ["unknown", "Unknown"]
+    ["unknown", t("summaryUnknown")]
   ];
 
   const extraClass = selectedCategory === "unknown"
@@ -97,20 +97,20 @@ function formatSpreadCategorySelect(fileName, selectedCategory) {
     `</select>`;
 }
 
-function formatSpreadSortLabel(sortInfo) {
-  if (!sortInfo) return "Unknown";
+function formatSpreadSortLabel(sortInfo, t) {
+  if (!sortInfo) return t("summaryUnknown");
 
   const baseNames = {
-    "-1": "Below Kantan",
+    "-1": t("summaryBelowKantan"),
     "0": "Kantan",
     "1": "Futsuu",
     "2": "Muzukashii",
     "3": "Oni",
-    "4": "Above Oni",
-    "999": "Unknown"
+    "4": t("summaryAboveOni"),
+    "999": t("summaryUnknown")
   };
 
-  const base = baseNames[String(sortInfo.base)] ?? "Unknown";
+  const base = baseNames[String(sortInfo.base)] ?? t("summaryUnknown");
 
   if (sortInfo.modifier < 0) return `Lite ${base}`;
   if (sortInfo.modifier === 1) return `Inner ${base}`;
@@ -187,18 +187,18 @@ function getSpreadHpLevel(result, manualCategories = {}) {
   return "ok";
 }
 
-function formatSpreadOdHpRuleText(category) {
+function formatSpreadOdHpRuleText(category, t) {
   const rule = getSpreadOdHpRule(category);
 
-  if (!rule) return "Unknown";
+  if (!rule) return t("summaryUnknown");
 
   return `OD ${rule.od} / HP ${rule.hp}`;
 }
 
-function formatSpreadOdHpStatus(level) {
-  if (level === "warn") return "Warning";
-  if (level === "error") return "Error";
-  return "ok";
+function formatSpreadOdHpStatus(level, t) {
+  if (level === "warn") return t("summaryWarning");
+  if (level === "error") return t("summaryError");
+  return "OK";
 }
 
 function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = {}) {
@@ -218,7 +218,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     const hp = formatSpreadValue(result.hp);
 
     const category = getSpreadEffectiveCategory(result, manualCategories);
-    const rule = formatSpreadOdHpRuleText(category);
+    const rule = formatSpreadOdHpRuleText(category, t);
 
     let odDelta = null;
     let hpDelta = null;
@@ -254,7 +254,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
         ? "warn"
         : "ok";
 
-    const status = formatSpreadOdHpStatus(statusLevel);
+    const status = formatSpreadOdHpStatus(statusLevel, t);
 
     return {
       result,
@@ -411,7 +411,7 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
     const rule = ratio !== null && ratio !== undefined && Number.isFinite(ratio)
       ? getSpreadNoteRatioRule(prev, result, manualCategories)
       : null;
-    const statusText = formatSpreadNoteStatus(level, rule);
+    const statusText = formatSpreadNoteStatus(level, rule, t);
 
     return {
       result,
@@ -479,13 +479,13 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
   return lines.join("\n");
 }
 
-function formatSpreadNoteStatus(level, rule = null) {
+function formatSpreadNoteStatus(level, rule = null, t) {
   if (level === "ok") return "OK";
   if (level === "none") return "N/A";
 
   const base =
-    level === "error" ? "Error" :
-    level === "warn" ? "Warning" :
+    level === "error" ? t("summaryError") :
+    level === "warn" ? t("summaryWarning") :
     "N/A";
 
   if (!rule) return base;
