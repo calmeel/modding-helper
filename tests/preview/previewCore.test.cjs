@@ -162,6 +162,22 @@ test('preview audio exposes decode failure and ignores a stale failure after rep
   assert.equal(audio.decodedBuffer, null);
 });
 
+test('preview timing before the first red line uses its BPM and volume with default SV', () => {
+  const scope = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/electron/taikoTiming.js'), 'utf8'), scope);
+  for (const leadingGreen of ['', '100,-25,4,1,0,20,0,0\n']) {
+    const points = scope.parseTaikoTimingInfoPoints('[TimingPoints]\n' + leadingGreen +
+      '500,500,4,1,0,80,1,0\n500,-50,4,1,0,40,0,0\n1000,400,4,1,0,60,1,0');
+    for (const time of [-100, 0, 100, 499]) {
+      assert.deepEqual({ ...scope.getTaikoTimingInfoAt(points, time) }, { bpm: 120, sv: 1, volume: 80 });
+    }
+    assert.deepEqual({ ...scope.getTaikoTimingInfoAt(points, 500) }, { bpm: 120, sv: 2, volume: 40 });
+    assert.deepEqual({ ...scope.getTaikoTimingInfoAt(points, 1000) }, { bpm: 150, sv: 1, volume: 60 });
+    assert.deepEqual({ ...scope.getTaikoTimingInfoAt(points, 0) }, { bpm: 120, sv: 1, volume: 80 });
+  }
+  assert.equal(scope.getTaikoTimingInfoAt([], 0), null);
+});
+
 test('preview data uses Version and spans notes including their end times', () => {
   const scope = load('previewDiffData.js', {
     parseMetadataValue: text => text === 'named' ? 'Inner Oni' : '',

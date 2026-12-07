@@ -104,6 +104,28 @@ test('waveform alone retains snap grid including BPM changes and leaves audio bo
   assert.equal(f.fills.some(fill => fill.color === 'rgba(120, 215, 255, 0.9)'), false);
 });
 
+test('snap grid extends the first red backwards with matching divisions, colors and meter', () => {
+  const f = drawingFixture();
+  const ctx = f.canvas.getContext();
+  const red = [{ time: 1100, beatLength: 600, meter: 3 }, { time: 2300, beatLength: 400, meter: 4 }];
+  const lineAt = x => f.paths.find(p => Math.abs(p.points[0][0] - x) < 1e-7);
+  f.scope.drawTaikoGrid(ctx, red, 0, 0, 1, -1000, 1000, 0, 100, 4, false);
+  assert.equal(f.paths.length, 14, 'draws even when the first red is outside the viewport');
+  assert.equal(lineAt(950).color, 'rgba(90,140,230,0.45)');
+  assert.equal(lineAt(800).color, 'rgba(237,80,80,0.45)');
+  assert.equal(lineAt(500).color, 'rgba(255,255,255,0.14)');
+  assert.equal(lineAt(-700).color, 'rgba(255,255,255,0.75)');
+  for (const snap of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16]) {
+    f.paths.length = 0;
+    f.scope.drawTaikoGrid(ctx, red, 0, 0, 1, 0, 1800, 0, 100, snap, false);
+    const before = lineAt(1100 - 600 / snap);
+    const after = lineAt(1700 - 600 / snap);
+    assert.ok(before && after, 'division 1/' + snap);
+    if (snap === 1) assert.equal(before.color, 'rgba(255,255,255,0.14)');
+    else assert.equal(before.color, after.color, 'same beat position has the same color at 1/' + snap);
+  }
+});
+
 test('waveform shows loading, unavailable and error states without hiding the row', () => {
   const f = drawingFixture();
   for (const [status, text] of [['loading', 'Loading'], ['empty', 'No audio'], ['error', 'Failed']]) {

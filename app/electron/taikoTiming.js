@@ -296,7 +296,14 @@ function getTaikoTimingInfoAt(points, currentTime) {
     if (points[mid].time <= currentTime) lo = mid + 1;
     else hi = mid;
   }
-  if (lo === 0) return null;
+  if (lo === 0 || points[lo - 1].activeBpm == null) {
+    const firstRed = points.find(point => point.uninherited === 1);
+    // 最初の赤線より前は、そのBPM・音量を使い、SVは既定値に固定する。
+    if (firstRed && currentTime < firstRed.time) {
+      return { bpm: firstRed.activeBpm, sv: 1, volume: firstRed.activeVolume };
+    }
+    if (lo === 0) return null;
+  }
   const point = points[lo - 1];
   return {
     bpm: point.activeBpm,

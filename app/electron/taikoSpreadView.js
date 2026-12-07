@@ -182,7 +182,7 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
     const meter = Number.isFinite(seg.meter) && seg.meter > 0 ? seg.meter : 4;
     const segStart = seg.time;
     const segEnd = i + 1 < red.length ? red[i + 1].time : rightTime + beat;
-    if (segEnd < leftTime || segStart > rightTime) continue;
+    if (segEnd < leftTime || (i > 0 && segStart > rightTime)) continue;
 
     const step = beat / snap;
     if (!(step > 0)) continue;
@@ -190,8 +190,9 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
     const drawBeat  = beat * pxPerMs >= 4;   // ビートも潰れる時は小節線のみ
     const lastT = Math.min(segEnd, rightTime);
 
-    let j = Math.ceil((Math.max(segStart, leftTime) - segStart) / step - 1e-6);
-    if (j < 0) j = 0;
+    // 最初の赤線を起点に、手前の表示範囲へも同じグリッドを延長する。
+    const firstT = i === 0 ? leftTime : Math.max(segStart, leftTime);
+    let j = Math.ceil((firstT - segStart) / step - 1e-6);
     let guard = 0;
     for (; ; j++) {
       if (++guard > 6000) break;
