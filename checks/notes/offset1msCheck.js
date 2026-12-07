@@ -8,6 +8,7 @@ function runOffset1msCheck(text, fileName, options = {}) {
 
   const results = [];
   const wheelResults = [];
+  const resnapAlternatives = new Map();
   const summary = createOffsetSnapSummary(beatSnaps);
   const summaryPoints = [];
 
@@ -22,7 +23,7 @@ function runOffset1msCheck(text, fileName, options = {}) {
 
     for (const item of items) {
       const currentTp = findCurrentTimingPoint(timingPoints, item.time);
-      collectOffsetSnapSummary(summary, summaryPoints, item, currentTp);
+      const alternateTimes = collectOffsetSnapSummary(summary, summaryPoints, item, currentTp);
       if (!currentTp) continue;
 
       const best = findNearestSnapDiff(
@@ -31,6 +32,9 @@ function runOffset1msCheck(text, fileName, options = {}) {
         currentTp.beatLength,
         beatSnaps
       );
+      if (best && best.diff === 0 && alternateTimes) {
+        resnapAlternatives.set(item.time, { time: item.time, times: alternateTimes });
+      }
       if (best && best.diff !== 0) {
         const level = best.compatibility
           ? "warn"
@@ -77,7 +81,8 @@ function runOffset1msCheck(text, fileName, options = {}) {
     fileName,
     summary,
     results,
-    wheelResults
+    wheelResults,
+    resnapAlternatives: [...resnapAlternatives.values()]
   };
 }
 
@@ -109,6 +114,7 @@ function collectOffsetSnapSummary(summary, points, item, timingPoint) {
   // Find exact matches before near matches; a tie belongs to the coarsest
   // snap. Count each start/tail once, even when several grids share it.
   let best = null;
+  const stablePositions = new Map();
   for (const row of summary.snaps) {
     const stableDiff = getStableResnapInteger(
       item.time, timingPoint.time, timingPoint.beatLength, row.snap
@@ -117,6 +123,15 @@ function collectOffsetSnapSummary(summary, points, item, timingPoint) {
       item.time, timingPoint.time, timingPoint.beatLength, row.snap
     )) - item.time;
     const distance = Math.min(Math.abs(stableDiff), Math.abs(lazerDiff));
+    if (Math.abs(stableDiff) <= 1) {
+      // Group the same musical position, rather than unrelated nearby grids.
+      // Reuse the integer candidates already needed by the summary.
+      const beat = roundOffsetToEven(
+        (item.time - timingPoint.time) / (timingPoint.beatLength / row.snap)
+      ) / row.snap;
+      if (!stablePositions.has(beat)) stablePositions.set(beat, new Set());
+      stablePositions.get(beat).add(item.time + stableDiff);
+    }
     if (!best || distance < best.distance) {
       best = { row, distance, stableDiff, lazerDiff };
     }
@@ -135,6 +150,13 @@ function collectOffsetSnapSummary(summary, points, item, timingPoint) {
     summary.compatibility++;
   }
   points.push({ ...item, timingPoint, category });
+  if (category === "snapped") {
+    for (const positions of stablePositions.values()) {
+      if (positions.size !== 2 || !positions.has(item.time)) continue;
+      const times = [...positions].sort((a, b) => a - b);
+      if (times[1] - times[0] === 1) return times;
+    }
+  }
 }
 
 function finishOffsetSnapSummary(summary, points) {

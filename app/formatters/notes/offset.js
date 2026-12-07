@@ -62,16 +62,17 @@ function formatOffsetSnapSummary(results, t) {
 function formatShiftResult(result, t) {
   const lines = [];
   const wheelResults = result.wheelResults || [];
+  const alternatives = result.resnapAlternatives || [];
 
   lines.push(`${getDifficultyName(result.fileName)}`);
   lines.push("");
 
-  if (!result.results.length && !wheelResults.length) {
+  if (!result.results.length && !wheelResults.length && !alternatives.length) {
     lines.push(t("noOffset"));
     return lines.join("\n");
   }
 
-  if (!wheelResults.length) {
+  if (!wheelResults.length && !alternatives.length) {
     lines.push(...formatShiftItems(result.results, t));
     return lines.join("\n");
   }
@@ -83,10 +84,20 @@ function formatShiftResult(result, t) {
   } else {
     lines.push(...formatShiftItems(result.results, t));
   }
+  for (const item of alternatives) {
+    const indent = " ".repeat(msToTimestamp(item.time).length + " - ".length);
+    const text = escapeHtml(t("offsetResnapAlternatives"))
+      .replace("{first}", formatTimestampLink(item.times[0]))
+      .replace("{second}", formatTimestampLink(item.times[1]))
+      .replace("\n", `\n${indent}`);
+    lines.push(`${formatTimestampLink(item.time)} - ${text}`);
+  }
 
-  lines.push("");
-  lines.push(`【${t("offsetWheelHeading")}】`);
-  lines.push(...formatShiftItems(wheelResults, t));
+  if (wheelResults.length) {
+    lines.push("");
+    lines.push(`【${t("offsetWheelHeading")}】`);
+    lines.push(...formatShiftItems(wheelResults, t));
+  }
 
   return lines.join("\n");
 }

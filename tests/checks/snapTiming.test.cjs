@@ -45,6 +45,58 @@ function offsetSummaryMap(objects, beat = 480) {
     `[HitObjects]\n${objects.join("\n")}\n`;
 }
 
+test("divisor-dependent resnap times are plain information for either accepted integer", () => {
+  const run = runtime();
+  for (const time of [191948, 191949]) {
+    // Match the real map: the active red line is not the first timing point.
+    const text = beatmap(time, { red: 182574, beat: 208.333333333333 })
+      .replace("[TimingPoints]\n", "[TimingPoints]\n0,500,4,1,0,100,1,0\n");
+    const result = run('runOffset1msCheck(text, "[TMWC].osu")', { text });
+    assert.deepEqual(result.resnapAlternatives, [{ time, times: [191948, 191949] }]);
+    assert.deepEqual(result.results, []);
+    assert.deepEqual(result.wheelResults, []);
+    assert.equal(result.summary.shifted, 0);
+    assert.equal(result.summary.snapped, 1);
+    assert.equal(run('getOffsetIssueLevel([result])', { result }), "none");
+    for (const lang of ["ja", "en"]) {
+      const html = run(`formatShiftResult(result, k => i18n.${lang}[k])`, { result });
+      assert.ok(html.includes(run(`i18n.${lang}.offsetResnapHeading`)));
+      assert.ok(html.includes("03:11:948"));
+      assert.ok(html.includes("03:11:949"));
+      assert.equal((html.match(/class="timestamp-link"/g) || []).length, 3);
+      for (const target of ["03:11:948", "03:11:949"]) {
+        assert.ok(html.includes(` <a class="timestamp-link" href="osu://edit/${target}">${target}</a> `));
+      }
+      assert.doesNotMatch(html, /result-warn|result-error|1\/3|1\/4|undefined|NaN/);
+      assert.ok(!html.includes(run(`i18n.${lang}.offsetWheelHeading`)));
+      const continuation = html.split("\n").filter(line => line.startsWith("            "));
+      assert.equal(continuation.length, 1);
+      assert.ok(continuation[0].startsWith(lang === "ja"
+        ? "            間隔を変えて再スナップすると"
+        : "            Resnapping with a different divisor"));
+      if (lang === "ja") assert.match(html, /スナップしています。ただし、ビートスナップ間隔/);
+    }
+  }
+});
+
+test("resnap alternatives exclude distinct grid positions and genuine offsets", () => {
+  const run = runtime();
+  for (const text of [
+    beatmap(1, { beat: 16 }), // Adjacent integer candidates belong to different beats.
+    beatmap(191950, { red: 182574, beat: 208.333333333333 }),
+    beatmap(500),
+    beatmap(100, { timing: false })
+  ]) {
+    const result = run('runOffset1msCheck(text, "[Oni].osu")', { text });
+    assert.deepEqual(result.resnapAlternatives, []);
+  }
+  const shifted = run('runOffset1msCheck(text, "[Oni].osu")', {
+    text: beatmap(191950, { red: 182574, beat: 208.333333333333 })
+  });
+  assert.equal(shifted.results[0].level, "warn");
+  assert.equal(shifted.summary.shifted, 1);
+});
+
 test("offset summary counts each basic snap and its 1ms offsets once", () => {
   const run = runtime();
   const times = [480, 240, 160, 120, 80, 60, 40, 30];
