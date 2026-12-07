@@ -85,7 +85,6 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var p = spCanvasPos(e);
     spPendingSel = true;
     spDownX = e.clientX; spDownY = e.clientY;
-    spMarquee = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
     /* ドラッグ開始位置のレーン（=難易度）に選択を閉じ込める */
     var geom = spCanvas.__spreadGeom;
     var laneIdx = geom && geom.laneH ? Math.floor((p.y - geom.topPad) / geom.laneH) : -1;
@@ -93,6 +92,9 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     spSelDragDiff = (laneIdx >= 0 && laneIdx < diffs.length) ? diffs[laneIdx] : null;
     // 波形や余白からのドラッグで、他レーンのノーツを選択しない。
     if (!spSelDragDiff) { spPendingSel = false; spMarquee = null; return; }
+    // 選択範囲の高さは、開始したDiffレーンの上端から下端までに固定する。
+    var laneTop = geom.topPad + laneIdx * geom.laneH;
+    spMarquee = { x0: p.x, y0: laneTop, x1: p.x, y1: laneTop + geom.laneH };
     /* Ctrl+ドラッグでの追加は、既存の選択と同じ難易度の時だけ（選択は 1 譜面に限定） */
     spSelBase = ((e.ctrlKey || e.metaKey) && spSelDiff && spSelDiff === spSelDragDiff)
       ? spSelNotes.slice() : [];
@@ -131,7 +133,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       spSelDragging = true;
     }
     var p2 = spCanvasPos(e);
-    spMarquee.x1 = p2.x; spMarquee.y1 = p2.y;
+    spMarquee.x1 = p2.x;
     var found = spHitsInRect(spMarquee.x0, spMarquee.y0, spMarquee.x1, spMarquee.y1, spSelDragDiff);
     var sel = spSelBase.slice();
     for (var i = 0; i < found.length; i++) {

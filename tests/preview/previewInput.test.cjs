@@ -178,14 +178,33 @@ test('left dragging names scrolls vertically without selecting notes or scrubbin
 test('preview rectangle selection remains in its starting difficulty and clears on reload', () => {
   const f = fixture();
   f.canvas.fire('mousedown', { clientX: 60, clientY: 10 });
+  f.window.fire('mousemove', { clientX: 110, clientY: 10 });
+  assert.deepEqual(Array.from(f.input.notes), [f.noteA, f.noteB]);
   f.window.fire('mousemove', { clientX: 110, clientY: 70 });
   assert.deepEqual(Array.from(f.input.notes), [f.noteA, f.noteB]);
-  assert.equal(f.input.marquee.y1, 70);
+  assert.equal(f.input.marquee.y0, 0);
+  assert.equal(f.input.marquee.y1, 40);
   f.window.fire('mouseup', { clientX: 110, clientY: 70 });
   assert.equal(f.input.marquee, null);
   assert.equal(f.input.isSelected(f.noteA), true);
   f.input.clearSelection();
   assert.equal(f.input.isSelected(f.noteA), false);
+});
+
+test('selection rectangle follows the starting lane edges after vertical scrolling', () => {
+  const f = fixture();
+  const geom = f.canvas.__spreadGeom;
+  geom.topPad = -15;
+  geom.hits.forEach(hit => { hit.y -= 15; });
+  f.canvas.fire('mousedown', { clientX: 100, clientY: 55 });
+  f.window.fire('mousemove', { clientX: 60, clientY: 0 });
+  assert.equal(f.input.marquee.x0, 100);
+  assert.equal(f.input.marquee.x1, 60);
+  assert.equal(f.input.marquee.y0, 25);
+  assert.equal(f.input.marquee.y1, 65);
+  assert.deepEqual(Array.from(f.input.notes), [f.noteC]);
+  f.window.fire('mouseup');
+  assert.equal(f.input.marquee, null);
 });
 
 test('right drag starts scrubbing only after its threshold and pauses music', () => {
