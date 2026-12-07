@@ -11,6 +11,16 @@ function createElectronDisplayModes({ text: electronText, getState, getMetadata,
     var el = document.getElementById('etb-compact-meta');
     if (!el) return;
     var d = getMetadata();
+    var bg = document.getElementById('etb-compact-bg');
+    if (bg) {
+      if (d && d.bgDataUrl) {
+        bg.setAttribute('src', d.bgDataUrl);
+        bg.style.display = '';
+      } else {
+        bg.style.display = 'none';
+        bg.removeAttribute('src');
+      }
+    }
     var artist = d && (d.artist || d.artistUnicode) || '';
     var title  = d && (d.title  || d.titleUnicode)  || '';
     var creator = d && d.creator || '';

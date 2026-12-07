@@ -161,6 +161,7 @@ function createElectronLayout({ appEl, titlebar, dropArea, text: electronText,
   var compactBar = document.createElement('div');
   compactBar.id = 'etb-compact-bar';
   compactBar.innerHTML =
+    '<img id="etb-compact-bg" alt="" style="display:none">' +
     '<span id="etb-compact-meta"></span>' +
     '<span id="etb-compact-drop" style="display:none"></span>';
 

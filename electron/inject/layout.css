@@ -39,6 +39,15 @@
         min-height: 0;
         flex: 0 0 auto;
       }
+      #etb-compact-bg {
+        flex: 0 0 auto;
+        width: 40px;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 3px;
+        background: #111;
+        filter: brightness(0.75);
+      }
       #etb-compact-meta {
         flex: 1 1 auto;
         min-width: 0;

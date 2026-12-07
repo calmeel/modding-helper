@@ -11,6 +11,7 @@ function element() {
     classList: { toggle: (key, value) => value ? classes.add(key) : classes.delete(key),
       contains: key => classes.has(key) },
     setAttribute(key, value) { this.attributes[key] = value; },
+    removeAttribute(key) { delete this.attributes[key]; },
     appendChild(child) {
       if (child.parentElement) child.parentElement.children.splice(child.parentElement.children.indexOf(child), 1);
       this.children.push(child); child.parentElement = this;
@@ -112,7 +113,21 @@ test('compact metadata supports Unicode fallbacks and refreshes its empty state'
   f.controller.updateMetadata();
   assert.equal(label.textContent, '作曲者 - 曲名 (Mapper)');
   assert.equal(label.classList.contains('etb-compact-meta-empty'), false);
+  f.setMetadata({ artist: 'Artist', title: 'Title', bgDataUrl: 'data:image/png;base64,first' });
+  f.controller.updateMetadata();
+  const bg = f.get('etb-compact-bg');
+  assert.equal(bg.attributes.src, 'data:image/png;base64,first');
+  assert.equal(bg.style.display, '');
+  f.setMetadata({ artist: 'Other', title: 'Map', bgDataUrl: 'data:image/png;base64,second' });
+  f.controller.updateMetadata();
+  assert.equal(bg.attributes.src, 'data:image/png;base64,second');
+  f.setMetadata({ title: 'No background' });
+  f.controller.updateMetadata();
+  assert.equal(bg.style.display, 'none');
+  assert.equal(bg.attributes.src, undefined);
   f.setMetadata(null);
   f.controller.updateMetadata();
+  assert.equal(bg.style.display, 'none');
+  assert.equal(bg.attributes.src, undefined);
   assert.equal(label.classList.contains('etb-compact-meta-empty'), true);
 });

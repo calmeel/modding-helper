@@ -105,6 +105,7 @@
         padding: 9px 5px 4px !important;
       }
       #electron-layout.etb-compact #electron-col-tabs .tab-buttons {
+        margin-top: 0 !important;
         grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)) !important;
         column-gap: 4px !important;
         row-gap: 11px !important;
