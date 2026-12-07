@@ -73,11 +73,13 @@ function parseOsuFile(filePath) {
       if (parts.length >= 7) {
         const offset      = parseFloat(parts[0]);
         const beatLength  = parseFloat(parts[1]);
+        const parsedMeter = Number(parts[2]);
+        const meter       = Number.isInteger(parsedMeter) && parsedMeter > 0 ? parsedMeter : 4;
         const parsedVolume = parseInt(parts[5], 10);
         const volume      = Number.isFinite(parsedVolume) ? parsedVolume : 100;
         const uninherited = parseInt(parts[6], 10) === 1;
         if (!isNaN(offset) && !isNaN(beatLength) && beatLength !== 0) {
-          timingPoints.push({ offset, beatLength, volume, uninherited });
+          timingPoints.push({ offset, beatLength, meter, volume, uninherited });
         }
       }
     }
@@ -93,12 +95,13 @@ function parseOsuFile(filePath) {
 // 赤線 (uninherited) ごとに SV をリセットし、直後の緑線 (inherited) で上書き
 function computeTimingAt(timingPoints, ms) {
   const firstRed = timingPoints.find(tp => tp.uninherited);
-  // 最初の赤線より前は、その赤線のBPM・音量と既定SVを使う。
+  // 最初の赤線より前は、その赤線のBPM・拍子・音量と既定SVを使う。
   // 同時刻の緑線は、その時刻に到達してから反映する。
   if (firstRed && ms < firstRed.offset) {
-    return { bpm: 60000 / firstRed.beatLength, sv: 1.0, volume: firstRed.volume };
+    return { bpm: 60000 / firstRed.beatLength, meter: firstRed.meter, sv: 1.0, volume: firstRed.volume };
   }
   let bpm = null;
+  let meter = null;
   let sv = 1.0;
   let volume = firstRed ? firstRed.volume : 100;
 
@@ -106,6 +109,7 @@ function computeTimingAt(timingPoints, ms) {
     if (tp.offset > ms) break;
     if (tp.uninherited) {
       bpm    = 60000 / tp.beatLength;
+      meter  = tp.meter;
       sv     = 1.0;
       volume = tp.volume;
     } else {
@@ -114,7 +118,7 @@ function computeTimingAt(timingPoints, ms) {
     }
   }
 
-  return { bpm, sv, volume };
+  return { bpm, meter, sv, volume };
 }
 
 function sendMapInfo(filePath) {
@@ -215,16 +219,16 @@ function handleLine(line) {
     lastEditing = editing;
 
     if (!cachedTimingPoints || cachedTimingPoints.length === 0) {
-      deliver('osu-timing-info', { time: ms, bpm: null, sv: null, volume: null, vbpm: null, editing });
+      deliver('osu-timing-info', { time: ms, bpm: null, meter: null, sv: null, volume: null, vbpm: null, editing });
       return;
     }
 
-    const { bpm, sv, volume } = computeTimingAt(cachedTimingPoints, ms);
+    const { bpm, meter, sv, volume } = computeTimingAt(cachedTimingPoints, ms);
     // スプレッド比較と同じく、SliderMultiplier 1.40・SV 1.00 を基準に換算する。
     const vbpm = bpm !== null
       ? bpm * sv * (cachedSliderMultiplier / VISUAL_BPM_REFERENCE_SLIDER_MULTIPLIER)
       : null;
-    deliver('osu-timing-info', { time: ms, bpm, sv, volume, vbpm, editing });
+    deliver('osu-timing-info', { time: ms, bpm, meter, sv, volume, vbpm, editing });
     return;
   }
 }

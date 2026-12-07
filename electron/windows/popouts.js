@@ -494,7 +494,7 @@ function openPopout(name, lang) {
     return;
   }
   const isEn = lang === 'en';
-  const conf = { width: 230, height: 200, title: isEn ? 'Real-time' : 'リアルタイム表示' };
+  const conf = { width: 230, height: 230, title: isEn ? 'Real-time' : 'リアルタイム表示' };
 
   // 画面の作業領域からはみ出さないよう高さをクランプ
   const waHeight = screen.getPrimaryDisplay().workAreaSize.height;

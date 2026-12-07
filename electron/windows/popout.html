@@ -41,26 +41,30 @@
       root.innerHTML =
         '<div id="osu-timing-panel">' +
           '<div class="osu-timing-row"><span class="osu-timing-label">Timing</span><span class="osu-timing-value" id="osu-t-timing">--:--:---</span></div>' +
+          '<div class="osu-timing-row"><span class="osu-timing-label">' + (isEn ? 'Meter' : '拍子') + '</span><span class="osu-timing-value" id="osu-t-meter">---</span></div>' +
           '<div class="osu-timing-row"><span class="osu-timing-label">BPM</span><span class="osu-timing-value" id="osu-t-bpm">---</span></div>' +
           '<div class="osu-timing-row"><span class="osu-timing-label">SV</span><span class="osu-timing-value" id="osu-t-sv">---</span></div>' +
-          '<div class="osu-timing-row"><span class="osu-timing-label">' + (isEn ? 'Visual BPM' : '見た目 BPM') + '</span><span class="osu-timing-value" id="osu-t-vbpm">---</span></div>' +
+          '<div class="osu-timing-row"><span class="osu-timing-label">' + (isEn ? 'Visual BPM' : '見た目BPM') + '</span><span class="osu-timing-value" id="osu-t-vbpm">---</span></div>' +
           '<div class="osu-timing-row"><span class="osu-timing-label">Volume</span><span class="osu-timing-value" id="osu-t-vol">---</span></div>' +
         '</div>';
 
       var renderTiming = function (data) {
         var t = document.getElementById('osu-t-timing');
         if (!t) return;
+        var meter = document.getElementById('osu-t-meter');
         var bpm = document.getElementById('osu-t-bpm');
         var sv  = document.getElementById('osu-t-sv');
         var vb  = document.getElementById('osu-t-vbpm');
         var vol = document.getElementById('osu-t-vol');
         if (!data) {
+          meter.textContent = '---';
           t.textContent = '--:--:---'; bpm.textContent = '---'; sv.textContent = '---';
           vb.textContent = '---'; vol.textContent = '---';
           return;
         }
         var ms = data.time, m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000), mil = ms % 1000;
         t.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(mil).padStart(3, '0');
+        meter.textContent = data.meter != null ? data.meter + '/4' : '---';
         bpm.textContent = data.bpm   !== null ? data.bpm.toFixed(2)  : '---';
         sv.textContent  = data.sv    !== null ? data.sv.toFixed(2)   : '---';
         vb.textContent  = data.vbpm  !== null ? data.vbpm.toFixed(2) : '---';
@@ -72,7 +76,7 @@
       }
 
       /* 値をダブルクリックでクリップボードにコピー */
-      ['osu-t-timing', 'osu-t-bpm', 'osu-t-sv', 'osu-t-vbpm', 'osu-t-vol'].forEach(function (id) {
+      ['osu-t-timing', 'osu-t-meter', 'osu-t-bpm', 'osu-t-sv', 'osu-t-vbpm', 'osu-t-vol'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         el.title = isEn ? 'Double-click to copy' : 'ダブルクリックでコピー';

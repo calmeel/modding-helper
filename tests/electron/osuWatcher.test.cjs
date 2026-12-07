@@ -14,8 +14,10 @@ Artist:Test
 [Difficulty]
 SliderMultiplier:1.8
 [TimingPoints]
-500,500,4,1,0,80,1,0
-1000,-50,4,1,0,40,0,0
+500,500,3,1,0,80,1,0
+1000,-50,7,1,0,40,0,0
+1500,400,5,1,0,80,1,0
+1700,-50,9,1,0,40,0,0
 `;
 
 function fixture({ missingScript = false, packaged = false } = {}) {
@@ -95,6 +97,18 @@ test('real watcher parses fragmented reader output and computes BPM, SV, volume 
   const count = f.messages.length;
   f.feed('TIME:1250:1\n');
   assert.equal(f.messages.length, count, 'identical updates are deduplicated');
+  f.watcher.stop();
+});
+
+test('meter follows red lines, uses the first red before its offset, and ignores green lines', () => {
+  const f = fixture();
+  f.watcher.start(f.win);
+  f.feed(beatmapPath + '\n');
+  for (const [time, meter] of [[0, 3], [499, 3], [500, 3], [1000, 3], [1499, 3],
+    [1500, 5], [1700, 5], [499, 3]]) {
+    f.feed('TIME:' + time + ':1\n');
+    assert.equal(f.last('osu-timing-info').meter, meter, 'meter at ' + time);
+  }
   f.watcher.stop();
 });
 

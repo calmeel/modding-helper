@@ -686,8 +686,17 @@ app.whenReady().then(async () => {
     assert.equal(win.webContents.getLastWebPreferences().sandbox, true);
   }
   const timing = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('panel=timing'));
-  popouts.broadcastOsuData('osu-timing-info', { time: 1234, bpm: 180, sv: 1, vbpm: 180, volume: 80 });
+  popouts.broadcastOsuData('osu-timing-info', { time: 1234, meter: 3, bpm: 180, sv: 1, vbpm: 180, volume: 80 });
   await until(async () => await evaluate(timing, `document.getElementById('osu-t-timing').textContent === '00:01:234'`), 'realtime timing update');
+  assert.equal(await evaluate(timing, `document.getElementById('osu-t-meter').textContent`), '3/4');
+  assert.deepEqual(await evaluate(timing, `Array.from(document.querySelectorAll('.osu-timing-value')).map(el => el.id)`),
+    ['osu-t-timing', 'osu-t-meter', 'osu-t-bpm', 'osu-t-sv', 'osu-t-vbpm', 'osu-t-vol']);
+  assert.equal(await evaluate(timing, `document.getElementById('osu-t-vol').getBoundingClientRect().bottom <= innerHeight`), true);
+  await evaluate(timing, `document.getElementById('osu-t-meter').dispatchEvent(new MouseEvent('dblclick')); true`);
+  await until(() => copiedText === '3/4', 'realtime meter copy');
+  fs.writeFileSync(path.join(output, 'realtime-meter.png'), (await timing.webContents.capturePage()).toPNG());
+  popouts.broadcastOsuData('osu-timing-info', null);
+  await until(async () => await evaluate(timing, `document.getElementById('osu-t-meter').textContent === '---'`), 'realtime meter reset');
   assert.equal(await evaluate(main, `document.getElementById('etb-tab-realtime').getAttribute('aria-expanded')`), 'true');
   console.log('PASS realtime popout and timing updates');
   const chart = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('popoutChart'));
