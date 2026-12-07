@@ -31,8 +31,8 @@ function formatOffsetSnapSummary(results, t) {
     return {
       cells: [getDifficultyNameText(result), String(summary.snapped),
         String(summary.shifted), String(summary.unknown), action],
-      actionClass: ["unknown", "unavailable", "review"].includes(summary.status)
-        ? "result-error" : summary.status === "resnap" ? "result-warn" : ""
+      actionClass: ["unknown", "unavailable"].includes(summary.status)
+        ? "result-error" : ["resnap", "review"].includes(summary.status) ? "result-warn" : ""
     };
   }).filter(Boolean);
   if (!rows.length) return "";
@@ -85,12 +85,10 @@ function formatShiftResult(result, t) {
     lines.push(...formatShiftItems(result.results, t));
   }
   for (const item of alternatives) {
-    const indent = " ".repeat(msToTimestamp(item.time).length + " - ".length);
+    const alternateTime = item.times.find(time => time !== item.time);
     const text = escapeHtml(t("offsetResnapAlternatives"))
-      .replace("{first}", formatTimestampLink(item.times[0]))
-      .replace("{second}", formatTimestampLink(item.times[1]))
-      .replace("\n", `\n${indent}`);
-    lines.push(`${formatTimestampLink(item.time)} - ${text}`);
+      .replace("{time}", formatTimestampLink(alternateTime));
+    lines.push(`${formatTimestampLink(item.time)} | ${text}`);
   }
 
   if (wheelResults.length) {
@@ -104,8 +102,12 @@ function formatShiftResult(result, t) {
 
 function formatShiftItems(items, t) {
   const lines = [];
+  const priority = { error: 0, warn: 1 };
+  const sortedItems = [...items].sort((a, b) =>
+    (priority[a.level] ?? 2) - (priority[b.level] ?? 2) || a.time - b.time
+  );
 
-  for (const item of items) {
+  for (const item of sortedItems) {
     const sign = item.diff > 0 ? "+" : "";
     const className =
       item.level === "warn"

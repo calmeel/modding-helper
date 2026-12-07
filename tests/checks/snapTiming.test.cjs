@@ -63,18 +63,43 @@ test("divisor-dependent resnap times are plain information for either accepted i
       assert.ok(html.includes(run(`i18n.${lang}.offsetResnapHeading`)));
       assert.ok(html.includes("03:11:948"));
       assert.ok(html.includes("03:11:949"));
-      assert.equal((html.match(/class="timestamp-link"/g) || []).length, 3);
-      for (const target of ["03:11:948", "03:11:949"]) {
-        assert.ok(html.includes(` <a class="timestamp-link" href="osu://edit/${target}">${target}</a> `));
-      }
+      assert.equal((html.match(/class="timestamp-link"/g) || []).length, 2);
+      const alternate = time === 191948 ? "03:11:949" : "03:11:948";
+      const row = html.split("\n").find(line => line.includes('class="timestamp-link"'));
+      assert.ok(row.includes(` <a class="timestamp-link" href="osu://edit/${alternate}">${alternate}</a>`));
+      assert.ok(row.includes(" | "));
       assert.doesNotMatch(html, /result-warn|result-error|1\/3|1\/4|undefined|NaN/);
       assert.ok(!html.includes(run(`i18n.${lang}.offsetWheelHeading`)));
-      const continuation = html.split("\n").filter(line => line.startsWith("            "));
-      assert.equal(continuation.length, 1);
-      assert.ok(continuation[0].startsWith(lang === "ja"
-        ? "            間隔を変えて再スナップすると"
-        : "            Resnapping with a different divisor"));
-      if (lang === "ja") assert.match(html, /スナップしています。ただし、ビートスナップ間隔/);
+      assert.equal(html.split("\n").filter(line => line.startsWith("            ")).length, 0);
+      assert.ok(row.endsWith(lang === "ja"
+        ? " に再スナップする場合があります。"
+        : `${alternate}</a>.`));
+      if (lang === "ja") assert.match(row, /スナップしています。ただしビートスナップ間隔を変えると/);
+    }
+  }
+});
+
+test("snap display puts errors before warnings and keeps each group chronological", () => {
+  const run = runtime();
+  const items = [
+    { time: 4000, level: "warn", diff: 1, snap: 4 },
+    { time: 3000, level: "error", diff: 3, snap: 4 },
+    { time: 1000, level: "warn", diff: -1, snap: 4 },
+    { time: 2000, level: "error", diff: -3, snap: 4 }
+  ];
+  // Cover both the compact result and the separate resnap/grid sections.
+  for (const wheelResults of [[], [{ time: 500, level: "info", diff: 1, snap: 4 }]]) {
+    for (const lang of ["ja", "en"]) {
+      const result = { fileName: "test.osu", results: items, wheelResults };
+      const rendered = run(`({
+        html: formatShiftResult(result, k => i18n.${lang}[k]),
+        times: result.results.map(item => item.time)
+      })`, { result });
+      const coloredRows = rendered.html.split("\n").filter(line => /class="result-(error|warn)"/.test(line));
+      assert.deepEqual(coloredRows.map(line => line.match(/\d{2}:\d{2}:\d{3}/)[0]), [
+        "00:02:000", "00:03:000", "00:01:000", "00:04:000"
+      ]);
+      assert.deepEqual(rendered.times, items.map(item => item.time));
     }
   }
 });
@@ -181,7 +206,7 @@ test("advanced snaps still calculate the LCM when slider offsets require individ
   assert.equal(result.summary.status, "review");
   for (const lang of ["ja", "en"]) {
     const html = run(`formatOffsetSnapSummary([result], k => i18n.${lang}[k] || k)`, { result });
-    assert.match(html, /<span class="result-error">Check individually<\/span>/);
+    assert.match(html, /<span class="result-warn">Check individually<\/span>/);
     assert.doesNotMatch(html, /unknown \(check individually\)/);
   }
 });
