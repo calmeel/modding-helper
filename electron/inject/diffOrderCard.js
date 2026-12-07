@@ -36,7 +36,7 @@ function createElectronDiffOrderCard(electronText) {
         '<button type="button" class="spread-order-button" data-spread-order-action="down" data-file-name="' + file + '"' +
           (index === sorted.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' +
         '</td><td class="etb-order-name"><span class="diff-name">' + name + '</span></td><td>' +
-        formatSpreadCategorySelect(result.fileName, category) + '</td></tr>';
+        formatSpreadCategorySelect(result.fileName, category, t) + '</td></tr>';
     }).join('');
     return '<table class="etb-order-table"><colgroup><col class="etb-order-number-col"><col class="etb-order-move-col">' +
       '<col><col class="etb-order-category-col"></colgroup><thead><tr>' +
