@@ -583,7 +583,7 @@ const i18n = {
     matchedKeywords: "Matched keywords",
     contentPermissionPermissionRequired: "Permission required content",
 
-    tabSpectrogram: "Spectrogram",
+    tabSpectrogram: "Spectrogram (Under construction)",
     spectrogramColorMagma: "Magma",
     spectrogramColorRainbow: "Rainbow",
     spectrogramChannel: "Channel",
@@ -1314,7 +1314,7 @@ const i18n = {
     matchedKeywords: "一致したキーワード",
     contentPermissionPermissionRequired: "許可が必要なコンテンツ",
 
-    tabSpectrogram: "スペクトログラム",
+    tabSpectrogram: "スペクトログラム（工事中）",
     spectrogramColorMagma: "マグマ",
     spectrogramColorRainbow: "レインボー",
     spectrogramChannel: "チャンネル",

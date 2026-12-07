@@ -627,9 +627,9 @@ app.whenReady().then(async () => {
   })()`);
   await until(async () => await evaluate(main, `window.__smokePreviewOptions?.transparentSliders === true && window.__smokePreviewOptions.highlightKiai === false && window.__smokePreviewOptions.showTimingInfo === true`), 'settings update preview drawing');
   await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.2`), 'left judgement selection updates preview');
-  await evaluate(main, `const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'center'; judgement.dispatchEvent(new Event('change')); true`);
+  await evaluate(main, `(() => { const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'center'; judgement.dispatchEvent(new Event('change')); return true; })()`);
   await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.5`), 'center judgement selection centers preview');
-  await evaluate(main, `const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'left'; judgement.dispatchEvent(new Event('change')); true`);
+  await evaluate(main, `(() => { const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'left'; judgement.dispatchEvent(new Event('change')); return true; })()`);
   assert.equal(await evaluate(main, `document.getElementById('etb-sfx-vol-input').parentElement.querySelector('input[type=range]').value`), '73');
   await evaluate(main, `document.querySelector('#etb-diffvis-list input').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 0`), 'hidden preview diff');
