@@ -537,7 +537,7 @@
   <details class="doc-tab-group">
     <summary>Notes</summary>
     <button class="doc-tab-button" data-doc-tab="clapWhistle">Clap / Whistle</button>
-    <button class="doc-tab-button" data-doc-tab="offset">1ms Offset</button>
+    <button class="doc-tab-button" data-doc-tab="offset">Snap</button>
     <button class="doc-tab-button" data-doc-tab="sampleSet">SampleSet</button>
     <button class="doc-tab-button" data-doc-tab="coordinates">Position</button>
   </details>
@@ -831,7 +831,7 @@ Using <code>Whistle</code> or <code>Whistle + Clap</code> is not unrankable.
 </section>
 
 <section class="doc-tab-panel" data-doc-tab-panel="offset">
-<h2>1ms Offset</h2>
+<h2>Snap</h2>
 
 <div class="section section-bg">
 <span class="label label-bg">■ Background</span><br>
@@ -946,13 +946,13 @@ It also detects
 
 <div class="section section-detect">
 <span class="label label-detect">■ Snap Checks and Client Differences</span><br>
-The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code>1/4</code>, <code>1/6</code>, <code>1/8</code>, <code>1/12</code>, and <code>1/16</code>. The tool compares osu!stable and osu!lazer resnap candidates using the same calculations as the 1ms Offset tab.
+The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code>1/4</code>, <code>1/6</code>, <code>1/8</code>, <code>1/12</code>, and <code>1/16</code>. The tool compares osu!stable and osu!lazer resnap candidates using the same calculations as the Snap tab.
 <ul>
   <li>Matching both clients: <code>1/1</code> is treated as normal and omitted; other snaps are shown in yellow.</li>
   <li>Matching only one client: the matching client and the difference to the other client's candidate time are shown in yellow.</li>
   <li>Matching neither client: the nearest of the eight normal snaps and the difference to its candidate time in milliseconds are shown in red, for both ±1 ms offsets and offsets of ±2 ms or more.</li>
 </ul>
-For details on how matches to uncommon snaps are displayed, see the “1ms Offset” section.<br><br>
+For details on how matches to uncommon snaps are displayed, see the “Snap” section.<br><br>
 The grid comparison checks osu!stable grid time against candidate times calculated with the lazer resnap formula. Matches to only one are shown in white in a separate section and do not themselves trigger warnings. The same time may appear in both sections. The directional and boundary handling of lazer grid navigation is not reproduced.<br>
 If no valid red timing point is available, the tool reports that snap cannot be calculated and does not search for supplementary snaps.
 </div>
@@ -1673,13 +1673,13 @@ because osu-web may calculate the playback position differently for that format.
 If <code>PreviewTime</code> is unsnapped,
 the tool displays a warning<br>
 (this check is not performed by AiMod or Mapset Verifier).<br><br>
-The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code>1/4</code>, <code>1/6</code>, <code>1/8</code>, <code>1/12</code>, and <code>1/16</code>. The tool compares osu!stable and osu!lazer resnap candidates using the same calculations as the 1ms Offset tab.
+The target snaps are <code>1/1</code>, <code>1/2</code>, <code>1/3</code>, <code>1/4</code>, <code>1/6</code>, <code>1/8</code>, <code>1/12</code>, and <code>1/16</code>. The tool compares osu!stable and osu!lazer resnap candidates using the same calculations as the Snap tab.
 <ul>
   <li>Matching both clients: shown as normal.</li>
   <li>Matching only one client: the matching client and the difference to the other client's candidate time are shown in yellow.</li>
   <li>Matching neither client: the nearest of the eight normal snaps and the difference to its candidate time in milliseconds are shown in yellow, for both ±1 ms offsets and offsets of ±2 ms or more.</li>
 </ul>
-For details on how matches to uncommon snaps are displayed, see the “1ms Offset” section.<br><br>
+For details on how matches to uncommon snaps are displayed, see the “Snap” section.<br><br>
 The grid comparison checks osu!stable grid time against candidate times calculated with the lazer resnap formula. Matches to only one are shown in white in a separate section and do not themselves trigger warnings. The same time may appear in both sections. The directional and boundary handling of lazer grid navigation is not reproduced.<br>
 If no valid red timing point is available, the tool reports that snap cannot be calculated in yellow and does not search for supplementary snaps.<br><br>
 
