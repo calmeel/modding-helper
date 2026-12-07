@@ -25,11 +25,11 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var spSvMode = false;
     /* 判定ラインの位置（プレイフィールド幅に対する割合）。
        左寄せの 0.2 は osu!taiko 実機の受け口位置（165/901.7≒0.18）に近い値。 */
-    var SP_JUDGE_CENTER = 0.5, SP_JUDGE_LEFT = 0.2;
+    var SP_JUDGE_CENTER = 0.5, SP_JUDGE_MIDDLE = 0.35, SP_JUDGE_LEFT = 0.2;
     options.judgementFraction = SP_JUDGE_CENTER;
     try {
       var jf = parseFloat(localStorage.getItem('moddingHelperPreviewJudgeFrac'));
-      if (jf === SP_JUDGE_LEFT || jf === SP_JUDGE_CENTER) options.judgementFraction = jf;
+      if (jf === SP_JUDGE_LEFT || jf === SP_JUDGE_MIDDLE || jf === SP_JUDGE_CENTER) options.judgementFraction = jf;
     } catch (e) {}
 
     /* Diff順: true=難→易(上が難しい / 既定), false=易→難(上が易しい) */
@@ -295,7 +295,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         setVolume: function(volume) { if (spSynth && spSynth.setVolume) spSynth.setVolume(volume); },
         setMusicVolume: function(volume) { if (spAudio) spAudio.volume = volume; }
       },
-      constants: { judgeCenter: SP_JUDGE_CENTER, judgeLeft: SP_JUDGE_LEFT,
+      constants: { judgeCenter: SP_JUDGE_CENTER, judgeMiddle: SP_JUDGE_MIDDLE, judgeLeft: SP_JUDGE_LEFT,
         sfxBaseDelayMs: SP_SFX_BASE_DELAY_MS, sfxTimingLimitMs: SP_SFX_TIMING_ADJUST_LIMIT_MS }
     });
 

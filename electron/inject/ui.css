@@ -52,6 +52,10 @@
       /* フォームコントロールはフォントを継承しないので明示する（音量の数値入力など） */
       #electron-layout.etb-compact.etb-settings input,
       #electron-layout.etb-compact.etb-settings select { font-size: inherit; }
+      #electron-layout.etb-compact.etb-settings .etb-settings-select {
+        font-size: 11px;
+        padding: 3px 6px;
+      }
 
       /* Clap/Whistle の #output だけ箱型（黒背景）なので、他の出力 pre と
          同じくカード背景に同化させる */

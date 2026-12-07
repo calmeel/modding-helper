@@ -5,110 +5,133 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
   if (typeof previewSettingsBody !== 'undefined' && previewSettingsBody) {
     /* Diff順（難→易 / 易→難）の切替 */
     var diffOrderSection = document.createElement('div');
-    diffOrderSection.className = 'etb-sfx-settings';
+    diffOrderSection.className = 'etb-sfx-settings etb-settings-row';
     var doTitle = document.createElement('div');
     doTitle.className = 'etb-sfx-settings-title';
     doTitle.id = 'etb-difforder-title';
     doTitle.textContent = electronText('electronDiffOrder');
     diffOrderSection.appendChild(doTitle);
+    var diffOrderSelect = document.createElement('select');
+    diffOrderSelect.id = 'etb-difforder';
+    diffOrderSelect.className = 'etb-settings-select';
+    diffOrderSelect.setAttribute('aria-labelledby', doTitle.id);
     [
       { desc: true,  id: 'etb-difforder-desc', key: 'electronHardToEasy' },
       { desc: false, id: 'etb-difforder-asc',  key: 'electronEasyToHard' }
     ].forEach(function (opt) {
-      var lb = document.createElement('label');
-      lb.className = 'etb-sfx-opt';
-      var rb = document.createElement('input');
-      rb.type = 'radio'; rb.name = 'etb-difforder';
-      if (opt.desc === options.diffDescending) rb.checked = true;
-      rb.addEventListener('change', function () {
-        if (!rb.checked) return;
-        options.diffDescending = opt.desc;
-        try { localStorage.setItem('moddingHelperPreviewDiffDesc', options.diffDescending ? '1' : '0'); } catch (e) {}
-        events.diffOrderChanged();
-      });
-      var txt = document.createElement('span');
+      var txt = document.createElement('option');
+      txt.value = opt.desc ? '1' : '0';
+      txt.selected = opt.desc === options.diffDescending;
       txt.id = opt.id; txt.textContent = electronText(opt.key);
-      lb.appendChild(rb);
-      lb.appendChild(document.createTextNode(' '));
-      lb.appendChild(txt);
-      diffOrderSection.appendChild(lb);
+      diffOrderSelect.appendChild(txt);
     });
+    diffOrderSelect.addEventListener('change', function () {
+      options.diffDescending = diffOrderSelect.value === '1';
+      try { localStorage.setItem('moddingHelperPreviewDiffDesc', options.diffDescending ? '1' : '0'); } catch (e) {}
+      events.diffOrderChanged();
+    });
+    diffOrderSection.appendChild(diffOrderSelect);
 
     /* 表示モード（ワイド / コンパクト）の切替。カードは別だがここでまとめて組む */
     if (typeof viewSettingsBody !== 'undefined' && viewSettingsBody) {
       var viewModeSection = document.createElement('div');
-      viewModeSection.className = 'etb-sfx-settings';
+      viewModeSection.className = 'etb-sfx-settings etb-settings-row';
       var viewModeTitle = document.createElement('div');
       viewModeTitle.className = 'etb-sfx-settings-title';
       viewModeTitle.id = 'etb-viewmode-title';
       viewModeTitle.textContent = electronText('electronDisplayMode');
       viewModeSection.appendChild(viewModeTitle);
+      var viewModeSelect = document.createElement('select');
+      viewModeSelect.id = 'etb-viewmode';
+      viewModeSelect.className = 'etb-settings-select';
+      viewModeSelect.setAttribute('aria-labelledby', viewModeTitle.id);
       [
         { mode: 'wide',    id: 'etb-viewmode-wide',    key: 'electronWide' },
         { mode: 'compact', id: 'etb-viewmode-compact', key: 'electronCompact' }
       ].forEach(function (opt) {
-        var lb = document.createElement('label');
-        lb.className = 'etb-sfx-opt';
-        var rb = document.createElement('input');
-        rb.type = 'radio'; rb.name = 'etb-viewmode';
-        if (opt.mode === display.getViewMode()) rb.checked = true;
-        rb.addEventListener('change', function () {
-          if (!rb.checked) return;
-          display.setViewMode(opt.mode);
-          try { localStorage.setItem('moddingHelperViewMode', display.getViewMode()); } catch (e) {}
-          display.applyViewModeUi();
-          /* ウィンドウサイズもモードに合わせる。
-             コンパクト → 標準のデスクトップサイズ / ワイド → 画面いっぱい。
-             どちらも固定ではないので、以後は自由にリサイズできる。 */
-          var api = window.electronAPI;
-          if (display.getViewMode() === 'compact') { if (api && api.standardSize) api.standardSize(); }
-          else if (api && api.maximizeFull) api.maximizeFull();
-        });
-        var txt = document.createElement('span');
+        var txt = document.createElement('option');
+        txt.value = opt.mode;
+        txt.selected = opt.mode === display.getViewMode();
         txt.id = opt.id; txt.textContent = electronText(opt.key);
-        lb.appendChild(rb);
-        lb.appendChild(document.createTextNode(' '));
-        lb.appendChild(txt);
-        viewModeSection.appendChild(lb);
+        viewModeSelect.appendChild(txt);
       });
+      viewModeSelect.addEventListener('change', function () {
+        display.setViewMode(viewModeSelect.value);
+        try { localStorage.setItem('moddingHelperViewMode', display.getViewMode()); } catch (e) {}
+        display.applyViewModeUi();
+        /* ウィンドウサイズもモードに合わせる。
+           コンパクト → 標準のデスクトップサイズ / ワイド → 画面いっぱい。
+           どちらも固定ではないので、以後は自由にリサイズできる。 */
+        var api = window.electronAPI;
+        if (display.getViewMode() === 'compact') { if (api && api.standardSize) api.standardSize(); }
+        else if (api && api.maximizeFull) api.maximizeFull();
+      });
+      viewModeSection.appendChild(viewModeSelect);
       viewSettingsBody.appendChild(viewModeSection);
 
       var tagDisplaySection = document.createElement('div');
-      tagDisplaySection.className = 'etb-sfx-settings';
+      tagDisplaySection.className = 'etb-sfx-settings etb-settings-row';
       var tagDisplayTitle = document.createElement('div');
       tagDisplayTitle.className = 'etb-sfx-settings-title';
       tagDisplayTitle.id = 'etb-tagdisplay-title';
       tagDisplayTitle.textContent = electronText('electronTagDisplay');
       tagDisplaySection.appendChild(tagDisplayTitle);
+      var tagDisplaySelect = document.createElement('select');
+      tagDisplaySelect.id = 'etb-tagdisplay';
+      tagDisplaySelect.className = 'etb-settings-select';
+      tagDisplaySelect.setAttribute('aria-labelledby', tagDisplayTitle.id);
       [
         { mode: 'text', id: 'etb-tagdisplay-text', key: 'electronTagDisplayText' },
         { mode: 'buttons', id: 'etb-tagdisplay-buttons', key: 'electronTagDisplayButtons' }
       ].forEach(function(opt) {
-        var label = document.createElement('label');
-        label.className = 'etb-sfx-opt';
-        var radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'etb-tagdisplay';
-        radio.value = opt.mode;
-        radio.checked = display.getTagDisplayMode() === opt.mode;
-        radio.addEventListener('change', function() {
-          if (!radio.checked) return;
-          display.setTagDisplayMode(opt.mode);
-          try { localStorage.setItem('moddingHelperTagDisplayMode', display.getTagDisplayMode()); } catch (e) {}
-          display.redrawMetadata();
-        });
-        var text = document.createElement('span');
+        var text = document.createElement('option');
+        text.value = opt.mode;
+        text.selected = display.getTagDisplayMode() === opt.mode;
         text.id = opt.id;
         text.textContent = electronText(opt.key);
-        label.appendChild(radio);
-        label.appendChild(document.createTextNode(' '));
-        label.appendChild(text);
-        tagDisplaySection.appendChild(label);
+        tagDisplaySelect.appendChild(text);
       });
+      tagDisplaySelect.addEventListener('change', function() {
+        display.setTagDisplayMode(tagDisplaySelect.value);
+        try { localStorage.setItem('moddingHelperTagDisplayMode', display.getTagDisplayMode()); } catch (e) {}
+        display.redrawMetadata();
+      });
+      tagDisplaySection.appendChild(tagDisplaySelect);
       viewSettingsBody.appendChild(tagDisplaySection);
     }
 
     previewSettingsBody.appendChild(diffOrderSection);
+
+    var judgementSection = document.createElement('div');
+    judgementSection.className = 'etb-sfx-settings etb-settings-row';
+    var judgementTitle = document.createElement('div');
+    judgementTitle.className = 'etb-sfx-settings-title';
+    judgementTitle.id = 'etb-preview-judgement-title';
+    judgementTitle.textContent = electronText('electronJudgementLine');
+    judgementSection.appendChild(judgementTitle);
+    var judgementSelect = document.createElement('select');
+    judgementSelect.id = 'etb-preview-judgement';
+    judgementSelect.className = 'etb-settings-select';
+    judgementSelect.setAttribute('aria-labelledby', judgementTitle.id);
+    [
+      { value: 'center', fraction: constants.judgeCenter, key: 'electronCenter' },
+      { value: 'middle', fraction: constants.judgeMiddle, key: 'electronJudgementMiddle' },
+      { value: 'left', fraction: constants.judgeLeft, key: 'electronLeft' }
+    ].forEach(function(opt) {
+      var item = document.createElement('option');
+      item.value = opt.value;
+      item.selected = options.judgementFraction === opt.fraction;
+      item.setAttribute('data-i18n', opt.key);
+      item.textContent = electronText(opt.key);
+      judgementSelect.appendChild(item);
+    });
+    judgementSelect.addEventListener('change', function() {
+      options.judgementFraction = judgementSelect.value === 'left' ? constants.judgeLeft
+        : judgementSelect.value === 'middle' ? constants.judgeMiddle : constants.judgeCenter;
+      try { localStorage.setItem('moddingHelperPreviewJudgeFrac', String(options.judgementFraction)); } catch (e) {}
+    });
+    judgementSection.appendChild(judgementSelect);
+    previewSettingsBody.appendChild(judgementSection);
 
     /* Diff の表示/非表示（読み込み中の譜面に応じて動的生成） */
     var diffVisSection = document.createElement('div');
@@ -204,16 +227,6 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
           options.fitLanes = checked;
           events.fitLanesChanged();
           try { localStorage.setItem('moddingHelperPreviewFitLanes', checked ? '1' : '0'); } catch (e) {}
-        }
-      },
-      {
-        id: 'etb-preview-judge-left-cb',
-        textId: 'etb-preview-judge-left-text',
-        key: 'electronPreviewLeftJudgementLine',
-        checked: options.judgementFraction === constants.judgeLeft,
-        change: function(checked) {
-          options.judgementFraction = checked ? constants.judgeLeft : constants.judgeCenter;
-          try { localStorage.setItem('moddingHelperPreviewJudgeFrac', String(options.judgementFraction)); } catch (e) {}
         }
       },
       {

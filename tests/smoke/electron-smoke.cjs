@@ -572,7 +572,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), false);
-  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judgement').value`), 'center');
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').checked`), false);
   assert.equal(await evaluate(main, `document.querySelector('input[name="etb-judgepos"]')`), null);
   assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column h3')).slice(0, 2)
@@ -612,7 +612,8 @@ app.whenReady().then(async () => {
     document.getElementById('etb-preview-transparent-sliders-cb').click();
     document.getElementById('etb-preview-kiai-cb').click();
     document.getElementById('etb-preview-timing-info-cb').click();
-    document.getElementById('etb-preview-judge-left-cb').click();
+    const judgement = document.getElementById('etb-preview-judgement');
+    judgement.value = 'left'; judgement.dispatchEvent(new Event('change'));
     document.getElementById('etb-notepad-upper-judgement-line').click();
     const volume = document.getElementById('etb-sfx-vol-input');
     volume.value = '73'; volume.dispatchEvent(new Event('input'));
@@ -625,10 +626,10 @@ app.whenReady().then(async () => {
     document.getElementById('etb-tab-preview').click();
   })()`);
   await until(async () => await evaluate(main, `window.__smokePreviewOptions?.transparentSliders === true && window.__smokePreviewOptions.highlightKiai === false && window.__smokePreviewOptions.showTimingInfo === true`), 'settings update preview drawing');
-  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.2`), 'left judgement checkbox updates preview');
-  await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').click(); true`);
-  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.5`), 'unchecked judgement checkbox centers preview');
-  await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').click(); true`);
+  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.2`), 'left judgement selection updates preview');
+  await evaluate(main, `const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'center'; judgement.dispatchEvent(new Event('change')); true`);
+  await until(async () => await evaluate(main, `window.__smokePreviewOptions.judgeFrac === 0.5`), 'center judgement selection centers preview');
+  await evaluate(main, `const judgement = document.getElementById('etb-preview-judgement'); judgement.value = 'left'; judgement.dispatchEvent(new Event('change')); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-sfx-vol-input').parentElement.querySelector('input[type=range]').value`), '73');
   await evaluate(main, `document.querySelector('#etb-diffvis-list input').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 0`), 'hidden preview diff');
@@ -893,7 +894,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-split-timingpoints').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), true);
-  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), true);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-judgement').value`), 'left');
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').checked`), true);
   await evaluate(main, `window.__spreadRebuildDiffList(); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-waveform-cb').checked`), false);
@@ -955,7 +956,7 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(main, `document.querySelectorAll('.etb-songs-option').length === 1`), 'wide Songs popup');
   await main.webContents.capturePage();
   fs.writeFileSync(path.join(output, 'songs-search-wide.png'), (await main.webContents.capturePage()).toPNG());
-  await evaluate(main, `const compact = document.getElementById('etb-viewmode-compact').closest('label').querySelector('input'); compact.checked = true; compact.dispatchEvent(new Event('change')); true`);
+  await evaluate(main, `const compact = document.getElementById('etb-viewmode'); compact.value = 'compact'; compact.dispatchEvent(new Event('change')); true`);
   await typeSongQuery();
   await until(async () => await evaluate(main, `!document.getElementById('etb-songs-popup').hidden && document.querySelectorAll('.etb-songs-option').length === 1`), 'compact Songs popup');
   assert.equal(await evaluate(main, `document.getElementById('etb-songs-search').parentElement.id`), 'etb-compact-bar');
@@ -972,7 +973,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperCheckSource')`), 'songs');
   await selectFile(main, oszFile, 'Archive [Oni].osu');
   assert.equal(await evaluate(main, `document.getElementById('osuSourceSelect').value`), 'file');
-  await evaluate(main, `const wide = document.getElementById('etb-viewmode-wide').closest('label').querySelector('input'); wide.checked = true; wide.dispatchEvent(new Event('change')); true`);
+  await evaluate(main, `const wide = document.getElementById('etb-viewmode'); wide.value = 'wide'; wide.dispatchEvent(new Event('change')); true`);
   console.log('PASS Songs search, taiko-only index, Unicode candidates, compact placement, BG, folder action, live updates and file fallback');
 
   await evaluate(main, `window.electronAPI.clearSkinOsuFolder()`);
