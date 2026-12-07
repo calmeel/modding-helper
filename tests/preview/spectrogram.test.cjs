@@ -125,8 +125,8 @@ test('renderer includes Nyquist, uses nearest-neighbor scaling, and keeps seek g
   assert.ok(events.indexOf('pixels-ready') < events.indexOf('resize'));
   assert.equal(events.at(-1), 'present');
   assert.equal(canvas.__playheadGeom.viewEnd, 2000);
-  assert.equal(core.taikoSpectrogramColumns(canvas), 460);
-  assert.equal(canvas.__playheadGeom.plot.width / canvas.__playheadGeom.plot.height, 5 / 3);
+  assert.equal(core.taikoSpectrogramColumns(canvas), 448);
+  assert.ok(Math.abs(canvas.__playheadGeom.plot.width / canvas.__playheadGeom.plot.height - 5 / 3) < 1e-12);
 });
 
 test('spectrogram height follows width at a fixed 5:3 plot ratio, independently of bitmap or viewport height', () => {
@@ -137,7 +137,7 @@ test('spectrogram height follows width at a fixed 5:3 plot ratio, independently 
     canvas.clientHeight = 9999; // Old bitmap or tall popout must not stretch the plot.
     core.taikoSpectrogramColumns(canvas);
     const layout = core.taikoSpectrogramLayout(canvas);
-    assert.equal(layout.plot.width / layout.plot.height, 5 / 3);
-    assert.equal(parseFloat(parent.style.height), (width - 140) * 3 / 5 + 32);
+    assert.ok(Math.abs(layout.plot.width / layout.plot.height - 5 / 3) < 1e-12);
+    assert.equal(parseFloat(parent.style.height), (width - 152) * 3 / 5 + 32);
   }
 });

@@ -173,10 +173,10 @@ function taikoSpectrogramLayout(canvas) {
     (wrap.parentElement && wrap.parentElement.clientWidth) || 800);
   // 添付のSpek既定表示の描画領域に合わせ、グラフ本体を横5:縦3に保つ。
   // 軸・凡例の余白は比率に含めない。高さをcanvasのbitmap寸法から逆算しない。
-  const plotWidth = Math.floor(width - 140);
+  const plotWidth = Math.floor(width - 152);
   const plotHeight = plotWidth * 3 / 5;
   return { width, height: plotHeight + 32,
-    plot: { left: 58, top: 8, width: plotWidth, height: plotHeight } };
+    plot: { left: 70, top: 8, width: plotWidth, height: plotHeight } };
 }
 
 function sizeTaikoSpectrogram(canvas) {
@@ -258,7 +258,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
 
   // 周波数の目盛り（横のうすい線＋「20 kHz」形式のラベル）。
   // 最上端はナイキスト周波数（=表示上限。44.1k→22.05kHz / 48k→24kHz）を必ず打つ。
-  ctx.font = "10px sans-serif";
+  ctx.font = "12px sans-serif";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 1;
   const stepHz = maxFreq > 12000 ? 5000 : (maxFreq > 4000 ? 2000 : 1000);
@@ -278,7 +278,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
     ctx.moveTo(plot.left, Math.round(y) + 0.5);
     ctx.lineTo(plot.left + plot.width, Math.round(y) + 0.5);
     ctx.stroke();
-    ctx.fillStyle = "#b8b8c2";
+    ctx.fillStyle = "#fff";
     ctx.textAlign = "right";
     ctx.fillText(fmtKHz(f), plot.left - 6, y);
   }
@@ -290,7 +290,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   const pad2 = function (n) { n = Math.floor(n); return (n < 10 ? "0" : "") + n; };
   for (let t = 0; t <= dur; t += tStep) {
     const x = plot.left + plot.width * (t / dur);
-    ctx.fillStyle = "#b8b8c2";
+    ctx.fillStyle = "#fff";
     ctx.fillText(pad2(t / 60) + ":" + pad2(t % 60), x, plot.top + plot.height + 4);
   }
 
@@ -307,6 +307,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
   ctx.strokeRect(barX + 0.5, barTop + 0.5, barW, barH);
   ctx.fillStyle = "#b8b8c2";
+  ctx.font = "10px sans-serif";
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   const dbStep = 20;
   for (let db = data.ceilDb; db >= data.floorDb - 1; db -= dbStep) {
