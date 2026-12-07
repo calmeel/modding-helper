@@ -504,6 +504,10 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     spreadGeom.n = 0;
     spreadGeom.rowCount = 0;
     spreadGeom.spectrogramHeight = 0;
+    spreadGeom.maxLaneScroll = 0;
+    spreadGeom.laneScroll = 0;
+    spreadGeom.diffLabelW = diffLabelW;
+    spreadGeom.viewportHeight = cssH;
     spreadGeom.hits = hits;
     spreadGeom.playX0 = playX0;
     canvas.__spreadGeom = spreadGeom;
@@ -513,13 +517,19 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     return;
   }
 
-  const topPad = 4, botPad = 4;
+  const baseTopPad = 4, botPad = 4;
   /* 大音符の直径は radius*3。上下に小節線とKiai発光が見える余白を足し、
-     譜面数が多くて入りきらない場合だけ均等割りに縮める。 */
+     縮小設定ONの場合だけ、譜面数に応じて均等割りに縮める。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
   const regularRows = n + (waveform ? 1 : 0);
-  const availH = (cssH - topPad - botPad) / rowCount;
-  const laneH  = Math.max(24, Math.min(rWant * 3.9, availH));
+  const availH = (cssH - baseTopPad - botPad) / rowCount;
+  const laneH = Math.max(24, opts.fitLanes ? Math.min(rWant * 3.9, availH) : rWant * 3.9);
+  // 最下部でもレーン境界に揃えられるよう、必要な移動量をレーン単位に切り上げる。
+  const maxLaneScroll = opts.fitLanes ? 0
+    : Math.ceil(Math.max(0, baseTopPad + rowCount * laneH + botPad - cssH) / laneH) * laneH;
+  const scrollRatio = Number.isFinite(opts.laneScrollRatio) ? Math.max(0, Math.min(1, opts.laneScrollRatio)) : 0;
+  const laneScroll = maxLaneScroll * scrollRatio;
+  const topPad = baseTopPad - laneScroll;
   const spectrumH = spectrogram ? laneH : 0;
   const spectrumY = topPad + regularRows * laneH;
   /* サークル半径は常に実機縮尺（等速表示でも同じ大きさ）。
@@ -992,6 +1002,10 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
      ノーツの上に被せて描いている＝見えていないので、ノーツ判定から除外させる。 */
   hits.length = hitCount;
   spreadGeom.topPad = topPad;
+  spreadGeom.maxLaneScroll = maxLaneScroll;
+  spreadGeom.laneScroll = laneScroll;
+  spreadGeom.diffLabelW = diffLabelW;
+  spreadGeom.viewportHeight = cssH;
   spreadGeom.laneH = laneH;
   spreadGeom.n = n;
   spreadGeom.rowCount = rowCount;

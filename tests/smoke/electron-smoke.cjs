@@ -521,7 +521,9 @@ app.whenReady().then(async () => {
     const originalIndex = slider.value;
     const zoomBefore = canvas.__spreadGeom.hits.map(hit => hit.x);
     const setIndex = index => { slider.value = String(index); slider.dispatchEvent(new Event('input')); };
-    const wheel = deltaY => canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, ctrlKey: true, cancelable: true }));
+    const rect = canvas.getBoundingClientRect();
+    const wheel = deltaY => canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, ctrlKey: true,
+      clientX: rect.left + canvas.__spreadGeom.playX0 + 10, clientY: rect.top + 20, cancelable: true }));
     setIndex(3);
     const prevented = !wheel(-100);
     const finer = [label.textContent, slider.value, localStorage.getItem('moddingHelperPreviewSnap')];
@@ -571,6 +573,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), false);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').checked`), false);
   assert.equal(await evaluate(main, `document.querySelector('input[name="etb-judgepos"]')`), null);
   assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('.etb-notepad-column h3')).slice(0, 2)
     .map(heading => getComputedStyle(heading).color)`), ['rgb(221, 221, 221)', 'rgb(221, 221, 221)']);
@@ -638,6 +641,68 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `!!window.__previewHiddenDiffs[window.__loadedDiffs[0].fileName]`), true);
   await evaluate(main, `document.querySelector('#etb-diffvis-list input').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom?.n === 1`), 'restored preview diff');
+  const normalLaneHeight = await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneH`);
+  await evaluate(main, `window.__smokeLaneDiffs = window.__loadedDiffs;
+    window.__loadedDiffs = Array.from({ length: 24 }, (_, i) => ({
+      ...window.__smokeLaneDiffs[0], fileName: 'Lane-' + i + '.osu',
+      text: window.__smokeLaneDiffs[0].text.replace(/Version:.*/, 'Version:Lane ' + i)
+    })); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.n === 24`), 'many preview lanes');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneH`), normalLaneHeight);
+  assert.ok(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.maxLaneScroll > 0`));
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-lanes-top.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const rect = canvas.getBoundingClientRect();
+    window.__smokeLaneTime = document.getElementById('etb-sb-time').textContent;
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: rect.left + 20, clientY: rect.bottom - 1 }));
+  })()`);
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneScroll`), 0);
+  await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const rect = canvas.getBoundingClientRect();
+    for (const deltaY of [25, 100000]) canvas.dispatchEvent(new WheelEvent('wheel', {
+      clientX: rect.left + 20, clientY: rect.top + 40, deltaY, cancelable: true }));
+  })()`);
+  await until(async () => await evaluate(main, `(() => { const g = document.getElementById('etb-spread-canvas').__spreadGeom;
+    return Math.abs(g.laneScroll - 2 * g.laneH) < 1e-6; })()`), 'name wheel scrolls one Diff per event');
+  await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const rect = canvas.getBoundingClientRect();
+    for (let i = 0; i < 2; i++) canvas.dispatchEvent(new WheelEvent('wheel', { clientX: rect.left + 20, clientY: rect.top + 40,
+      deltaY: -100000, cancelable: true }));
+  })()`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneScroll === 0`), 'name wheel returns to top');
+  await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: rect.left + 20, clientY: rect.top + 100 }));
+    window.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: rect.left + 20,
+      clientY: rect.top + 100 - canvas.__spreadGeom.maxLaneScroll }));
+    window.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+  })()`);
+  await until(async () => await evaluate(main, `(() => { const g = document.getElementById('etb-spread-canvas').__spreadGeom;
+    return g.laneScroll > 0 && Math.abs(g.laneScroll - g.maxLaneScroll) < 1e-6; })()`), 'name left drag reaches bottom lanes');
+  assert.equal(await evaluate(main, `window.__smokePreviewOptions.marquee`), null);
+  assert.equal(await evaluate(main, `document.getElementById('etb-sb-time').textContent === window.__smokeLaneTime`), true);
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-lanes-bottom.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.maxLaneScroll === 0`), 'fit lanes on');
+  assert.ok(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneH < ${normalLaneHeight}`));
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.topPad`), 4);
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-lanes-fit.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').click(); true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.maxLaneScroll > 0`), 'fit lanes off');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneH`), normalLaneHeight);
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.laneScroll`), 0);
+  await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').click();
+    window.__loadedDiffs = window.__smokeLaneDiffs; delete window.__smokeLaneDiffs; true`);
+  await until(async () => await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.n === 1`), 'restored lane fixture');
+  assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperPreviewFitLanes')`), '1');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); window.__smokeRestorePreviewDraw(); true`);
   console.log('PASS preview settings and notepad controller');
   await evaluate(main, `window.__maximizeEvents = 0; window.electronAPI.onMaximize(() => window.__maximizeEvents++);`);
@@ -829,6 +894,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-judge-left-cb').checked`), true);
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').checked`), true);
   await evaluate(main, `window.__spreadRebuildDiffList(); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-waveform-cb').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').checked`), true);

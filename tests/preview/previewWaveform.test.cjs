@@ -206,7 +206,7 @@ test('spectrum always uses the same height as Diff and waveform lanes', () => {
   } };
   for (const canvasHeight of [120, 300, 700]) {
     f.canvas.clientHeight = canvasHeight;
-    f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram });
+    f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram, fitLanes: true });
     const geom = f.canvas.__spreadGeom;
     assert.equal(geom.spectrogramHeight, geom.laneH);
     assert.equal(geom.spectrogramTop, 4 + 2 * geom.laneH);
@@ -218,6 +218,39 @@ test('spectrum always uses the same height as Diff and waveform lanes', () => {
   f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, spectrogram, svMode: true });
   assert.equal(f.canvas.__spreadGeom.spectrogramHeight, 0);
   assert.equal(f.canvas.__spreadGeom.rowCount, 1);
+});
+
+test('unfitted lanes retain their height and scroll notes, names and audio rows together', () => {
+  const f = drawingFixture();
+  const diffs = Array.from({ length: 12 }, (_, i) => ({ ...f.diff, name: 'Diff ' + i,
+    notes: [{ time: 500, kind: 'don' }] }));
+  f.scope.drawTaikoSpread(f.canvas, [diffs[0]], 500, f.opts);
+  const normalHeight = f.canvas.__spreadGeom.laneH;
+  const normalRadius = f.canvas.__spreadGeom.hits[0].r;
+  f.scope.drawTaikoSpread(f.canvas, diffs, 500, f.opts);
+  let geom = f.canvas.__spreadGeom;
+  assert.equal(geom.laneH, normalHeight);
+  assert.equal(geom.hits[0].r, normalRadius);
+  assert.ok(geom.maxLaneScroll > 0);
+  assert.equal(geom.topPad, 4);
+  const firstY = geom.hits[0].y;
+  const maxScroll = geom.maxLaneScroll;
+  f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...f.opts, laneScrollRatio: 1 });
+  geom = f.canvas.__spreadGeom;
+  assert.equal(geom.topPad, 4 - maxScroll);
+  assert.equal(geom.hits[0].y, firstY - maxScroll);
+  const bottom = geom.topPad + geom.rowCount * geom.laneH;
+  assert.ok(bottom <= f.canvas.clientHeight - 4 + 1e-7);
+  assert.ok(f.canvas.clientHeight - 4 - bottom < geom.laneH);
+  assert.ok(Math.abs(maxScroll / geom.laneH - Math.round(maxScroll / geom.laneH)) < 1e-7);
+  for (const svMode of [false, true]) {
+    f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...f.opts, fitLanes: true, laneScrollRatio: 1, svMode });
+    assert.ok(f.canvas.__spreadGeom.laneH < normalHeight);
+    assert.equal(f.canvas.__spreadGeom.topPad, 4);
+    assert.equal(f.canvas.__spreadGeom.maxLaneScroll, 0);
+  }
+  f.scope.drawTaikoSpread(f.canvas, [], 500, { waveform: null, laneScrollRatio: 1 });
+  assert.equal(f.canvas.__spreadGeom.maxLaneScroll, 0);
 });
 
 test('preview spectrum maps 1020ms to 1000ms at every zoom and samples only the shifted source range', () => {

@@ -33,7 +33,8 @@ function fixture(snap = 4) {
   const audio = { paused: true, currentTime: 1, duration: 10,
     pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } };
   let active = true, clock = 1000, lane = 0, copies = 0, toggles = 0, silences = 0, resets = 0, zoom = 1;
-  const snapSteps = [];
+  const snapSteps = [], laneScrolls = [];
+  let laneScrollRatio = 0;
   const scope = vm.createContext({ document, window, performance: { now: () => clock } });
   for (const file of ['previewHitTesting.js', 'previewInput.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../electron/inject', file), 'utf8'), scope);
@@ -42,6 +43,8 @@ function fixture(snap = 4) {
     isActive: () => active, getDiffs: () => diffs,
     getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => snap,
     stepSnap: direction => snapSteps.push(direction),
+    setLaneScroll: ratio => { laneScrollRatio = ratio; laneScrolls.push(ratio); },
+    getLaneScrollRatio: () => laneScrollRatio,
     getPxPerMs: () => zoom, setZoom: value => { zoom = value; },
     getTime: () => playback.manualTime, setManual: value => { playback.manualTime = value; },
     getAudio: () => audio, hasAudio: () => true, getDuration: () => 10000,
@@ -55,7 +58,7 @@ function fixture(snap = 4) {
   return { input, canvas, progress, document, window, playback, audio, noteA, noteB, noteC, click,
     setActive: value => { active = value; }, advance: ms => { clock += ms; },
     lane: () => lane, copies: () => copies, toggles: () => toggles,
-    silences: () => silences, resets: () => resets, zoom: () => zoom, snapSteps };
+    silences: () => silences, resets: () => resets, zoom: () => zoom, snapSteps, laneScrolls };
 }
 
 test('preview clicks toggle additive notes and replace selections across difficulties', () => {
@@ -72,6 +75,104 @@ test('preview clicks toggle additive notes and replace selections across difficu
   assert.equal(f.lane(), 1);
   f.click(150, 95);
   assert.equal(f.lane(), 1);
+});
+
+test('name wheel scrolls lanes cumulatively without seeking; hover alone does not scroll', () => {
+  const f = fixture();
+  const geom = f.canvas.__spreadGeom;
+  Object.assign(geom, { maxLaneScroll: 200, diffLabelW: 50, viewportHeight: 100 });
+  const hover = (x, y, extra = {}) => f.canvas.fire('mousemove', { clientX: x, clientY: y, ...extra });
+  hover(20, 0); hover(20, 50); hover(20, 100);
+  assert.deepEqual(f.laneScrolls, []);
+  f.audio.paused = false;
+  const wheel = (deltaY, extra = {}) => f.canvas.fire('wheel', { clientX: 20, clientY: 50, deltaY, ...extra });
+  assert.equal(wheel(25).prevented, true);
+  wheel(25);
+  wheel(1, { deltaMode: 1 });
+  wheel(-1, { deltaMode: 2 });
+  wheel(1000, { ctrlKey: true });
+  wheel(-1000);
+  wheel(0);
+  assert.deepEqual(f.laneScrolls, [0.2, 0.4, 0.6, 0.4, 0.6, 0.4]);
+  assert.deepEqual(f.snapSteps, []);
+  assert.equal(f.audio.paused, false);
+  assert.equal(f.audio.currentTime, 1);
+  assert.equal(f.silences(), 0);
+  assert.equal(f.resets(), 0);
+  assert.equal(f.playback.manualTime, 1000);
+  assert.equal(f.input.notes.length, 0);
+  geom.maxLaneScroll = 0;
+  assert.equal(wheel(100).prevented, true);
+  assert.equal(f.playback.manualTime, 1000, 'names never seek even when all lanes fit');
+  // スクロール後の描画座標と topPad に合わせて、クリック先のDiffも切り替わる。
+  geom.topPad = -40;
+  geom.hits.forEach(hit => { hit.y -= 40; });
+  f.click(70, 20);
+  assert.deepEqual(Array.from(f.input.notes), [f.noteC]);
+  f.click(150, 20);
+  assert.equal(f.lane(), 1);
+});
+
+test('name wheel aligns a partial drag to the next boundary within one lane in either direction', () => {
+  for (const laneH of [40, 93.6]) {
+    for (const deltaY of [-1, 1]) {
+      const f = fixture();
+      const maxLaneScroll = laneH * 5;
+      Object.assign(f.canvas.__spreadGeom, { laneH, maxLaneScroll, diffLabelW: 50, viewportHeight: 100 });
+      const offset = laneH * 1.25;
+      f.canvas.fire('mousedown', { clientX: 20, clientY: 50 });
+      f.window.fire('mousemove', { clientX: 20, clientY: 50 - offset });
+      f.window.fire('mouseup');
+      const wheel = () => f.canvas.fire('wheel', { clientX: 20, clientY: 50, deltaY });
+      wheel();
+      const expected = deltaY > 0 ? laneH * 2 : laneH;
+      assert.ok(Math.abs(f.laneScrolls.at(-1) * maxLaneScroll - expected) < 1e-7);
+      assert.ok(Math.abs(expected - offset) < laneH);
+      // 描画フレームを挟まない連続入力でも、現在の比率から次の境界を求める。
+      wheel();
+      assert.ok(Math.abs(f.laneScrolls.at(-1) * maxLaneScroll - (expected + deltaY * laneH)) < 1e-7);
+      for (let i = 0; i < 10; i++) wheel();
+      assert.equal(f.laneScrolls.at(-1), deltaY > 0 ? 1 : 0);
+      assert.equal(f.playback.manualTime, 1000);
+    }
+  }
+});
+
+test('left dragging names scrolls vertically without selecting notes or scrubbing audio', () => {
+  const f = fixture();
+  Object.assign(f.canvas.__spreadGeom, { maxLaneScroll: 200, diffLabelW: 50, viewportHeight: 100 });
+  f.audio.paused = false;
+  f.canvas.fire('mousedown', { button: 0, clientX: 20, clientY: 50 });
+  assert.equal(f.input.marquee, null);
+  f.window.fire('mousemove', { clientX: 120, clientY: 50 });
+  assert.deepEqual(f.laneScrolls, [], 'horizontal movement does not start vertical dragging');
+  f.window.fire('mousemove', { clientX: 120, clientY: 40 });
+  f.window.fire('mousemove', { clientX: 120, clientY: 100 });
+  f.window.fire('mousemove', { clientX: 120, clientY: -500 });
+  assert.deepEqual(f.laneScrolls, [0.05, 0, 1]);
+  assert.equal(f.input.marquee, null);
+  assert.equal(f.input.notes.length, 0);
+  assert.equal(f.audio.paused, false);
+  assert.equal(f.playback.dragging, false);
+  assert.equal(f.playback.manualTime, 1000);
+  f.window.fire('mouseup', { button: 0 });
+  f.window.fire('mousemove', { clientX: 120, clientY: 20 });
+  assert.deepEqual(f.laneScrolls, [0.05, 0, 1]);
+  f.canvas.__spreadGeom.maxLaneScroll = 0;
+  f.canvas.fire('mousedown', { button: 0, clientX: 20, clientY: 50 });
+  f.window.fire('mousemove', { clientX: 120, clientY: 90 });
+  f.window.fire('mouseup', { button: 0 });
+  assert.equal(f.playback.manualTime, 1000);
+  assert.equal(f.audio.paused, false);
+  f.canvas.fire('mousedown', { button: 2, clientX: 20, clientY: 50 });
+  f.window.fire('mousemove', { clientX: 120, clientY: 90 });
+  f.window.fire('mouseup', { button: 2 });
+  assert.equal(f.input.marquee, null);
+  assert.equal(f.input.notes.length, 0);
+  assert.equal(f.playback.manualTime, 1000);
+  assert.equal(f.audio.paused, false);
+  f.click(20, 60);
+  assert.equal(f.lane(), 1, 'a plain name click still selects the sound lane');
 });
 
 test('preview rectangle selection remains in its starting difficulty and clears on reload', () => {

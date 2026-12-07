@@ -174,11 +174,14 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     options.highlightKiai = true;
     options.showNc = true;
     options.showTimingInfo = false;
+    options.fitLanes = false;
+    var spLaneScrollRatio = 0;
     options.transparentSliders = false;
     try {
       if (localStorage.getItem('moddingHelperPreviewKiaiHighlight') === '0') options.highlightKiai = false;
       if (localStorage.getItem('moddingHelperPreviewNcCymbal') === '0') options.showNc = false;
       if (localStorage.getItem('moddingHelperPreviewTimingInfo') === '1') options.showTimingInfo = true;
+      if (localStorage.getItem('moddingHelperPreviewFitLanes') === '1') options.fitLanes = true;
       if (localStorage.getItem('moddingHelperPreviewTransparentSliders') === '1') options.transparentSliders = true;
     } catch (e) {}
     var spSynth = null;        // Web Audio シンセ/サンプルキット
@@ -279,7 +282,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
           spVisibleDiffsDirty = true;
         },
         visibilityChanged: function() { spVisibleDiffsDirty = true; saveHiddenDiffs(); },
-        timingInfoChanged: function() { spBaseSpeedKey = ''; }
+        timingInfoChanged: function() { spBaseSpeedKey = ''; },
+        fitLanesChanged: function() { spLaneScrollRatio = 0; }
       },
       sounds: {
         setupSkinSelection: function(host) {
@@ -333,6 +337,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       getRed: function () { return spreadRefRed(getSpreadDiffs()); },
       getSnap: function () { return spSnap; }, getPxPerMs: function () { return spPxPerMs; },
       stepSnap: stepSnap,
+      setLaneScroll: function(ratio) { spLaneScrollRatio = ratio; },
+      getLaneScrollRatio: function() { return spLaneScrollRatio; },
       setZoom: setSpZoom, getTime: getSpreadTime, setManual: function (t) { setSpreadManual(t); },
       getAudio: function () { return spAudio; }, hasAudio: function () { return !!spAudioSrcRef; },
       getDuration: function () { return getSpreadDuration(); },
@@ -351,6 +357,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var raw = window.__loadedDiffs;
       if (raw === spCacheRef) return spCacheDiffs;
       spCacheRef = raw;
+      spLaneScrollRatio = 0;
       previewInput.clearSelection(); // 譜面が差し替わったらノーツ参照が無効になる
       spCacheDiffs = prepareElectronPreviewDiffs(raw);
       sortSpreadDiffs(spCacheDiffs);
@@ -569,6 +576,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         highlightKiai: options.highlightKiai,
         showNcCymbal: options.showNc,
         showTimingInfo: options.showTimingInfo,
+        fitLanes: options.fitLanes,
+        laneScrollRatio: spLaneScrollRatio,
         transparentSliders: options.transparentSliders,
         isSelected: previewInput.notes.length ? previewInput.isSelected : null,
         marquee: previewInput.marquee,

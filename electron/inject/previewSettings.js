@@ -196,6 +196,17 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     otherSection.appendChild(otherTitle);
     [
       {
+        id: 'etb-preview-fit-lanes-cb',
+        textId: 'etb-preview-fit-lanes-text',
+        key: 'electronPreviewFitLanes',
+        checked: options.fitLanes,
+        change: function(checked) {
+          options.fitLanes = checked;
+          events.fitLanesChanged();
+          try { localStorage.setItem('moddingHelperPreviewFitLanes', checked ? '1' : '0'); } catch (e) {}
+        }
+      },
+      {
         id: 'etb-preview-judge-left-cb',
         textId: 'etb-preview-judge-left-text',
         key: 'electronPreviewLeftJudgementLine',

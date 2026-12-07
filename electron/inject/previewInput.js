@@ -2,7 +2,7 @@
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   getDiffs, getRed, getSnap, stepSnap, getPxPerMs, setZoom, getTime, setManual,
   getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
-  selectSoundLane, copyCurrentTimestamp, togglePlay }) {
+  selectSoundLane, copyCurrentTimestamp, togglePlay, setLaneScroll, getLaneScrollRatio }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
      選択は 1 難易度内に限定する（osu! のタイムスタンプが 1 譜面を指すため）。
      ノーツはオブジェクト参照で保持する。譜面を読み直すと配列ごと作り直され、
@@ -34,22 +34,48 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var spCanvasPos = hitTesting.point;
   var spHitTest = hitTesting.hitTest;
   var spHitsInRect = hitTesting.hitsInRect;
+  var isDiffNamePoint = function (p) {
+    var geom = spCanvas.__spreadGeom;
+    return geom && p.x >= 0 && p.x < geom.diffLabelW && p.y >= 0 && p.y <= geom.viewportHeight;
+  };
+  var laneScrollOffset = function (geom) {
+    return getLaneScrollRatio ? getLaneScrollRatio() * geom.maxLaneScroll : (geom.laneScroll || 0);
+  };
+  var setLaneScrollOffset = function (offset) {
+    var geom = spCanvas.__spreadGeom;
+    if (geom && geom.maxLaneScroll > 0 && setLaneScroll) {
+      setLaneScroll(Math.max(0, Math.min(1, offset / geom.maxLaneScroll)));
+    }
+  };
 
   /* マウス操作:
      - 左ドラッグ  = ノーツを範囲選択（ラバーバンド。開始したレーン内に限定）
      - 左クリック  = ノーツを選択 / 何も無い所は選択解除（＋効果音レーンの切替）
      - Ctrl+左     = 選択に追加・解除（クリック / ドラッグとも）
-     - 右ドラッグ  = スクラブ（右=戻る / 左=進む。開始時に音楽停止）
+     - 名前欄の左ドラッグ = レーンを上下へ移動（範囲選択は開始しない）
+     - プレイフィールドの右ドラッグ = スクラブ（右=戻る / 左=進む。開始時に音楽停止）
      閾値を超えて初めてドラッグ扱いにする。 */
   var SP_DRAG_THRESH = 5;
   var spPendingDown = false, spDownX = 0, spDownY = 0, spDragLastX = 0;
   var spPendingSel = false, spSelDragging = false;
   var spSelBase = null;    // Ctrl+ドラッグ開始時点の選択（これに足していく）
   var spSelDragDiff = null;
+  var spLaneDrag = null;
+  spCanvas.addEventListener('mouseleave', function () {
+    if (!playback.dragging && !spLaneDrag) spCanvas.style.cursor = '';
+  });
   spCanvas.addEventListener('mousedown', function (e) {
     /* ツールバー等に残ったフォーカスを外す（スペースが吸われないように） */
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
-    if (e.button === 2) {              // 右 = スクラブ
+    if (isDiffNamePoint(spCanvasPos(e))) {
+      if (e.button === 0) {
+        var geom = spCanvas.__spreadGeom;
+        spLaneDrag = { y: e.clientY, offset: laneScrollOffset(geom), started: false };
+      }
+      e.preventDefault();
+      return;
+    }
+    if (e.button === 2) {              // 名前欄以外の右 = スクラブ
       spPendingDown = true;
       spDownX = e.clientX; spDownY = e.clientY; spDragLastX = e.clientX;
       e.preventDefault();
@@ -73,6 +99,14 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     e.preventDefault();
   });
   window.addEventListener('mousemove', function (e) {
+    if (spLaneDrag) {
+      if (!spLaneDrag.started && Math.abs(e.clientY - spLaneDrag.y) < SP_DRAG_THRESH) return;
+      spLaneDrag.started = true;
+      setLaneScrollOffset(spLaneDrag.offset + spLaneDrag.y - e.clientY);
+      spCanvas.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
     /* 右ドラッグ = スクラブ */
     if (spPendingDown || playback.dragging) {
       if (!playback.dragging) {
@@ -107,6 +141,22 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     if (sel.length) spSelDiff = spSelDragDiff || spSelDiff;
   });
   window.addEventListener('mouseup', function (e) {
+    if (spLaneDrag) {
+      var moved = spLaneDrag.started;
+      spLaneDrag = null;
+      spCanvas.style.cursor = '';
+      // ドラッグしなかった場合は、従来どおりクリックした効果音レーンを選ぶ。
+      if (!moved) {
+        var p = spCanvasPos(e);
+        var geom = spCanvas.__spreadGeom;
+        if (isDiffNamePoint(p) && geom.laneH > 0) {
+          if (!e.ctrlKey && !e.metaKey) spClearSelection();
+          var idx = Math.floor((p.y - geom.topPad) / geom.laneH);
+          if (idx >= 0 && idx < geom.n) selectSoundLane(idx);
+        }
+      }
+      return;
+    }
     if (playback.dragging) { playback.dragging = false; spCanvas.style.cursor = ''; spPendingDown = false; return; }
     spPendingDown = false;
     if (!spPendingSel) return;
@@ -142,8 +192,21 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   /* 右ドラッグでコンテキストメニューが出ないように */
   spCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  /* ホイール: 通常=スナップ単位でシーク / Ctrl+ホイール=ビートスナップ変更 */
+  /* ホイール: 名前欄=レーン移動 / 通常=シーク / Ctrl=ビートスナップ変更 */
   spCanvas.addEventListener('wheel', function (e) {
+    if (isDiffNamePoint(spCanvasPos(e))) {
+      var geom = spCanvas.__spreadGeom;
+      if (e.deltaY !== 0 && geom.laneH > 0) {
+        var lanePosition = laneScrollOffset(geom) / geom.laneH;
+        // 比率との相互変換で生じる丸め誤差を、境界からのずれと扱わない。
+        var nearestLane = Math.round(lanePosition);
+        if (Math.abs(lanePosition - nearestLane) < 1e-9) lanePosition = nearestLane;
+        var nextLane = e.deltaY > 0 ? Math.floor(lanePosition) + 1 : Math.ceil(lanePosition) - 1;
+        setLaneScrollOffset(nextLane * geom.laneH);
+      }
+      e.preventDefault();
+      return;
+    }
     if (e.ctrlKey) {
       if (e.deltaY !== 0) stepSnap(e.deltaY < 0 ? 1 : -1);
       e.preventDefault();

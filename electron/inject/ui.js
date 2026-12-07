@@ -233,6 +233,7 @@
           set('etb-spread-snap-text',    'electronBeatSnapDivisor');
           set('etb-spread-sfx-text',     'electronHitSounds');
           set('etb-preview-other-title', 'electronOtherSettings');
+          set('etb-preview-fit-lanes-text', 'electronPreviewFitLanes');
           set('etb-preview-kiai-text',   'electronHighlightKiai');
           set('etb-preview-nc-text',     'electronHighlightNcBarlines');
           set('etb-preview-timing-info-text', 'electronShowPreviewTimingInfo');
