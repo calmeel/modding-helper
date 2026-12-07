@@ -3,7 +3,7 @@
 //   上段: BPM(赤)
 //   中段: BPM(赤) + SV(緑、赤より前面)
 //   下段: Bookmark(青) + プレビューポイント(黄)
-// 中段と下段の境界を白い時間軸とし、その周囲に kiai のオレンジ帯を表示する。
+// 中段と下段の境界を白い時間軸とし、その周囲に休息の白い帯と kiai のオレンジ帯を表示する。
 function paintTaikoProgressStatic(canvas, marks, durationMs, forcedCssW, forcedCssH, forcedDpr) {
   const wrap = canvas.parentElement || canvas;
   const cssW = forcedCssW || Math.max(40, canvas.clientWidth || wrap.clientWidth || 300);
@@ -41,6 +41,16 @@ function paintTaikoProgressStatic(canvas, marks, durationMs, forcedCssW, forcedC
     );
     ctx.restore();
   };
+
+  // 休息区間: kiai と同じ高さの帯を薄い白で塗る。
+  if (dur > 0 && marks && marks.breaks) {
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    for (const b of marks.breaks) {
+      const s = xOf(b.start);
+      const e = xOf(b.end);
+      if (e > s) ctx.fillRect(s, axisY - kiaiHalf, Math.max(1, e - s), kiaiHalf * 2);
+    }
+  }
 
   // kiai: 中段と下段の境界線の周囲だけをオレンジで塗る（全高は塗らない）
   if (dur > 0 && marks && marks.kiai) {
