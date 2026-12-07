@@ -253,6 +253,44 @@ test('unfitted lanes retain their height and scroll notes, names and audio rows 
   assert.equal(f.canvas.__spreadGeom.maxLaneScroll, 0);
 });
 
+test('compact lane height follows width, remains stable on vertical resize and keeps fit-all sizing', () => {
+  const f = drawingFixture();
+  const diffs = Array.from({ length: 12 }, (_, i) => ({ ...f.diff, name: 'Diff ' + i }));
+  const heights = [];
+  for (const [width, height] of [[1240, 660], [1000, 580], [800, 400]]) {
+    f.canvas.clientWidth = width;
+    f.canvas.clientHeight = height;
+    for (const svMode of [false, true]) {
+      const opts = { ...f.opts, svMode };
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, opts);
+      const wideHeight = f.canvas.__spreadGeom.laneH;
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...opts, laneHeightScale: 1.3 });
+      const geom = f.canvas.__spreadGeom;
+      const compactHeight = geom.laneH;
+      assert.ok(Math.abs(compactHeight / wideHeight - 1.3) < 1e-7);
+      if (!svMode) heights.push(compactHeight);
+      if (width === 1240) assert.ok(Math.abs((height - 8) / compactHeight - 7) < 0.5);
+      assert.ok(geom.maxLaneScroll > 0);
+      f.canvas.clientHeight = height + 100;
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...opts, laneHeightScale: 1.3 });
+      assert.equal(geom.laneH, compactHeight, 'vertical resize changes the visible count instead of lane height');
+      f.canvas.clientHeight = height;
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...opts, laneHeightScale: 1.3, laneScrollRatio: 1 });
+      const bottom = geom.topPad + geom.rowCount * geom.laneH;
+      assert.ok(bottom <= height - 4 + 1e-7);
+      assert.ok(height - 4 - bottom < geom.laneH);
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...opts, laneHeightScale: 1.3, fitLanes: true });
+      assert.equal(geom.maxLaneScroll, 0);
+      const fittedHeight = geom.laneH;
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, { ...opts, fitLanes: true });
+      assert.equal(geom.laneH, fittedHeight);
+      f.scope.drawTaikoSpread(f.canvas, diffs, 500, opts);
+      assert.equal(geom.laneH, wideHeight);
+    }
+  }
+  assert.ok(heights[0] > heights[1] && heights[1] > heights[2], 'narrower previews have shorter lanes');
+});
+
 test('preview spectrum maps 1020ms to 1000ms at every zoom and samples only the shifted source range', () => {
   const f = drawingFixture();
   const images = [], requests = [];

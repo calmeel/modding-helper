@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   clearSkinOsuFolder: () => ipcRenderer.invoke('skin-sounds-clear'),
   selectSoundSkin: name => ipcRenderer.invoke('skin-sounds-select', name),
   setLanguage: (lang) => ipcRenderer.send('app-language-changed', lang),
+  setViewMode: (mode) => ipcRenderer.send('app-view-mode-changed', mode),
+  onViewMode: (cb) => subscribe('app-view-mode-changed', cb),
   copyText: (text) => ipcRenderer.invoke('clipboard-write-text', String(text)),
   getPathForFile: (file) => webUtils.getPathForFile(file),
   onOsuMapInfo:  (cb) => subscribe('osu-map-info', cb),

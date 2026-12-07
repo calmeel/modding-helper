@@ -26,6 +26,7 @@ function createElectronDisplayModes({ text: electronText, getState, getMetadata,
     var { viewMode, panelMode } = getState();
     var layoutEl = document.getElementById('electron-layout');
     if (layoutEl) layoutEl.classList.toggle('etb-compact', viewMode === 'compact');
+    if (window.electronAPI && window.electronAPI.setViewMode) window.electronAPI.setViewMode(viewMode);
     diffOrderCard.setCompact(viewMode === 'compact');
     /* 同じボタンを移動し、可否・イベントを表示モード間で保持する。 */
     if (viewMode === 'compact') compactBar.insertBefore(mapActions, document.getElementById('etb-compact-drop'));

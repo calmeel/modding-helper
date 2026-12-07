@@ -446,7 +446,7 @@ function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPe
 }
 
 // diffs: [{name, notes, red}], currentTime: ms(or null)
-// opts: {pxPerMs, snap, emptyText, idleText}
+// opts: {pxPerMs, snap, emptyText, idleText, laneHeightScale}
 function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   opts = opts || {};
   const wrap = canvas.parentElement || canvas;
@@ -518,12 +518,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   }
 
   const baseTopPad = 4, botPad = 4;
-  /* 大音符の直径は radius*3。上下に小節線とKiai発光が見える余白を足し、
-     縮小設定ONの場合だけ、譜面数に応じて均等割りに縮める。 */
+  /* 横幅から求めた大音符の直径に余白と表示モードの倍率を掛ける。
+     全レーンを収める設定ONの場合は従来の縮小を優先する。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
   const regularRows = n + (waveform ? 1 : 0);
   const availH = (cssH - baseTopPad - botPad) / rowCount;
-  const laneH = Math.max(24, opts.fitLanes ? Math.min(rWant * 3.9, availH) : rWant * 3.9);
+  const laneHeightScale = Number.isFinite(opts.laneHeightScale) && opts.laneHeightScale > 0
+    ? opts.laneHeightScale : 1;
+  const defaultLaneH = rWant * 3.9 * laneHeightScale;
+  const laneH = Math.max(24, opts.fitLanes ? Math.min(rWant * 3.9, availH) : defaultLaneH);
   // 最下部でもレーン境界に揃えられるよう、必要な移動量をレーン単位に切り上げる。
   const maxLaneScroll = opts.fitLanes ? 0
     : Math.ceil(Math.max(0, baseTopPad + rowCount * laneH + botPad - cssH) / laneH) * laneH;

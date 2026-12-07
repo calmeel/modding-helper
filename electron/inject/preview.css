@@ -139,6 +139,28 @@
       .etb-spread-speed button:hover { background: #34343f; color: #ddd; }
       .etb-spread-speed button.active { background: #3a5bd0; border-color: #3a5bd0; color: #fff; }
 
+      /* コンパクト: 操作バーの文字・ボタン・余白を一段小さくする。 */
+      #electron-layout.etb-compact .etb-spread-toolbar,
+      #electron-layout.etb-compact .etb-spread-bottom {
+        gap: 8px;
+        padding: 4px 8px;
+        font-size: 13px;
+      }
+      #electron-layout.etb-compact .etb-spread-toolbar select { font-size: 13px; }
+      #electron-layout.etb-compact .etb-spread-zoom button {
+        width: 26px; height: 18px; font-size: 15px;
+      }
+      #electron-layout.etb-compact .etb-spread-right { gap: 10px; }
+      #electron-layout.etb-compact .etb-spread-meter,
+      #electron-layout.etb-compact .etb-spread-snap2 { padding: 3px 6px; }
+      #electron-layout.etb-compact .etb-sb-time { font-size: 14px; min-width: 73px; }
+      #electron-layout.etb-compact .etb-sb-pct { min-width: 43px; }
+      #electron-layout.etb-compact .etb-sb-controls button,
+      #electron-layout.etb-compact .etb-spread-speed button {
+        height: 24px; padding: 0 7px; font-size: 12px;
+      }
+      #electron-layout.etb-compact .etb-sb-controls button { min-width: 28px; }
+
       /* 設定モード: 移設したチェック対象選択をカードに馴染ませる */
       #etb-card-loadsettings .osu-source-settings {
         border: none !important;

@@ -19,6 +19,37 @@ const popoutWindows = { timing: null };
 const chartPopouts = {};  // chartId -> BrowserWindow（グラフ分離窓）
 let lastMapInfo = null;
 let lastTimingInfo = null;
+let viewMode = 'wide';
+
+function timingWindowSize(mode = viewMode) {
+  const compact = mode === 'compact';
+  const waHeight = screen.getPrimaryDisplay().workAreaSize.height;
+  return {
+    width: compact ? 210 : 230,
+    height: Math.min(compact ? 216 : 230, Math.max(240, waHeight - 40)),
+  };
+}
+
+function setViewMode(mode) {
+  if (mode !== 'wide' && mode !== 'compact') return;
+  const previousMode = viewMode;
+  viewMode = mode;
+  const win = popoutWindows.timing;
+  if (win && !win.isDestroyed()) {
+    if (previousMode !== viewMode) {
+      const previous = timingWindowSize(previousMode);
+      const size = timingWindowSize();
+      const [width] = win.getSize();
+      // 高さの固定を一旦解除し、新しい最小サイズと高さに切り替える。
+      win.setMaximumSize(0, 0);
+      win.setMinimumSize(size.width, size.height);
+      win.setSize(width <= previous.width ? size.width : Math.max(width, size.width), size.height);
+      win.setMaximumSize(0, size.height);
+    }
+    win.webContents.send('app-view-mode-changed', viewMode);
+  }
+}
+
 let lastChartSource = null;
 let chartSourceMode = 'file';
 let lastDiffOrder = { diffOrder: [], manualCategories: {} };
@@ -494,19 +525,15 @@ function openPopout(name, lang) {
     return;
   }
   const isEn = lang === 'en';
-  const conf = { width: 230, height: 230, title: isEn ? 'Real-time' : 'リアルタイム表示' };
-
-  // 画面の作業領域からはみ出さないよう高さをクランプ
-  const waHeight = screen.getPrimaryDisplay().workAreaSize.height;
-  const popHeight = Math.min(conf.height, Math.max(240, waHeight - 40));
+  const conf = { ...timingWindowSize(), title: isEn ? 'Real-time' : 'リアルタイム表示' };
 
   const pop = new BrowserWindow({
     width: conf.width,
-    height: popHeight,
+    height: conf.height,
     // リアルタイム表示窓: 最小サイズを現在サイズに固定し、高さは現在値で上限固定（横のみ拡張可）
     minWidth: conf.width,
-    minHeight: popHeight,
-    maxHeight: popHeight,
+    minHeight: conf.height,
+    maxHeight: conf.height,
     show: false,
     title: conf.title,
     backgroundColor: '#1e1e1e',
@@ -535,6 +562,7 @@ function openPopout(name, lang) {
   pop.webContents.on('did-finish-load', () => {
     if (pop.isDestroyed()) return;
     pop.webContents.send('osu-timing-info', lastTimingInfo);
+    pop.webContents.send('app-view-mode-changed', viewMode);
     if (!pop.isVisible()) pop.show();
   });
 
@@ -560,6 +588,7 @@ function closeAll() {
 module.exports = {
   init,
   broadcastOsuData,
+  setViewMode,
   setChartSourceFile,
   setChartSourceMode,
   setDiffOrder,

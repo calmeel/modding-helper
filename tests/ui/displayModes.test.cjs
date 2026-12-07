@@ -24,6 +24,7 @@ function element() {
 }
 function fixture() {
   const ids = {};
+  const viewModes = [];
   const get = id => ids[id] ||= element();
   const state = { viewMode: 'wide', panelMode: 'file', settingsMode: false, previewMode: false, notepadMode: false };
   let metadata = null, hidden = 0, refreshed = 0, rebuilt = 0, compact = false, notepad = false, preview = false;
@@ -33,6 +34,7 @@ function fixture() {
   compactBar.appendChild(get('etb-compact-meta'));
   compactBar.appendChild(get('etb-compact-drop'));
   const scope = vm.createContext({ document: { getElementById: get }, window: {
+    electronAPI: { setViewMode: mode => viewModes.push(mode) },
     __spreadRebuildDiffList: () => rebuilt++, __setSpreadActive: on => { preview = on; }
   } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../electron/inject/displayModes.js'), 'utf8'), scope);
@@ -43,7 +45,7 @@ function fixture() {
     notepad: { setActive: on => { notepad = on; } },
     hideAllPlayheads: () => hidden++, schedulePlayheadRefresh: () => refreshed++
   });
-  return { controller, state, get, actions, dropArea, fileBody, compactBar, head,
+  return { controller, state, get, actions, dropArea, fileBody, compactBar, head, viewModes,
     setMetadata: value => { metadata = value; },
     flags: () => ({ hidden, refreshed, rebuilt, compact, notepad, preview }) };
 }
@@ -97,6 +99,7 @@ test('compact mode relocates the existing map actions and drop area without repl
   assert.equal(f.dropArea.ondrop, handler);
   assert.equal(f.flags().compact, false);
   assert.equal(f.flags().refreshed, 3);
+  assert.deepEqual(f.viewModes, ['compact', 'compact', 'wide']);
 });
 
 test('compact metadata supports Unicode fallbacks and refreshes its empty state', () => {

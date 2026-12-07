@@ -286,6 +286,10 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on('app-language-changed', (event, lang) => updater.setLanguage(lang));
+  ipcMain.on('app-view-mode-changed', (event, mode) => {
+    if (!mainWin || mainWin.isDestroyed() || event.sender !== mainWin.webContents) return;
+    popouts.setViewMode(mode);
+  });
 
   ipcMain.on('win-minimize',  () => { if (mainWin) mainWin.minimize(); });
   /* 最大化の解除は「標準のデスクトップサイズ」に落とす。

@@ -28,6 +28,9 @@
   .osu-timing-value:hover { background: rgba(255,255,255,0.06); }
   .osu-timing-value.etb-copied { color: #6ee79a !important; background: rgba(74,222,128,0.16); }
   #osu-t-timing { font-size: 19px; color: #fff; letter-spacing: 0.02em; }
+  .etb-compact .osu-timing-label { font-size: 12px; }
+  .etb-compact .osu-timing-value { font-size: 14px; }
+  .etb-compact #osu-t-timing { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -74,6 +77,11 @@
 
       if (window.electronAPI && window.electronAPI.onTimingInfo) {
         window.electronAPI.onTimingInfo(renderTiming);
+      }
+      if (window.electronAPI && window.electronAPI.onViewMode) {
+        window.electronAPI.onViewMode(function (mode) {
+          root.classList.toggle('etb-compact', mode === 'compact');
+        });
       }
 
       /* 値をダブルクリックでクリップボードにコピー */
