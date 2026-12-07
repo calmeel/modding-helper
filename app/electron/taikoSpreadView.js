@@ -939,13 +939,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       let infoY = yMid - infoLineH;
       ctx.font = infoFontPx + "px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "#ff7777";
+      ctx.fillStyle = "#dfb3b3";
       ctx.fillText(info ? formatTaikoTimingBpm(info.bpm) : "—", tx, infoY);
       infoY += infoLineH;
-      ctx.fillStyle = "#75df91";
+      ctx.fillStyle = "#b6d2ba";
       ctx.fillText(info && info.sv != null ? "x" + info.sv.toFixed(2) : "—", tx, infoY);
       infoY += infoLineH;
-      ctx.fillStyle = "#a799ff";
+      ctx.fillStyle = "#c4b3df";
       ctx.fillText(info && info.volume != null ? Math.round(info.volume) + "%" : "—", tx, infoY);
       ctx.font = "13px sans-serif";
       ctx.textAlign = "left";
