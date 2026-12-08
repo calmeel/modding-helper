@@ -93,7 +93,7 @@ test('note labels stay centered and opaque after all bodies, with translucent he
   ].map((note, i) => ({ ...note, combo: i + 1, infoVolume: 80, infoSv: 1.01, infoSnapText: '1/8', vel: 0.3 }));
   const diff = { name: 'Oni', notes, red: [] };
   for (const svMode of [false, true]) {
-    for (const mode of ['none', 'combo', 'volume', 'sv', 'snap']) {
+    for (const mode of ['none', 'combo', 'volume', 'sv']) {
       events.length = 0;
       scope.drawTaikoSpread(canvas, [diff], 1000, { noteInfo: mode, svMode });
       const infoLabels = events.filter(e => e.type === 'text' &&
@@ -113,14 +113,46 @@ test('note labels stay centered and opaque after all bodies, with translucent he
       }
     }
   }
-  for (const count of [2, 3]) {
+  for (const count of [1, 2, 3]) {
     notes[0].infoSnapText = ['1/11', '1/13', '1/17'].slice(0, count).join('\n');
     events.length = 0;
     scope.drawTaikoSpread(canvas, [diff], 1000, { noteInfo: 'snap', fitLanes: true });
     const hit = canvas.__spreadGeom.hits.find(hit => hit.note === notes[0]);
-    const labels = events.filter(e => e.type === 'text' && /^1\/(11|13|17)$/.test(e.text));
+    const labels = events.filter(e => e.type === 'text' && /^(11|13|17)$/.test(e.text));
     assert.equal(labels.length, count);
-    assert.ok(labels.every(e => e.x === hit.x && Math.abs(e.y - hit.y) < hit.r));
-    assert.ok(Math.abs((labels[0].y + labels.at(-1).y) / 2 - hit.y) < 1e-9);
+    assert.ok(labels.every(e => Math.abs(e.x - hit.x) < hit.r && e.y > hit.y && e.y < hit.y + hit.r));
+    assert.ok(Math.abs((labels[0].x + labels.at(-1).x) / 2 - hit.x) < 1e-9);
   }
+});
+
+test('Snap fractions use equal numerator and denominator sizes and horizontal bars within the note', () => {
+  const scope = vm.createContext({});
+  load(scope, 'app/electron/taikoSpreadView.js');
+  const text = [], bars = [];
+  const ctx = {
+    save() {}, restore() {},
+    measureText(value) { return { width: value.length * parseFloat(this.font) * 0.6 }; },
+    fillText(value, x, y) { text.push({ value, x, y, size: parseFloat(this.font) }); },
+    fillRect(...args) { bars.push(args); },
+  };
+  for (const radius of [4, 12, 24]) {
+    for (const candidates of ['1/8', '1/10\n1/48', '1/11\n1/13\n1/17']) {
+      text.length = 0; bars.length = 0;
+      scope.drawTaikoSnapFractions(ctx, candidates, 100, 50, radius);
+      assert.equal(bars.length, candidates.split('\n').length);
+      for (let i = 0; i < text.length; i += 2) {
+        const numerator = text[i], denominator = text[i + 1];
+        assert.equal(numerator.value, '1');
+        assert.equal(numerator.size, denominator.size);
+        assert.equal(numerator.x, denominator.x);
+        assert.ok(numerator.y < bars[i / 2][1] && bars[i / 2][1] < denominator.y);
+        for (const label of [numerator, denominator]) {
+          assert.ok(Math.abs(label.x - 100) < radius);
+          assert.ok(Math.abs(label.y - 50) + label.size / 2 <= radius);
+        }
+      }
+      assert.ok(Math.abs((bars[0][0] + bars.at(-1)[0] + bars.at(-1)[2]) / 2 - 100) < 1e-9);
+    }
+  }
+  assert.equal(scope.taikoNoteInfoText({}, 'snap'), '？');
 });

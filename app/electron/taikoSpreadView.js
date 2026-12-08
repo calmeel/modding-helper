@@ -30,6 +30,37 @@ function taikoNoteInfoText(note, mode) {
   return '';
 }
 
+// Snap候補を横に並べ、分子と分母が同じ文字サイズの分数として円内へ収める。
+function drawTaikoSnapFractions(ctx, text, x, y, radius) {
+  const denominators = text.split('\n').map(line => line.slice(2));
+  const baseSize = Math.min(24, radius * 1.05) * 0.85;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = baseSize + 'px sans-serif';
+  const widths = denominators.map(value => ctx.measureText(value).width + baseSize * 0.2);
+  const gap = baseSize * 0.3;
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
+  const totalHeight = baseSize * 2.24;
+  const scale = Math.min(1, radius * 1.5 / totalWidth, radius * 1.55 / totalHeight);
+  const denominatorSize = baseSize * scale;
+  const numeratorSize = denominatorSize;
+  const height = totalHeight * scale;
+  let left = x - totalWidth * scale / 2;
+  for (let i = 0; i < denominators.length; i++) {
+    const width = widths[i] * scale;
+    const center = left + width / 2;
+    ctx.font = numeratorSize + 'px sans-serif';
+    ctx.fillText('1', center, y - height / 2 + numeratorSize / 2);
+    ctx.fillRect(left, y - height / 2 + numeratorSize + denominatorSize * 0.1,
+      width, Math.max(0.5, denominatorSize * 0.04));
+    ctx.font = denominatorSize + 'px sans-serif';
+    ctx.fillText(denominators[i], center, y + height / 2 - denominatorSize / 2);
+    left += width + gap * scale;
+  }
+  ctx.restore();
+}
+
 function taikoTruncate(ctx, text, maxW) {
   if (ctx.measureText(text).width <= maxW) return text;
   let s = text;
@@ -919,6 +950,10 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       for (let h = 0; h < hitCount; h++) {
         const hit = hits[h];
         const text = taikoNoteInfoText(hit.note, noteInfoMode);
+        if (noteInfoMode === 'snap' && text !== '？') {
+          drawTaikoSnapFractions(ctx, text, hit.x, hit.y, hit.r);
+          continue;
+        }
         const lines = text.split('\n');
         let fontSize = Math.max(1, Math.min(24, hit.r * 1.05) * 0.85);
         if (lines.length > 1) fontSize = Math.min(fontSize, hit.r * 1.65 / (lines.length * 1.1));
