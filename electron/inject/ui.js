@@ -235,6 +235,9 @@
           set('etb-spread-sfx-text',     'electronHitSounds');
           set('etb-spread-note-info-label', 'electronNoteInfo');
           set('etb-spread-note-info-none', 'electronNoteInfoNone');
+          set('etb-spread-note-info-combo', 'electronNoteInfoCombo');
+          set('etb-spread-note-info-volume', 'electronNoteInfoVolume');
+          set('etb-spread-note-info-snap', 'electronNoteInfoSnap');
           set('etb-preview-other-title', 'electronOtherSettings');
           set('etb-preview-fit-lanes-text', 'electronPreviewFitLanes');
           set('etb-preview-kiai-text',   'electronHighlightKiai');

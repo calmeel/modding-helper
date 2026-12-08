@@ -23,6 +23,7 @@ const TAIKO_COLORS = {
 const TAIKO_SWELL_FADE_OUT_MS = 300;
 
 function taikoNoteInfoText(note, mode) {
+  if (mode === 'snap') return note.infoSnapText || '？';
   if (mode === 'combo') return Number.isFinite(note.combo) ? String(note.combo) : '—';
   if (mode === 'volume') return Number.isFinite(note.infoVolume) ? String(note.infoVolume) : '—';
   if (mode === 'sv') return Number.isFinite(note.infoSv) ? note.infoSv.toFixed(2) : '—';
@@ -487,7 +488,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   const showNcCymbal = !!opts.showNcCymbal;   // NCシンバル位置(major小節線)の強調
   const highlightKiai = opts.highlightKiai !== false; // Kiai背景・判定枠の炎
   const transparentSliders = !!opts.transparentSliders;
-  const noteInfoMode = ['combo', 'volume', 'sv'].includes(opts.noteInfo) ? opts.noteInfo : 'none';
+  const noteInfoMode = ['combo', 'volume', 'sv', 'snap'].includes(opts.noteInfo) ? opts.noteInfo : 'none';
   const showNoteInfo = noteInfoMode !== 'none';
   /* クリック判定配列と要素は毎フレーム再利用する。密度の高い譜面で大量の短命
      オブジェクトを作り、周期的なGC停止を起こすことを避ける。 */
@@ -918,14 +919,20 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       for (let h = 0; h < hitCount; h++) {
         const hit = hits[h];
         const text = taikoNoteInfoText(hit.note, noteInfoMode);
-        const fontSize = Math.max(1, Math.min(24, hit.r * 1.05) * 0.85);
+        const lines = text.split('\n');
+        let fontSize = Math.max(1, Math.min(24, hit.r * 1.05) * 0.85);
+        if (lines.length > 1) fontSize = Math.min(fontSize, hit.r * 1.65 / (lines.length * 1.1));
         ctx.font = fontSize + 'px sans-serif';
-        const width = ctx.measureText(text).width;
+        const width = Math.max(...lines.map(line => ctx.measureText(line).width));
         const maxWidth = hit.r * 1.65 * 0.85;
         if (width > maxWidth) {
-          ctx.font = Math.max(1, fontSize * maxWidth / width) + 'px sans-serif';
+          fontSize = Math.max(1, fontSize * maxWidth / width);
+          ctx.font = fontSize + 'px sans-serif';
         }
-        ctx.fillText(text, hit.x, hit.y);
+        const lineHeight = fontSize * 1.1;
+        for (let line = 0; line < lines.length; line++) {
+          ctx.fillText(lines[line], hit.x, hit.y + (line - (lines.length - 1) / 2) * lineHeight);
+        }
       }
       ctx.restore();
     }

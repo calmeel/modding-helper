@@ -27,6 +27,10 @@ function prepareElectronPreviewDiffs(raw) {
         ? window.getTaikoTimingInfoAt(timingInfoPoints, note.time) : null;
       note.infoVolume = info && Number.isFinite(info.volume) ? Math.round(info.volume) : null;
       note.infoSv = info && Number.isFinite(info.sv) ? info.sv : null;
+      note.infoSnapText = typeof getTimingSnapDisplayCandidates === 'function'
+        ? getTimingSnapDisplayCandidates(note.time, red).map(function(snap) {
+          return '1/' + snap;
+        }).join('\n') : '';
     });
     var lastNoteEnd = null;
     if (notes.length) {

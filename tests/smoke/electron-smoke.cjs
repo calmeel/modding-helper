@@ -271,20 +271,24 @@ app.whenReady().then(async () => {
   const noteInfoSample = await evaluate(main, `(() => {
     const select = document.getElementById('etb-spread-note-info');
     if (select.value !== 'none') throw new Error('Note information must default to none');
-    for (const mode of ['combo', 'volume', 'sv', 'none']) {
+    if (!Array.from(select.options).some(option => option.value === 'snap')) throw new Error('Snap option missing');
+    for (const mode of ['combo', 'volume', 'sv', 'snap', 'none']) {
       select.value = mode;
       select.dispatchEvent(new Event('change'));
       if (localStorage.getItem('moddingHelperPreviewNoteInfo') !== mode) throw new Error('Note information not saved');
     }
     const canvas = document.createElement('canvas');
     Object.defineProperties(canvas, { clientWidth: { value: 1400 }, clientHeight: { value: 220 } });
-    const result = document.createElement('canvas'); result.width = 1400; result.height = 880;
+    const result = document.createElement('canvas'); result.width = 1400; result.height = 1100;
     const notes = [
       {time:1000, kind:'don'}, {time:1080, kind:'kat'}, {time:1160, kind:'don', big:true},
       {time:1400, kind:'drumroll', endTime:1800},
       {time:2000, kind:'denden', endTime:2600, requiredHits:12}
-    ].map((n,i) => ({...n, combo:i+1, infoVolume:80, infoSv:1.01, vel:0.3}));
-    ['none', 'combo', 'volume', 'sv'].forEach((mode, row) => {
+    ].map((n,i) => ({...n, combo:i+1, infoVolume:80, infoSv:1.01,
+      infoSnapText: i === 3 ? '1/10\\n1/48' : i === 4 ? '1/11\\n1/13\\n1/17' : '1/8', vel:0.3}));
+    const candidates = getTimingSnapDisplayCandidates(51, [{time:0, beatLength:500}]);
+    if (candidates.join(',') !== '10,48') throw new Error('Snap candidates not prepared');
+    ['none', 'combo', 'volume', 'sv', 'snap'].forEach((mode, row) => {
       drawTaikoSpread(canvas, [{name:mode, notes, red:[]}], 1000,
         {noteInfo:mode, pxPerMs:0.4, judgeFrac:0.15, highlightKiai:false});
       result.getContext('2d').drawImage(canvas, 0, row*220, 1400, 220);

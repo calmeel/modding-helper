@@ -16,7 +16,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     options.noteInfo = 'none';
     try {
       var storedNoteInfo = localStorage.getItem('moddingHelperPreviewNoteInfo');
-      if (['combo', 'volume', 'sv'].indexOf(storedNoteInfo) >= 0) options.noteInfo = storedNoteInfo;
+      if (['combo', 'volume', 'sv', 'snap'].indexOf(storedNoteInfo) >= 0) options.noteInfo = storedNoteInfo;
     } catch (e) {}
     var noteInfoSelect = spBar.querySelector('#etb-spread-note-info');
     noteInfoSelect.value = options.noteInfo;

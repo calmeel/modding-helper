@@ -10,6 +10,19 @@ function getBeatSnapCandidates(includeAdvancedSnaps = false) {
     : DEFAULT_BEAT_SNAPS;
 }
 
+// 表示用: 通常スナップは一致度、粗さの順で選び、特殊候補は最初の段階だけ返す。
+function getTimingSnapDisplayCandidates(time, timingPoints) {
+  const point = findCurrentTimingPoint(timingPoints, time);
+  if (!point || !Number.isFinite(time) || !Number.isFinite(point.time) ||
+      !Number.isFinite(point.beatLength) || point.beatLength <= 0) return [];
+  const normal = findOffsetSnapMatches(time, point, DEFAULT_BEAT_SNAPS);
+  normal.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff) || a.snap - b.snap);
+  if (normal.length) return [normal[0].snap];
+  const special = findSupplementalOffsetSnaps(time, point).map(match => match.snap);
+  // 同じ段階で粗い分割も一致する場合、その整数倍の分母は表示しない。
+  return special.filter(snap => !special.some(coarse => coarse < snap && snap % coarse === 0));
+}
+
 // Kiai and preview retain their own severity rules while sharing the same
 // candidates as the 1ms check. Invalid/missing timing is not an unknown snap.
 function analyzeTimingSnap(time, timingPoints) {

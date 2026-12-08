@@ -22,8 +22,13 @@ function createElectronPreviewLayout(outBody, electronText) {
     '<select id="etb-spread-note-info">' +
     '<option value="none" id="etb-spread-note-info-none" data-i18n="electronNoteInfoNone">' +
       electronText('electronNoteInfoNone') + '</option>' +
-    '<option value="combo">Combo</option><option value="volume">volume</option>' +
-    '<option value="sv">SV</option></select></label>' +
+    '<option value="combo" id="etb-spread-note-info-combo" data-i18n="electronNoteInfoCombo">' +
+      electronText('electronNoteInfoCombo') + '</option>' +
+    '<option value="volume" id="etb-spread-note-info-volume" data-i18n="electronNoteInfoVolume">' +
+      electronText('electronNoteInfoVolume') + '</option>' +
+    '<option value="sv">SV</option>' +
+    '<option value="snap" id="etb-spread-note-info-snap" data-i18n="electronNoteInfoSnap">' +
+      electronText('electronNoteInfoSnap') + '</option></select></label>' +
     /* 右: 小節/拍 + ビートスナップ(ドラッグ/マウスホイールで変更) */
     '<span class="etb-spread-right">' +
     '<span class="etb-spread-meter" id="etb-spread-meter" data-i18n-title="electronMeasureBeat" title="' +
