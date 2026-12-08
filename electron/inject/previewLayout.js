@@ -16,6 +16,14 @@ function createElectronPreviewLayout(outBody, electronText) {
     '<label class="etb-spread-sfx"><input type="checkbox" id="etb-spread-sfx-cb"> ' +
     '<span id="etb-spread-sfx-text" data-i18n="electronHitSounds">' +
       electronText('electronHitSounds') + '</span></label>' +
+    '<label class="etb-spread-note-info">' +
+    '<span id="etb-spread-note-info-label" data-i18n="electronNoteInfo">' +
+      electronText('electronNoteInfo') + '</span> ' +
+    '<select id="etb-spread-note-info">' +
+    '<option value="none" id="etb-spread-note-info-none" data-i18n="electronNoteInfoNone">' +
+      electronText('electronNoteInfoNone') + '</option>' +
+    '<option value="combo">Combo</option><option value="volume">volume</option>' +
+    '<option value="sv">SV</option></select></label>' +
     /* 右: 小節/拍 + ビートスナップ(ドラッグ/マウスホイールで変更) */
     '<span class="etb-spread-right">' +
     '<span class="etb-spread-meter" id="etb-spread-meter" data-i18n-title="electronMeasureBeat" title="' +

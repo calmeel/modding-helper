@@ -22,6 +22,12 @@ function prepareElectronPreviewDiffs(raw) {
       ? window.parseTaikoTimelineMarks(d.text) : null;
     var timingInfoPoints = window.parseTaikoTimingInfoPoints
       ? window.parseTaikoTimingInfoPoints(d.text) : [];
+    notes.forEach(function(note) {
+      var info = window.getTaikoTimingInfoAt
+        ? window.getTaikoTimingInfoAt(timingInfoPoints, note.time) : null;
+      note.infoVolume = info && Number.isFinite(info.volume) ? Math.round(info.volume) : null;
+      note.infoSv = info && Number.isFinite(info.sv) ? info.sv : null;
+    });
     var lastNoteEnd = null;
     if (notes.length) {
       var lastNote = notes[notes.length - 1];

@@ -22,6 +22,13 @@ const TAIKO_COLORS = {
 };
 const TAIKO_SWELL_FADE_OUT_MS = 300;
 
+function taikoNoteInfoText(note, mode) {
+  if (mode === 'combo') return Number.isFinite(note.combo) ? String(note.combo) : '—';
+  if (mode === 'volume') return Number.isFinite(note.infoVolume) ? String(note.infoVolume) : '—';
+  if (mode === 'sv') return Number.isFinite(note.infoSv) ? note.infoSv.toFixed(2) : '—';
+  return '';
+}
+
 function taikoTruncate(ctx, text, maxW) {
   if (ctx.measureText(text).width <= maxW) return text;
   let s = text;
@@ -480,6 +487,8 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   const showNcCymbal = !!opts.showNcCymbal;   // NCシンバル位置(major小節線)の強調
   const highlightKiai = opts.highlightKiai !== false; // Kiai背景・判定枠の炎
   const transparentSliders = !!opts.transparentSliders;
+  const noteInfoMode = ['combo', 'volume', 'sv'].includes(opts.noteInfo) ? opts.noteInfo : 'none';
+  const showNoteInfo = noteInfoMode !== 'none';
   /* クリック判定配列と要素は毎フレーム再利用する。密度の高い譜面で大量の短命
      オブジェクトを作り、周期的なGC停止を起こすことを避ける。 */
   const spreadGeom = canvas.__spreadGeom || {};
@@ -721,14 +730,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         const isDen = note.kind === "denden";
         const isRoll = note.kind === "drumroll" || note.kind === "denden";
         const endT = note.endTime != null ? note.endTime : note.time;
-        const isGameSwell = svMode && isDen;
+        // 情報表示中は風船も頭と胴体を分け、必要打数と情報をそれぞれの中央へ置く。
+        const isGameSwell = svMode && isDen && !showNoteInfo;
         let x, x2;
         if (svMode) {
           /* ゲーム画面表示: ノーツごとの速度(SV/BPM/SliderMultiplier)で位置を決める。
              SV により画面上の順序が入れ替わり得るので、時間による打ち切りはせず
              各ノーツの x 範囲で可視判定する。 */
           const vel = (note.vel != null && Number.isFinite(note.vel) && note.vel > 0) ? note.vel : 0.3;
-          if (isDen) {
+          if (isGameSwell) {
             /* stable の表示寿命 L(S) と共通プリエンプト P から予告開始を決める。
                接近中の位置は通常ノーツと同じ note.vel（SliderMultiplier / SV / BPM）で
                求め、S で判定枠へ到達した後は終了までそこに留める。
@@ -783,6 +793,15 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         } else if (isRoll) {
           const transparentRoll = transparentSliders && !isDen;
           ctx.fillStyle = isDen ? TAIKO_COLORS.denden : TAIKO_COLORS.roll; // スピナーは薄いグレー
+          ctx.save();
+          if (showNoteInfo) {
+            // 胴体の塗りが頭の半透明な円の下に残らないよう、頭だけ切り抜く。
+            ctx.beginPath();
+            ctx.rect(playX0 - r * 2, yTop, playX1 - playX0 + r * 4, laneH);
+            ctx.moveTo(x + r, yMid);
+            ctx.arc(x, yMid, r, 0, Math.PI * 2);
+            ctx.clip('evenodd');
+          }
           taikoCapsule(ctx, x, x2, yMid, r);
           if (transparentRoll) {
             ctx.strokeStyle = TAIKO_COLORS.rollOpaque;
@@ -795,6 +814,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
             ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
             taikoCapsule(ctx, x, x2, yMid, r); ctx.stroke();
           }
+          ctx.restore();
           /* 連打のティック（風船には無い）。時刻→位置は head/tail の線形補間で求めるので
              等速表示でも SV 適用表示でも同じコードで正しい位置になる。 */
           if (!isDen && note.tickSpacing > 0) {
@@ -835,7 +855,10 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
             if (cx < playX0 - r || cx > playX1 + r) continue;
             ctx.beginPath();
             ctx.arc(cx, yMid, r, 0, Math.PI * 2);
+            ctx.save();
+            if (showNoteInfo && cap === 0) ctx.globalAlpha = 0.7;
             ctx.fill(); ctx.stroke();
+            ctx.restore();
           }
           /* 風船は必要打数を本体の中央に出す。
              長い風船で端が画面外でも読めるよう、表示位置は画面内に寄せる。 */
@@ -860,10 +883,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
             }
           }
         } else {
+          ctx.save();
+          if (showNoteInfo) ctx.globalAlpha = 0.7;
           ctx.beginPath();
           ctx.fillStyle = note.kind === "kat" ? TAIKO_COLORS.kat : TAIKO_COLORS.don;
           ctx.arc(x, yMid, r, 0, Math.PI * 2); ctx.fill();
           ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
+          ctx.restore();
         }
         /* クリック判定用に、実際に描いた位置と大きさを残す
            （描画順のまま push するので、後ろの要素ほど前面） */
@@ -881,6 +907,27 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         hit.r = r;
         hitCount++;
       }
+    }
+    // 全ノーツ本体の後に文字を描き、隣の円による文字の塗りつぶしを防ぐ。
+    if (showNoteInfo) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let h = 0; h < hitCount; h++) {
+        const hit = hits[h];
+        const text = taikoNoteInfoText(hit.note, noteInfoMode);
+        const fontSize = Math.max(1, Math.min(24, hit.r * 1.05) * 0.85);
+        ctx.font = fontSize + 'px sans-serif';
+        const width = ctx.measureText(text).width;
+        const maxWidth = hit.r * 1.65 * 0.85;
+        if (width > maxWidth) {
+          ctx.font = Math.max(1, fontSize * maxWidth / width) + 'px sans-serif';
+        }
+        ctx.fillText(text, hit.x, hit.y);
+      }
+      ctx.restore();
     }
   }
   ctx.restore();

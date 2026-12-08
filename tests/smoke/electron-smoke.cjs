@@ -268,6 +268,32 @@ app.whenReady().then(async () => {
   })()`);
   fs.writeFileSync(path.join(output, 'kiai-glow-lanes.png'), Buffer.from(glowLanes, 'base64'));
 
+  const noteInfoSample = await evaluate(main, `(() => {
+    const select = document.getElementById('etb-spread-note-info');
+    if (select.value !== 'none') throw new Error('Note information must default to none');
+    for (const mode of ['combo', 'volume', 'sv', 'none']) {
+      select.value = mode;
+      select.dispatchEvent(new Event('change'));
+      if (localStorage.getItem('moddingHelperPreviewNoteInfo') !== mode) throw new Error('Note information not saved');
+    }
+    const canvas = document.createElement('canvas');
+    Object.defineProperties(canvas, { clientWidth: { value: 1400 }, clientHeight: { value: 220 } });
+    const result = document.createElement('canvas'); result.width = 1400; result.height = 880;
+    const notes = [
+      {time:1000, kind:'don'}, {time:1080, kind:'kat'}, {time:1160, kind:'don', big:true},
+      {time:1400, kind:'drumroll', endTime:1800},
+      {time:2000, kind:'denden', endTime:2600, requiredHits:12}
+    ].map((n,i) => ({...n, combo:i+1, infoVolume:80, infoSv:1.01, vel:0.3}));
+    ['none', 'combo', 'volume', 'sv'].forEach((mode, row) => {
+      drawTaikoSpread(canvas, [{name:mode, notes, red:[]}], 1000,
+        {noteInfo:mode, pxPerMs:0.4, judgeFrac:0.15, highlightKiai:false});
+      result.getContext('2d').drawImage(canvas, 0, row*220, 1400, 220);
+    });
+    return result.toDataURL('image/png').split(',')[1];
+  })()`);
+  fs.writeFileSync(path.join(output, 'note-information.png'), Buffer.from(noteInfoSample, 'base64'));
+  console.log('PASS note information default, switching, persistence and Canvas rendering');
+
   const osuFile = path.join(output, 'Test - Security update (Test) [Oni].osu');
   fs.writeFileSync(osuFile, beatmap);
   await selectFile(main, osuFile);

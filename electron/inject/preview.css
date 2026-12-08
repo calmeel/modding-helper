@@ -20,12 +20,14 @@
       }
       .etb-spread-toolbar {
         display: flex; align-items: center; gap: 14px;
+        flex-wrap: wrap;
         flex: 0 0 auto;
         padding: 6px 10px;
         border-bottom: 1px solid #2a2a33;
         font-size: 14px; color: #cfcfcf;
       }
       .etb-spread-toolbar .etb-spread-sfx { display: inline-flex; align-items: center; gap: 6px; }
+      .etb-spread-note-info { display: inline-flex; align-items: center; gap: 6px; }
       .etb-spread-toolbar .etb-spread-sfx { cursor: pointer; user-select: none; }
       .etb-spread-toolbar .etb-spread-sfx input { cursor: pointer; }
 

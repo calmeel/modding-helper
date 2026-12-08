@@ -233,6 +233,8 @@
           if (settingsBtn) settingsBtn.setAttribute('aria-label', electronText('electronSettings'));
           set('etb-spread-snap-text',    'electronBeatSnapDivisor');
           set('etb-spread-sfx-text',     'electronHitSounds');
+          set('etb-spread-note-info-label', 'electronNoteInfo');
+          set('etb-spread-note-info-none', 'electronNoteInfoNone');
           set('etb-preview-other-title', 'electronOtherSettings');
           set('etb-preview-fit-lanes-text', 'electronPreviewFitLanes');
           set('etb-preview-kiai-text',   'electronHighlightKiai');

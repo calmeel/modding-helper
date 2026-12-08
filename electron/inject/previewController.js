@@ -13,6 +13,17 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var previewLayout = createElectronPreviewLayout(outBody, electronText);
     var spBar = previewLayout.toolbar;
     var spCanvas = previewLayout.canvas;
+    options.noteInfo = 'none';
+    try {
+      var storedNoteInfo = localStorage.getItem('moddingHelperPreviewNoteInfo');
+      if (['combo', 'volume', 'sv'].indexOf(storedNoteInfo) >= 0) options.noteInfo = storedNoteInfo;
+    } catch (e) {}
+    var noteInfoSelect = spBar.querySelector('#etb-spread-note-info');
+    noteInfoSelect.value = options.noteInfo;
+    noteInfoSelect.addEventListener('change', function () {
+      options.noteInfo = noteInfoSelect.value;
+      try { localStorage.setItem('moddingHelperPreviewNoteInfo', options.noteInfo); } catch (e) {}
+    });
 
     /* 表示状態: スナップ分割・ズーム(pxPerMs)・再生速度 */
     var SP_SNAP_DIVS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16];
@@ -580,6 +591,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         laneHeightScale: getViewMode() === 'compact' ? 1.3 : 1,
         laneScrollRatio: spLaneScrollRatio,
         transparentSliders: options.transparentSliders,
+        noteInfo: options.noteInfo,
         isSelected: previewInput.notes.length ? previewInput.isSelected : null,
         marquee: previewInput.marquee,
         waveform: options.showWaveform && !spSvMode && allDiffs.length
