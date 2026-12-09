@@ -12,6 +12,8 @@
     "test:electron": "electron tests/smoke/electron-smoke.cjs",
     "build:userscript": "node userscripts/build.cjs",
     "check:userscript": "node userscripts/build.cjs --check",
+    "generate:gder-tags": "node checks/metadata/data/generate-gder-tag-rules.cjs",
+    "check:gder-tags": "node checks/metadata/data/generate-gder-tag-rules.cjs --check",
     "licenses:generate": "node third-party-licenses/scripts/third-party-notices.cjs",
     "licenses:check": "node third-party-licenses/scripts/third-party-notices.cjs --check",
     "prebuild:electron": "node -e \"require('electron')\"",
@@ -104,6 +106,7 @@
     "electron": "^45.2.3",
     "electron-builder": "^26.18.1",
     "png-to-ico": "^3.0.2",
+    "read-excel-file": "9.3.25",
     "sharp": "^0.35.5"
   },
   "dependencies": {
