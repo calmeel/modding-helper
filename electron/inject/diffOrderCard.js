@@ -23,18 +23,21 @@ function createElectronDiffOrderCard(electronText) {
   }
 
   /* Electronだけ表形式にする。ブラウザ用フォーマッターは変更しない。 */
-  window.formatSpreadDiffOrderTable = function(results, t, diffOrder, manualCategories) {
+  window.formatSpreadDiffOrderTable = function(results, t, diffOrder, manualCategories, excludedDiffs) {
     if (!results.length) return t('noOsuFiles');
-    var sorted = diffOrder ? applySpreadDiffOrder(results, diffOrder) : sortSpreadResults(results);
+    var excluded = new Set(excludedDiffs || []);
+    var sorted = getSpreadOrderRows(results, diffOrder, excludedDiffs);
+    var activeCount = sorted.filter(function(r) { return !excluded.has(r.fileName); }).length;
     var rows = sorted.map(function(result, index) {
       var file = escapeHtml(result.fileName);
       var name = escapeHtml(getDifficultyNameText(result.fileName));
-      var category = getSpreadEffectiveCategory(result, manualCategories || {});
-      return '<tr><td>' + (index + 1) + '</td><td class="etb-order-move">' +
+      var isExcluded = excluded.has(result.fileName);
+      var category = isExcluded ? 'excluded' : getSpreadEffectiveCategory(result, manualCategories || {});
+      return '<tr' + (isExcluded ? ' style="opacity:0.55"' : '') + '><td>' + (isExcluded ? '—' : index + 1) + '</td><td class="etb-order-move">' +
         '<button type="button" class="spread-order-button" data-spread-order-action="up" data-file-name="' + file + '"' +
-          (index === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button>' +
+          (isExcluded || index === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button>' +
         '<button type="button" class="spread-order-button" data-spread-order-action="down" data-file-name="' + file + '"' +
-          (index === sorted.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' +
+          (isExcluded || index === activeCount - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' +
         '</td><td class="etb-order-name"><span class="diff-name">' + name + '</span></td><td>' +
         formatSpreadCategorySelect(result.fileName, category, t) + '</td></tr>';
     }).join('');

@@ -98,8 +98,21 @@ async function analyzeOszFile(file, options = {}) {
   const audioDurationCache = new Map();
   const bgImageTypeCache = new Map();
 
+  const allSources = [];
   for (const entry of osuFiles) {
     const text = await entry.async("text");
+    if (isTaikoMode(parseMode(text))) allSources.push({ fileName: entry.name, text });
+  }
+  const excluded = new Set(await options.prepareSources?.(allSources) || []);
+  const diffCatalog = allSources.map(source => {
+    registerDifficultyName(source.fileName, source.text);
+    return { fileName: source.fileName, sortInfo: getSpreadSortInfo(source.fileName),
+      noteCount: countCircleNotes(source.text) };
+  });
+  for (const source of allSources) {
+    if (excluded.has(source.fileName)) continue;
+    const entry = zip.files[source.fileName];
+    const text = source.text;
     registerDifficultyName(entry.name, text);
     const mode = parseMode(text);
 
@@ -223,6 +236,7 @@ async function analyzeOszFile(file, options = {}) {
   }
 
   return {
+    allSources, diffCatalog,
     clapWhistleResults,
     coordinateResults,
     shiftResults,
@@ -268,7 +282,13 @@ async function processFile(file, options = {}) {
       return createEmptyProcessResult();
     }
 
+    const allSources = [{ text, fileName: file.name }];
+    const excluded = new Set(await options.prepareSources?.(allSources) || []);
+    const diffCatalog = [{ fileName: file.name, sortInfo: getSpreadSortInfo(file.name),
+      noteCount: countCircleNotes(text) }];
+    if (excluded.has(file.name)) return { ...createEmptyProcessResult(), allSources, diffCatalog };
     return {
+      allSources, diffCatalog,
       clapWhistle: [
         runClapWhistleCheck(text, file.name)
       ],
@@ -364,6 +384,7 @@ async function processFile(file, options = {}) {
     const analyzed = await analyzeOszFile(file, options);
 
     return {
+      allSources: analyzed.allSources, diffCatalog: analyzed.diffCatalog,
       clapWhistle: analyzed.clapWhistleResults,
       coordinates: analyzed.coordinateResults,
       offsetSources: analyzed.offsetSources,

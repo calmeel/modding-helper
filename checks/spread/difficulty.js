@@ -125,6 +125,9 @@ function serializeSpreadDiffPreferences(sources, preferences) {
   return {
     keyType: 'version',
     diffOrder: preferences.diffOrder.map(name => versions.get(name)).filter(Boolean),
+    ...(Array.isArray(preferences.excludedDiffs) ? {
+      excludedDiffs: preferences.excludedDiffs.map(name => versions.get(name)).filter(Boolean)
+    } : {}),
     ...(Array.isArray(preferences.hiddenDiffs) ? {
       hiddenDiffs: preferences.hiddenDiffs.map(name => versions.get(name)).filter(Boolean)
     } : {}),
@@ -141,6 +144,9 @@ function resolveSpreadDiffPreferences(sources, saved) {
     [parseMetadataValue(source.text, 'Version'), source.fileName]));
   return {
     diffOrder: saved.diffOrder.map(version => files.get(version)).filter(Boolean),
+    ...(Array.isArray(saved.excludedDiffs) ? {
+      excludedDiffs: saved.excludedDiffs.map(version => files.get(version)).filter(Boolean)
+    } : {}),
     ...(Array.isArray(saved.hiddenDiffs) ? {
       hiddenDiffs: saved.hiddenDiffs.map(version => files.get(version)).filter(Boolean)
     } : {}),
@@ -154,12 +160,14 @@ function restoreSpreadDiffPreferences(results, saved) {
   const automatic = createSpreadDiffOrder(results);
   if (!saved) return { diffOrder: automatic, manualCategories: {} };
   const present = new Set(automatic);
+  const exclusion = Array.isArray(saved.excludedDiffs)
+    ? { excludedDiffs: [...new Set(saved.excludedDiffs.filter(name => present.has(name)))] } : {};
   const visibility = Array.isArray(saved.hiddenDiffs)
     ? { hiddenDiffs: [...new Set(saved.hiddenDiffs.filter(name => present.has(name)))] } : {};
   const manualCategories = Object.fromEntries(Object.entries(saved.manualCategories || {})
     .filter(([name, category]) => present.has(name) && Object.prototype.hasOwnProperty.call(SPREAD_CATEGORY_ORDER, category)));
   let diffOrder = [...new Set((saved.diffOrder || []).filter(name => present.has(name)))];
-  if (!diffOrder.length) return { diffOrder: automatic, manualCategories, ...visibility };
+  if (!diffOrder.length) return { diffOrder: automatic, manualCategories, ...visibility, ...exclusion };
   // 既存Diff同士の順番を保ち、新規Diffだけ自動判定のカテゴリへ差し込む。
   for (const name of automatic) {
     if (diffOrder.includes(name)) continue;
@@ -167,7 +175,7 @@ function restoreSpreadDiffPreferences(results, saved) {
     diffOrder = moveSpreadDiffToCategory(diffOrder, results, name,
       getSpreadEffectiveCategory(result, manualCategories), manualCategories);
   }
-  return { diffOrder, manualCategories, ...visibility };
+  return { diffOrder, manualCategories, ...visibility, ...exclusion };
 }
 
 function applySpreadDiffOrder(results, diffOrder) {
@@ -359,3 +367,10 @@ function moveSpreadDiffToCategory(diffOrder, results, fileName, category, manual
   return withoutTarget;
 }
 
+
+// Diff順の管理には全Diffを残し、除外中の行を末尾にまとめる。
+function getSpreadOrderRows(results, diffOrder, excludedDiffs = []) {
+  const excluded = new Set(excludedDiffs);
+  const sorted = diffOrder ? applySpreadDiffOrder(results, diffOrder) : sortSpreadResults(results);
+  return [...sorted.filter(r => !excluded.has(r.fileName)), ...sorted.filter(r => excluded.has(r.fileName))];
+}

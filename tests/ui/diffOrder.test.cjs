@@ -161,3 +161,33 @@ test('detached charts receive current order on opening and later replacement ord
   popouts.setDiffOrder({ diffOrder: [1] });
   assert.equal(payloads().length, 2);
 });
+
+
+test('excluded Diffs remain recoverable, do not move, and survive automatic ordering', () => {
+  const ctx = context();
+  const handlers = {};
+  const input = [map('Kantan'), map('Oni')];
+  const state = { spread: { results: [input[1]], allResults: input,
+    diffOrder: names(input), manualCategories: {}, excludedDiffs: [] } };
+  let analyses = 0;
+  ctx.setupSpreadOrderControls({ state, dom: {
+    spreadResetOrderButton: { addEventListener: (_, cb) => handlers.reset = cb },
+    spreadOrderOutput: { addEventListener: (event, cb) => handlers[event] = cb }
+  }, onExclusionChanged: () => analyses++, onOrderChanged: () => {} });
+  const choose = value => handlers.change({ target: { closest: () => ({ value,
+    dataset: { fileName: input[0].fileName } }) } });
+  choose('excluded');
+  assert.deepEqual(Array.from(state.spread.excludedDiffs), [input[0].fileName]);
+  assert.equal(state.spread.manualCategories[input[0].fileName], undefined);
+  assert.deepEqual(names(ctx.getSpreadOrderRows(input, state.spread.diffOrder,
+    state.spread.excludedDiffs)), [input[1].fileName, input[0].fileName]);
+  const html = ctx.formatSpreadDiffOrderTable(input, key => key,
+    state.spread.diffOrder, {}, state.spread.excludedDiffs);
+  assert.match(html, /value="excluded" selected/);
+  handlers.reset();
+  assert.deepEqual(Array.from(state.spread.excludedDiffs), [input[0].fileName]);
+  choose('futsuu');
+  assert.equal(state.spread.excludedDiffs.length, 0);
+  assert.equal(state.spread.manualCategories[input[0].fileName], 'futsuu');
+  assert.equal(analyses, 2);
+});

@@ -1,19 +1,20 @@
-function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategories = {}) {
+function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategories = {}, excludedDiffs = []) {
   if (!results.length) {
     return t("noOsuFiles");
   }
 
-  const sortedResults = diffOrder
-    ? applySpreadDiffOrder(results, diffOrder)
-    : sortSpreadResults(results);
+  const excluded = new Set(excludedDiffs);
+  const sortedResults = getSpreadOrderRows(results, diffOrder, excludedDiffs);
+  const activeCount = sortedResults.filter(r => !excluded.has(r.fileName)).length;
 
   const rows = sortedResults.map((result, index) => {
-    const order = String(index + 1);
+    const isExcluded = excluded.has(result.fileName);
+    const order = isExcluded ? '—' : String(index + 1);
     const diff = getDifficultyNameText(result.fileName);
     const estimated = formatSpreadSortLabel(result.sortInfo, t);
-    const category = getSpreadEffectiveCategory(result, manualCategories);
+    const category = isExcluded ? 'excluded' : getSpreadEffectiveCategory(result, manualCategories);
 
-    return { result, order, diff, estimated, category, index };
+    return { result, order, diff, estimated, category, index, isExcluded };
   });
 
   const headers = {
@@ -51,8 +52,8 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   );
 
   for (const row of rows) {
-    const upDisabled = row.index === 0 ? " disabled" : "";
-    const downDisabled = row.index === rows.length - 1 ? " disabled" : "";
+    const upDisabled = row.isExcluded || row.index === 0 ? " disabled" : "";
+    const downDisabled = row.isExcluded || row.index === activeCount - 1 ? " disabled" : "";
 
     const moveButtons =
       `<button class="spread-order-button" data-spread-order-action="up" data-file-name="${escapeHtml(row.result.fileName)}"${upDisabled}>↑</button>` +
@@ -64,11 +65,12 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
     lines.push(
+      (row.isExcluded ? '<span style="opacity:0.55">' : '') +
       `${padStartVisual(row.order, widths.order)} | ` +
       `${moveButtons} | ` +
       `${diffText} | ` +
       `${categorySelect} | ` +
-      `${padEndVisual(row.estimated, widths.estimated)}`
+      `${padEndVisual(row.estimated, widths.estimated)}` + (row.isExcluded ? '</span>' : '')
     );
   }
 
@@ -82,7 +84,8 @@ function formatSpreadCategorySelect(fileName, selectedCategory, t) {
     ["muzukashii", "Muzukashii"],
     ["oni", "Oni"],
     ["innerPlus", "Inner Oni+"],
-    ["unknown", t("summaryUnknown")]
+    ["unknown", t("summaryUnknown")],
+    ["excluded", t("spreadExcludeFromAnalysis")]
   ];
 
   const extraClass = selectedCategory === "unknown"

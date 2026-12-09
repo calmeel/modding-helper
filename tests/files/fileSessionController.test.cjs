@@ -225,3 +225,33 @@ test('early difficulty list restores saved versions without publishing incomplet
   assert.equal(f.dom.spreadResetOrderButton.disabled, false);
   assert.equal(attributes.has('aria-busy'), false);
 });
+
+
+test('exclusion reanalysis keeps all Diff preferences and clears derived comparison sources', async () => {
+  const f = fixture();
+  const sources = ['Kantan', 'Oni'].map(name => f.result(name).offsetSources[0]);
+  f.scope.processFile = async (file, options) => {
+    const excluded = await options.prepareSources(sources);
+    const active = sources.filter(s => !excluded.includes(s.fileName));
+    return { allSources: sources, diffCatalog: sources.map(s => ({ fileName: s.fileName })),
+      offsetSources: active, spread: active, offsetWaveformSources: [],
+      doubleSvSources: active, svVolumeSources: active };
+  };
+  await f.controller.handleFile({ name: 'set.osz' });
+  f.state.spread.manualCategories['Kantan.osu'] = 'futsuu';
+  f.state.spread.hiddenDiffs = ['Oni.osu'];
+  f.state.spread.excludedDiffs = ['Kantan.osu', 'Oni.osu'];
+  await f.controller.refreshAnalysis();
+  assert.equal(f.state.offsetSources.length, 0);
+  assert.equal(f.state.doubleSvSources.length, 0);
+  assert.equal(f.scope.window.__loadedDiffs.length, 0);
+  assert.equal(f.scope.window.__allAnalysisDiffsExcluded, true);
+  assert.equal(f.state.spread.allResults.length, 2);
+  assert.equal(f.state.spread.diffOrder.length, 2);
+  assert.deepEqual(plain(f.state.spread.hiddenDiffs), ['Oni.osu']);
+  f.state.spread.excludedDiffs = [];
+  await f.controller.refreshAnalysis();
+  assert.equal(f.state.offsetSources.length, 2);
+  assert.equal(f.state.spread.manualCategories['Kantan.osu'], 'futsuu');
+  assert.equal(f.scope.window.__allAnalysisDiffsExcluded, false);
+});

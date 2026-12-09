@@ -804,6 +804,26 @@ app.whenReady().then(async () => {
   assert.equal(openedLinks.at(-1), 'osu://edit/02:34:567');
   console.log('PASS chart timestamp click and navigation');
 
+  // Diff exclusion updates checks and the preview while keeping its recovery control.
+  const chooseAnalysisCategory = async (win, value) => {
+    await evaluate(win, `(() => {
+      const select = document.querySelector('#spreadOrderOutput .spread-category-select');
+      select.value = ${JSON.stringify(value)};
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await until(async () => await evaluate(win, `!document.getElementById('spreadOrderOutput').inert &&
+      window.__loadedDiffs.length === ${value === 'excluded' ? 0 : 1}`), 'analysis exclusion refresh');
+  };
+  await chooseAnalysisCategory(main, 'excluded');
+  assert.equal(await evaluate(main, `document.querySelector('#spreadOrderOutput .spread-category-select').value`), 'excluded');
+  assert.equal(await evaluate(main, `Array.from(document.querySelectorAll('#spreadOrderOutput button')).every(b => b.disabled)`), true);
+  assert.equal(await evaluate(main, 'window.__allAnalysisDiffsExcluded'), true);
+  await until(async () => (await evaluate(chart, 'window.__loadedDiffs.length')) === 0, 'chart analysis exclusion');
+  await chooseAnalysisCategory(main, 'oni');
+  await until(async () => (await evaluate(chart, 'window.__loadedDiffs.length')) === 1, 'chart analysis restoration');
+  console.log('PASS analysis exclusion and restoration synchronize the preview and detached chart');
+
+
   const unsafeMeta = { artist: '<img src=x onerror="window.__unsafeMetadata=true">', tags: '<svg/onload=window.__unsafeMetadata=true>', title: 'A & B <test>', creator: 'Test' };
   await evaluate(main, `window.__osuPanel.renderFileMeta(${JSON.stringify(unsafeMeta)}); true`);
   assert.equal(await evaluate(main, `document.getElementById('osu-map-meta').textContent.includes('A & B <test>')`), true);
@@ -1019,6 +1039,12 @@ app.whenReady().then(async () => {
   assert.deepEqual(await evaluate(browser, 'window.__loadedDiffOrder'), ['Browser [Oni].osu']);
   assert.equal(await evaluate(browser, `document.querySelectorAll('#spreadOrderOutput pre').length`), 1);
   assert.equal(await evaluate(browser, `document.getElementById('electron-layout')`), null);
+  await chooseAnalysisCategory(browser, 'excluded');
+  assert.equal(await evaluate(browser, `document.querySelector('#spreadOrderOutput .spread-category-select').value`), 'excluded');
+  assert.ok((await evaluate(browser, `[i18n.en.noAnalysisDiffs, i18n.ja.noAnalysisDiffs]`))
+    .includes(await evaluate(browser, `document.getElementById('spreadOdHpOutput').textContent`)));
+  await chooseAnalysisCategory(browser, 'oni');
+  assert.equal(await evaluate(browser, 'window.__loadedDiffs.length'), 1);
   // 独立したメモ帳で時刻を固定し、線と行の位置を実際のDOMで確認する。
   await browser.webContents.insertCSS(injection.loadInjectCss());
   await evaluate(browser, fs.readFileSync(path.join(root, 'electron/inject/notepadController.js'), 'utf8') + `

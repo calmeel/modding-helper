@@ -504,7 +504,8 @@ function setupSpreadOrderControls(params) {
     state,
     dom,
     renderSpreadResult,
-    onOrderChanged
+    onOrderChanged,
+    onExclusionChanged
   } = params;
 
   const refreshOrder = () => {
@@ -517,7 +518,7 @@ function setupSpreadOrderControls(params) {
 
   if (dom.spreadResetOrderButton) {
     dom.spreadResetOrderButton.addEventListener("click", () => {
-      const results = state.spread?.results;
+      const results = (state.spread?.allResults || state.spread?.results);
       if (!results) return;
 
       state.spread.diffOrder = createSpreadDiffOrder(results);
@@ -535,15 +536,19 @@ function setupSpreadOrderControls(params) {
 
       if (!fileName || !state.spread?.diffOrder) return;
 
-      const index = state.spread.diffOrder.indexOf(fileName);
+      if ((state.spread.excludedDiffs || []).includes(fileName)) return;
+      const activeOrder = state.spread.diffOrder.filter(name => !(state.spread.excludedDiffs || []).includes(name));
+      const index = activeOrder.indexOf(fileName);
       if (index === -1) return;
 
       if (action === "up" && index > 0) {
-        swapSpreadOrder(state.spread.diffOrder, index, index - 1);
+        swapSpreadOrder(state.spread.diffOrder, state.spread.diffOrder.indexOf(fileName),
+          state.spread.diffOrder.indexOf(activeOrder[index - 1]));
       }
 
-      if (action === "down" && index < state.spread.diffOrder.length - 1) {
-        swapSpreadOrder(state.spread.diffOrder, index, index + 1);
+      if (action === "down" && index < activeOrder.length - 1) {
+        swapSpreadOrder(state.spread.diffOrder, state.spread.diffOrder.indexOf(fileName),
+          state.spread.diffOrder.indexOf(activeOrder[index + 1]));
       }
 
       refreshOrder();
@@ -558,9 +563,16 @@ function setupSpreadOrderControls(params) {
       const fileName = select.dataset.fileName;
       const category = select.value;
 
-      const results = state.spread?.results;
+      const results = (state.spread?.allResults || state.spread?.results);
       if (!fileName || !category || !results) return;
 
+      const wasExcluded = (state.spread.excludedDiffs || []).includes(fileName);
+      if (category === 'excluded') {
+        state.spread.excludedDiffs = [...new Set([...(state.spread.excludedDiffs || []), fileName])];
+        if (onExclusionChanged) onExclusionChanged();
+        return;
+      }
+      state.spread.excludedDiffs = (state.spread.excludedDiffs || []).filter(name => name !== fileName);
       state.spread.manualCategories[fileName] = category;
 
       state.spread.diffOrder = moveSpreadDiffToCategory(
@@ -571,7 +583,8 @@ function setupSpreadOrderControls(params) {
         state.spread.manualCategories
       );
 
-      refreshOrder();
+      if (wasExcluded && onExclusionChanged) onExclusionChanged();
+      else refreshOrder();
     });
   }
 }

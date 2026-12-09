@@ -6,7 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!isChartPopout && window.electronAPI?.setDiffOrder) {
       window.electronAPI.setDiffOrder({
         diffOrder: state.spread.diffOrder,
-        manualCategories: state.spread.manualCategories
+        manualCategories: state.spread.manualCategories,
+        excludedDiffs: state.spread.excludedDiffs || []
       });
     }
   };
@@ -348,7 +349,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state, dom, t, isChartPopout,
     getSourceMode: () => osuSource.mode,
     getReceivedDiffOrder: () => receivedDiffOrder,
-    synchronizeDiffOrder, renderLoadedFileResults, onCleared: () => languageController.apply()
+    synchronizeDiffOrder, renderLoadedFileResults, renderTimelineResult, onCleared: () => languageController.apply()
   });
 
   const osuSource = createOsuSourceController({
@@ -411,6 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
     dom,
     t,
     renderSpreadResult,
+    onExclusionChanged: () => { void fileSession.refreshAnalysis(); },
     onOrderChanged: () => {
       void fileSession.persistDiffPreferences();
       synchronizeDiffOrder();
@@ -448,6 +450,10 @@ document.addEventListener("DOMContentLoaded", () => {
       receivedDiffOrder = payload;
       state.spread.diffOrder = [...payload.diffOrder];
       state.spread.manualCategories = { ...payload.manualCategories };
+      const excluded = payload.excludedDiffs || [];
+      const changed = JSON.stringify(state.spread.excludedDiffs || []) !== JSON.stringify(excluded);
+      state.spread.excludedDiffs = [...excluded];
+      if (changed) { void fileSession.refreshAnalysis(); return; }
       synchronizeDiffOrder();
       renderAllDiffResults();
     });

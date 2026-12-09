@@ -153,8 +153,9 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       if (!diffs.length) {
         var none = document.createElement('div');
         none.className = 'etb-sfx-none'; none.id = 'etb-diffvis-none';
-        none.setAttribute('data-i18n', 'electronNoBeatmapLoaded');
-        none.textContent = electronText('electronNoBeatmapLoaded');
+        var emptyKey = window.__allAnalysisDiffsExcluded ? 'noAnalysisDiffs' : 'electronNoBeatmapLoaded';
+        none.setAttribute('data-i18n', emptyKey);
+        none.textContent = electronText(emptyKey);
         diffVisList.appendChild(none);
       }
       diffs.forEach(function (d) {

@@ -60,6 +60,8 @@ function setDiffOrder(payload) {
   const categories = new Set(['belowKantan', 'kantan', 'futsuu', 'muzukashii', 'oni', 'innerPlus', 'unknown']);
   lastDiffOrder = {
     diffOrder: [...payload.diffOrder],
+    ...(Array.isArray(payload.excludedDiffs) ? { excludedDiffs: [...new Set(
+      payload.excludedDiffs.filter(name => payload.diffOrder.includes(name)))] } : {}),
     manualCategories: Object.fromEntries(Object.entries(payload.manualCategories || {})
       .filter(([name, category]) => payload.diffOrder.includes(name) && categories.has(category)))
   };

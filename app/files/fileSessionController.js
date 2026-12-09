@@ -1,8 +1,11 @@
 // ファイル読み込みの世代管理、結果反映、Diff設定と音源・メタデータの公開を管理する。
 function createFileSessionController({ state, dom, t, isChartPopout,
-  getSourceMode, getReceivedDiffOrder, synchronizeDiffOrder, renderLoadedFileResults, onCleared }) {
+  getSourceMode, getReceivedDiffOrder, synchronizeDiffOrder, renderLoadedFileResults, renderTimelineResult, onCleared }) {
   const { openBeatmapPage, fileName, timelineOutput, output } = dom;
   let activeMapsetFolder = null;
+  let analysisFile = null, analysisOptions = {};
+  let allSources = [];
+  let appliedPreferences = null;
   let earlyDiffOrderVisible = false;
   function showDiffOrderLoading() {
     if (!dom.spreadOrderOutput) return;
@@ -28,7 +31,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     if (dom.spreadResetOrderButton) dom.spreadResetOrderButton.disabled = true;
     dom.spreadOrderOutput.setAttribute('aria-busy', 'true');
     dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(results, t,
-      restored.diffOrder, restored.manualCategories);
+      restored.diffOrder, restored.manualCategories, restored.excludedDiffs);
   }
   function finishEarlyDiffOrder(success) {
     if (!earlyDiffOrderVisible || !dom.spreadOrderOutput) return;
@@ -37,8 +40,8 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     if (dom.spreadResetOrderButton) dom.spreadResetOrderButton.disabled = false;
     dom.spreadOrderOutput.removeAttribute('aria-busy');
     if (success && state.spread.results) {
-      dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(state.spread.results, t,
-        state.spread.diffOrder, state.spread.manualCategories);
+      dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(state.spread.allResults || state.spread.results, t,
+        state.spread.diffOrder, state.spread.manualCategories, state.spread.excludedDiffs);
     } else dom.spreadOrderOutput.textContent = t('osuSourceNoMap');
   }
   // プレビュー側はファイル名を使い、永続化時にDiff順と同じVersionキーへ変換する。
@@ -47,6 +50,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     void persistDiffPreferences();
   };
   function publishPreviewVisibility() {
+    window.__allAnalysisDiffsExcluded = !!state.spread.allResults?.length && !state.spread.results?.length;
     window.__previewHiddenDiffs = Object.assign(Object.create(null),
       Object.fromEntries((state.spread.hiddenDiffs || []).map(name => [name, true])));
   }
@@ -55,7 +59,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
         !window.electronAPI?.saveDiffOrderPreferences) return;
     try {
       const saved = await window.electronAPI.saveDiffOrderPreferences(activeMapsetFolder,
-        serializeSpreadDiffPreferences(state.offsetSources, state.spread));
+        serializeSpreadDiffPreferences(allSources, state.spread));
       if (!saved) console.warn('Could not save Diff order preferences.');
     } catch (error) {
       console.warn('Could not save Diff order preferences:', error);
@@ -83,21 +87,31 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     }
 
     try {
-      const result = await processFile(file, processOptions);
-      if (pageLoadId !== beatmapPageLoadId) return;
       const preferencesFolder = !isChartPopout && processOptions.mapsetFolder &&
         window.electronAPI?.loadDiffOrderPreferences ? processOptions.mapsetFolder : null;
-      let savedPreferences = preferencesFolder && activeMapsetFolder === preferencesFolder
-        ? serializeSpreadDiffPreferences(state.offsetSources, state.spread)
-        : null;
-      if (preferencesFolder) {
+      let savedPreferences = processOptions.diffPreferences ||
+        (preferencesFolder && activeMapsetFolder === preferencesFolder
+          ? serializeSpreadDiffPreferences(allSources, state.spread) : null);
+      if (preferencesFolder && !processOptions.diffPreferences) {
         try {
           savedPreferences = await window.electronAPI.loadDiffOrderPreferences(preferencesFolder) || savedPreferences;
         } catch (error) {
           console.warn('Could not load Diff order preferences:', error);
         }
-        if (pageLoadId !== beatmapPageLoadId) return;
       }
+      if (pageLoadId !== beatmapPageLoadId) return;
+      const result = await processFile(file, { ...processOptions,
+        prepareSources: sources => {
+          const preferences = isChartPopout ? getReceivedDiffOrder() :
+            resolveSpreadDiffPreferences(sources, savedPreferences);
+          return preferences?.excludedDiffs || [];
+        }
+      });
+      if (pageLoadId !== beatmapPageLoadId) return;
+      allSources = result.allSources || result.offsetSources;
+      analysisFile = file;
+      analysisOptions = { ...processOptions };
+      delete analysisOptions.diffPreferences;
       if (pageLoadId === beatmapPageLoadId) {
         beatmapPageUrl = getBeatmapPageUrlFromSources(result.offsetSources);
         if (openBeatmapPage) openBeatmapPage.disabled = !beatmapPageUrl;
@@ -147,17 +161,20 @@ function createFileSessionController({ state, dom, t, isChartPopout,
       state.fileCheck = result.fileCheck;
       state.epilepsyWarning = result.epilepsyWarning;
       state.spread.results = result.spread;
-      const restoredPreferences = restoreSpreadDiffPreferences(result.spread || [],
-        resolveSpreadDiffPreferences(result.offsetSources, savedPreferences));
+      state.spread.allResults = result.diffCatalog || result.spread;
+      const restoredPreferences = restoreSpreadDiffPreferences(result.diffCatalog || result.spread || [],
+        resolveSpreadDiffPreferences(allSources, savedPreferences));
       state.spread.diffOrder = restoredPreferences.diffOrder;
       state.spread.manualCategories = restoredPreferences.manualCategories;
       state.spread.hiddenDiffs = restoredPreferences.hiddenDiffs || [];
+      state.spread.excludedDiffs = restoredPreferences.excludedDiffs || [];
       publishPreviewVisibility();
       activeMapsetFolder = preferencesFolder;
       const receivedDiffOrder = getReceivedDiffOrder();
       if (isChartPopout && receivedDiffOrder) {
         state.spread.diffOrder = [...receivedDiffOrder.diffOrder];
         state.spread.manualCategories = { ...receivedDiffOrder.manualCategories };
+        state.spread.excludedDiffs = [...(receivedDiffOrder.excludedDiffs || [])];
       }
       // スプレッド表示(exe)用に難易度順（易→難）を公開。表示側で逆順=難→易に並べる
       synchronizeDiffOrder();
@@ -169,6 +186,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
         timelineOutput.textContent = t("timelineNotRendered");
       }
 
+      appliedPreferences = serializeSpreadDiffPreferences(allSources, state.spread);
       renderLoadedFileResults();
 
       // file モードのときは読み込んだファイルのメタデータを左パネルに表示
@@ -246,6 +264,8 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     state.spread = { results: null, diffOrder: [], manualCategories: {} };
     publishPreviewVisibility();
     activeMapsetFolder = null;
+    analysisFile = null;
+    allSources = [];
     window.__loadedDiffs = null;
     synchronizeDiffOrder();
     if (window.__loadedAudioUrl) URL.revokeObjectURL(window.__loadedAudioUrl);
@@ -255,7 +275,25 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     onCleared();
   }
 
+  async function refreshAnalysis() {
+    if (!analysisFile) return;
+    const file = analysisFile;
+    const hadTimeline = !!state.timeline;
+    const options = { ...analysisOptions,
+      diffPreferences: serializeSpreadDiffPreferences(allSources, state.spread) };
+    showDiffOrderLoading();
+    const success = await handleFile(file, options);
+    if (success === false && appliedPreferences) {
+      const restored = restoreSpreadDiffPreferences(state.spread.allResults || [],
+        resolveSpreadDiffPreferences(allSources, appliedPreferences));
+      Object.assign(state.spread, restored, { excludedDiffs: restored.excludedDiffs || [] });
+    }
+    if (success !== undefined) finishEarlyDiffOrder(success !== false);
+    if (success && hadTimeline && renderTimelineResult) renderTimelineResult();
+  }
+
   return {
+    refreshAnalysis,
     showDiffOrderLoading, showEarlyDiffOrder, finishEarlyDiffOrder,
     handleFile, persistDiffPreferences, publishChartSourceFile, renderFileMetaToPanel,
     clearResults: clearOsuCheckResults,

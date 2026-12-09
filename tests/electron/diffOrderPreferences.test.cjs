@@ -299,3 +299,31 @@ test('new diffs are inserted automatically while removed diffs and overrides are
     diffOrder: [kantan.fileName, futsuu.fileName, oni.fileName], manualCategories: {}
   });
 });
+
+
+test('analysis exclusions survive Version conversion, sanitization and restart independently of preview hiding', async t => {
+  const ctx = restoreContext();
+  const sources = [
+    { fileName: 'old.osu', text: '[Metadata]\nVersion:Oni\n' },
+    { fileName: 'other.osu', text: '[Metadata]\nVersion:Kantan\n' }
+  ];
+  const encoded = plain(ctx.serializeSpreadDiffPreferences(sources, {
+    diffOrder: ['other.osu', 'old.osu'], manualCategories: { 'old.osu': 'innerPlus' },
+    excludedDiffs: ['old.osu'], hiddenDiffs: ['other.osu']
+  }));
+  assert.deepEqual(encoded.excludedDiffs, ['Oni']);
+  const { store, reopen } = temporaryStore(t);
+  await store.save('C:/Songs/Excluded', { ...encoded, excludedDiffs: ['Oni', 'Oni', 'missing'] });
+  await store.flush();
+  const saved = await reopen().load('C:/Songs/Excluded');
+  assert.deepEqual(saved.excludedDiffs, ['Oni']);
+  const decoded = ctx.resolveSpreadDiffPreferences([
+    { fileName: 'renamed.osu', text: '[Metadata]\nVersion:Oni\n' }, sources[1]
+  ], saved);
+  const restored = ctx.restoreSpreadDiffPreferences([
+    { fileName: 'renamed.osu' }, { fileName: 'other.osu' }
+  ], decoded);
+  assert.deepEqual(plain(restored.excludedDiffs), ['renamed.osu']);
+  assert.deepEqual(plain(restored.hiddenDiffs), ['other.osu']);
+  assert.equal(restored.manualCategories['renamed.osu'], 'innerPlus');
+});

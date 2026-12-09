@@ -283,11 +283,25 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
 
   if (dom.spreadOrderOutput && !dom.spreadOrderOutput.inert) {
     dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(
-      results,
+      spreadState.allResults || results,
       t,
       spreadState.diffOrder,
-      spreadState.manualCategories
+      spreadState.manualCategories,
+      spreadState.excludedDiffs
     );
+  }
+
+  if (!results.length && spreadState.allResults?.length) {
+    for (const key of ["spreadOdHpOutput", "spreadScrollSpeedOutput", "spreadNoteCountOutput",
+      "spreadDensityOutput", "spreadRestMomentsOutput", "spreadFinishersOutput"]) {
+      if (dom[key]) dom[key].textContent = t("noAnalysisDiffs");
+    }
+    if (dom.spreadRestThresholdTable) dom.spreadRestThresholdTable.innerHTML = "";
+    renderSpreadScrollChart(null, dom, t);
+    renderSpreadDensityChart(null, dom, t);
+    if (typeof renderSpreadRestMomentBpmChart === "function") renderSpreadRestMomentBpmChart(null, dom, t);
+    updateSpreadSubtabIssueStates(spreadState);
+    return;
   }
 
   if (dom.spreadOdHpOutput) {

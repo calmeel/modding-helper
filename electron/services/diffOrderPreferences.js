@@ -16,6 +16,9 @@ function sanitizePreferences(value) {
   return {
     ...(value.keyType === 'version' ? { keyType: 'version' } : {}),
     diffOrder,
+    ...(Array.isArray(value.excludedDiffs) ? {
+      excludedDiffs: [...new Set(value.excludedDiffs.filter(name => names.has(name)))]
+    } : {}),
     ...(Array.isArray(value.hiddenDiffs) ? {
       hiddenDiffs: [...new Set(value.hiddenDiffs.filter(name => names.has(name)))]
     } : {}),

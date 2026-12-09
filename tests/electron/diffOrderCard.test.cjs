@@ -16,7 +16,7 @@ test('Electron Diff order renders translated categories after an empty result', 
   context.window = context;
   for (const file of [
     'app/i18n.js', 'app/formatters/common.js',
-    'app/formatters/spread/order.js', 'electron/inject/diffOrderCard.js'
+    'checks/spread/difficulty.js', 'app/formatters/spread/order.js', 'electron/inject/diffOrderCard.js'
   ]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'),
       context, { filename: file });
@@ -26,7 +26,7 @@ test('Electron Diff order renders translated categories after an empty result', 
     const translate = key => context.window.i18n[lang][key];
     assert.equal(context.formatSpreadDiffOrderTable([], translate), translate('noOsuFiles'));
     const html = context.formatSpreadDiffOrderTable([
-      { fileName: 'song [Oni].osu' }
+      { fileName: 'song [Oni].osu', sortInfo: { base: 3, modifier: 0 } }
     ], translate);
     assert.ok(html.includes('<table class="etb-order-table">'));
     assert.ok(html.includes('[Oni]'));
