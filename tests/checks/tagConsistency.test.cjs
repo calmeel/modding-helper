@@ -75,28 +75,32 @@ function renderConsistency(base, current, lang = "ja") {
   return output.slice(output.indexOf(t("tagConsistencyCheck")), output.indexOf(t("tagSpacingCheck")));
 }
 
-test("Tag mismatch rendering shows local details in both languages with Source highlighting", () => {
+test("Tag mismatch rendering groups actual states in both languages without a reference Diff", () => {
   for (const lang of ["ja", "en"]) {
     const t = translate(lang);
     for (const [base, current, reason, detail] of [
-      ["REINCARNATION", "REINCARNATIOn", "tagCaseDifference", '<span class="source-text-diff">n</span>'],
-      ["胡桃坂庵 REINCARNATION", "REINCARNATION 胡桃坂庵", "tagOrderDifference", '<span class="source-text-diff">胡桃坂庵</span>'],
+      ["REINCARNATION", "REINCARNATIOn", "tagCaseDifference", '<code>REINCARNATIOn</code>'],
+      ["胡桃坂庵 REINCARNATION", "REINCARNATION 胡桃坂庵", "tagOrderDifference", '胡桃坂庵'],
       ["a b", "a  b", "tagSpacingDifference", t("tagWhitespaceHalf").replace("{count}", "2")],
       ["a b", "a　b", "tagSpacingDifference", t("tagWhitespaceFull").replace("{count}", "1")]
     ]) {
       const output = renderConsistency(base, current, lang);
       assert.ok(output.includes(t(reason)));
-      assert.ok(output.includes(t("tagBaseValue")));
-      assert.ok(output.includes(t("tagCurrentValue")));
+      assert.ok(!output.includes(t("tagBaseValue")));
+      assert.ok(!output.includes(t("tagCurrentValue")));
+      assert.ok(output.includes("[Base]:"));
+      assert.ok(output.includes("[Current]:"));
       assert.ok(output.includes(detail), output);
       assert.ok(!/<mark>|[·□⇥]/u.test(output));
     }
   }
 });
 
-test("Missing and extra tags keep the original list without repeating entire Tags", () => {
+test("Missing tags are listed for both groups without repeating shared Tags", () => {
   const output = renderConsistency("unchanged a b", "unchanged a c");
-  assert.ok(output.includes("基準diffと比べて不足"));
+  assert.ok(output.includes("他のDiffにあり、各Diffに含まれていないTags"));
+  assert.ok(output.includes("[Base]: <code>c</code>"));
+  assert.ok(output.includes("[Current]: <code>b</code>"));
   assert.ok(output.includes("<code>b</code>"));
   assert.ok(output.includes("<code>c</code>"));
   assert.ok(!output.includes("unchanged"));
@@ -105,7 +109,8 @@ test("Missing and extra tags keep the original list without repeating entire Tag
 
 test("Case changes display only affected tokens even alongside missing or extra tags", () => {
   const output = renderConsistency("unchanged REINCARNATION old", "unchanged REINCARNATIOn new");
-  assert.ok(output.includes('REINCARNATIO<span class="source-text-diff">n</span>'));
+  assert.ok(output.includes('<code>REINCARNATIOn</code>'));
+  assert.ok(output.includes('<code>REINCARNATION</code>'));
   assert.ok(output.includes("<code>old</code>"));
   assert.ok(output.includes("<code>new</code>"));
   assert.ok(!output.includes("unchanged"));
@@ -118,7 +123,8 @@ test("Order details are bounded and mark omitted context", () => {
   assert.ok(output.includes("…"));
   assert.ok(!output.includes("prefix0"));
   assert.ok(!output.includes("suffix19"));
-  assert.ok(output.includes('class="source-text-diff">b</span>'));
+  assert.ok(output.includes('a b'));
+  assert.ok(output.includes('b a'));
   assert.ok(output.length < 1000, output);
 });
 
@@ -140,13 +146,13 @@ test("Whitespace differences explain position, types, and counts without substit
 test("Duplicate count details identify the tag and both counts", () => {
   const output = renderConsistency("a b", "a a b");
   assert.ok(output.includes("<code>a</code>"));
-  assert.ok(output.includes("基準 diff: 1個"));
-  assert.ok(output.includes("対象 diff: 2個"));
+  assert.ok(output.includes("[Base]: 1回"));
+  assert.ok(output.includes("[Current]: 2回"));
 });
 
 test("Local difference details escape HTML and preserve Unicode characters", () => {
   const output = renderConsistency("😀 <OLD>", "😀 <old>");
-  assert.ok(output.includes('&lt;<span class="source-text-diff">old</span>&gt;'));
+  assert.ok(output.includes('<code>&lt;old&gt;</code>'));
   assert.ok(!output.includes("<old>"));
   const whitespace = renderConsistency("😀 <tag>", "😀　<tag>");
   assert.ok(whitespace.includes("😀"));

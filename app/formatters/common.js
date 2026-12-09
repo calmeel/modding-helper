@@ -189,6 +189,38 @@ function formatSeparator() {
   return '<span class="result-separator-line"></span>';
 }
 
+/** 値が同じDiffを表示順のまままとめる。 */
+function groupDiffsByValue(results, getValue) {
+  const groups = new Map();
+  for (const result of results) {
+    const value = getValue(result);
+    if (!groups.has(value)) groups.set(value, { value, fileNames: [] });
+    groups.get(value).fileNames.push(result.fileName);
+  }
+  return [...groups.values()];
+}
+
+function formatDiffValueGroup(group, valueHtml) {
+  return group.fileNames.map(name => escapeHtml(getDifficultyNameText(name))).join(", ") +
+    `: ${valueHtml}`;
+}
+
+function formatMetadataConsistencyGroups(results, fields, t) {
+  const lines = [];
+  for (const field of fields) {
+    const groups = groupDiffsByValue(results, result => result[field.key] ?? "");
+    if (groups.length < 2) continue;
+    if (fields.length > 1) lines.push(escapeHtml(field.label));
+    for (const group of groups) {
+      lines.push(formatDiffValueGroup(group, group.value
+        ? `<code>${escapeHtml(group.value)}</code>`
+        : escapeHtml(t("metadataEmptyValue"))));
+    }
+    lines.push("");
+  }
+  return lines.join("\n").trimEnd();
+}
+
 /** タイムスタンプのリンク用 */
 function formatTimestampLink(ms) {
   const ts = msToTimestamp(ms);

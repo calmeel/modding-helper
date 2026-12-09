@@ -15,11 +15,6 @@ function formatMultipleTagResults(results, t) {
   lines.push(formatSectionTitle(t("tagConsistencyCheck")));
   lines.push("");
 
-  if (sortedResults.length > 1 && compared.base) {
-    lines.push(`(${t("baseDiff")}: ${getDifficultyName(compared.base.fileName)})`);
-    lines.push("");
-  }
-
   if (sortedResults.length === 1) {
     lines.push(t("diffConsistencySingle"));
   } else if (!compared.hasMismatch) {
@@ -28,22 +23,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(`<span class="result-error">${escapeHtml(t("tagMismatchFound"))}</span>`);
     lines.push("");
 
-    for (const mismatch of compared.mismatches) {
-      lines.push(getDifficultyName(mismatch.fileName));
-      lines.push("");
-
-      lines.push(...formatTagComparisonDetails(mismatch, t));
-
-      if (mismatch.removed.length) {
-        lines.push(`<span class="result-error">${escapeHtml(t("tagRemoved"))}:</span> ${mismatch.removed.map(tag => `<code>${escapeHtml(tag)}</code>`).join(" ")}`);
-      }
-
-      if (mismatch.added.length) {
-        lines.push(`<span class="result-error">${escapeHtml(t("tagAdded"))}:</span> ${mismatch.added.map(tag => `<code>${escapeHtml(tag)}</code>`).join(" ")}`);
-      }
-
-      lines.push("");
-    }
+    lines.push(formatTagConsistencyGroups(sortedResults, t));
   }
 
   lines.push("");
@@ -179,33 +159,98 @@ function formatMultipleTagResults(results, t) {
   return lines.join("\n").trimEnd();
 }
 
-function formatTagComparisonDetails(mismatch, t) {
+/** 基準Diffを置かず、Tagの有無と各種の違いを表示する。 */
+function formatTagConsistencyGroups(results, t) {
   const lines = [];
   const message = (key, values) => t(key).replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
-  const title = key => `<span class="result-warn">${escapeHtml(t(key))}</span>`;
-  const pair = (base, current) =>
-    `${escapeHtml(t("tagBaseValue"))}: ${base} / ${escapeHtml(t("tagCurrentValue"))}: ${current}`;
-  const code = text => `<code>${escapeHtml(text)}</code>`;
-
-  for (const change of mismatch.caseChanges) {
-    const diff = formatTextDiffPair(change.base, change.current, "source-text-diff");
-    lines.push(`${title("tagCaseDifference")} ${pair(`<code>${diff.actual}</code>`, `<code>${diff.expected}</code>`)}`);
+  const code = value => `<code>${escapeHtml(value)}</code>`;
+  const states = results.map(result => {
+    const counts = new Map();
+    const tokens = getTagWords(result.tags ?? "").map(word => {
+      const key = normalizeTagToken(word);
+      const occurrence = counts.get(key) ?? 0;
+      counts.set(key, occurrence + 1);
+      return { word, key, id: JSON.stringify([key, occurrence]) };
+    });
+    return { ...result, tokens, counts };
+  });
+  const allTags = [...new Set(states.flatMap(state => state.tokens.map(token => token.key)))];
+  const tagNames = new Map();
+  for (const state of states) {
+    for (const token of state.tokens) {
+      if (!tagNames.has(token.key)) tagNames.set(token.key, token.word);
+    }
   }
-  if (mismatch.orderChanged) {
-    const base = mismatch.orderBase;
-    const current = mismatch.orderCurrent;
-    const first = base.findIndex((token, index) => token.id !== current[index].id);
-    const start = Math.max(0, first - 1);
-    const stop = Math.min(base.length, first + 3);
-    const snippet = (tokens, other) => {
-      const value = tokens.slice(start, stop).map((token, index) => {
-        const chars = Array.from(token.word);
-        const word = escapeHtml(chars.slice(0, 40).join("") + (chars.length > 40 ? "…" : ""));
-        return token.id !== other[start + index].id ? `<span class="source-text-diff">${word}</span>` : word;
-      }).join(" ");
-      return `<code>${start ? "… " : ""}${value}${stop < tokens.length ? " …" : ""}</code>`;
-    };
-    lines.push(`${title("tagOrderDifference")} ${pair(snippet(base, current), snippet(current, base))}`);
+  const appendGroups = (items, value, render) => {
+    const groups = groupDiffsByValue(items, value);
+    for (const group of groups) lines.push(formatDiffValueGroup(group, render(group.value, group)));
+    lines.push("");
+  };
+  const heading = key => lines.push(`<span class="result-warn">${escapeHtml(t(key))}</span>`);
+
+  const missingStates = states.map(state => ({
+    ...state, missing: allTags.filter(tag => !state.counts.has(tag))
+  })).filter(state => state.missing.length);
+  if (missingStates.length) {
+    lines.push(escapeHtml(t("tagMissingAcrossDiffs")));
+    lines.push("");
+    appendGroups(missingStates, state => JSON.stringify(state.missing), value =>
+      JSON.parse(value).map(tag => code(tagNames.get(tag))).join(" "));
+  }
+
+  for (const tag of allTags) {
+    const present = states.filter(state => state.counts.has(tag));
+    const spellings = state => JSON.stringify([...new Set(
+      state.tokens.filter(token => token.key === tag).map(token => token.word)
+    )].sort());
+    if (new Set(present.map(spellings)).size > 1) {
+      heading("tagCaseDifference");
+      appendGroups(present, spellings, value => JSON.parse(value).map(code).join(" "));
+    }
+  }
+
+  // 各組で共通するTagの出現を比較し、欠落Tagのために順序差を隠さない。
+  const orderSets = new Set();
+  for (let i = 0; i < states.length; i++) {
+    for (const other of states.slice(i + 1)) {
+      const otherIds = new Set(other.tokens.map(token => token.id));
+      const ids = states[i].tokens.map(token => token.id).filter(id => otherIds.has(id));
+      const idSet = new Set(ids);
+      const otherOrder = other.tokens.filter(token => idSet.has(token.id)).map(token => token.id);
+      if (JSON.stringify(ids) === JSON.stringify(otherOrder)) continue;
+      const key = JSON.stringify([...ids].sort());
+      if (orderSets.has(key)) continue;
+      orderSets.add(key);
+      const applicable = states.filter(state => ids.every(id => state.tokens.some(token => token.id === id)));
+      const orders = applicable.map(state => state.tokens.filter(token => idSet.has(token.id)));
+      const first = ids.findIndex((_, index) => orders.some(order => order[index].id !== orders[0][index].id));
+      const start = Math.max(0, first - 1);
+      const stop = Math.min(ids.length, first + 4);
+      heading("tagOrderDifference");
+      appendGroups(applicable, state => JSON.stringify(
+        state.tokens.filter(token => idSet.has(token.id)).map(token => token.id)
+      ), (value, group) => {
+        const order = JSON.parse(value);
+        const representative = applicable.find(state => state.fileName === group.fileNames[0]);
+        const words = order.slice(start, stop).map(id => {
+          const word = representative.tokens.find(token => token.id === id).word;
+          return escapeHtml(Array.from(word).slice(0, 40).join("") + (Array.from(word).length > 40 ? "…" : ""));
+        }).join(" ");
+        return `<code>${start ? "… " : ""}${words}${stop < order.length ? " …" : ""}</code>`;
+      });
+    }
+  }
+
+  const gaps = new Map();
+  for (const state of states) {
+    const spaces = String(state.tags ?? "").split(/\S+/u);
+    spaces.forEach((whitespace, index) => {
+      const left = state.tokens[index - 1];
+      const right = state.tokens[index];
+      const key = !left && !right ? "entire" : !left ? "start" : !right ? "end" : `gap:${index}`;
+      if (!gaps.has(key)) gaps.set(key, { left, right, items: [] });
+      gaps.get(key).items.push({ ...state, whitespace, left, right });
+    });
   }
   const describeWhitespace = whitespace => {
     if (!whitespace) return t("tagWhitespaceNone");
@@ -214,30 +259,32 @@ function formatTagComparisonDetails(mismatch, t) {
       types[match[1]] ?? "tagWhitespaceOther", { count: Array.from(match[0]).length }
     )).join(t("tagWhitespaceJoin"));
   };
-  const gapContext = gap => {
-    if (!gap.left && !gap.right) return t("tagWhitespaceEntire");
-    if (!gap.left) return message("tagWhitespaceStart", { right: gap.right });
-    if (!gap.right) return message("tagWhitespaceEnd", { left: gap.left });
-    return message("tagWhitespaceBetween", { left: gap.left, right: gap.right });
-  };
-  for (const change of mismatch.spacingChanges) {
-    const baseContext = gapContext(change.base);
-    const currentContext = gapContext(change.current);
-    const baseValue = escapeHtml(describeWhitespace(change.base.whitespace));
-    const currentValue = escapeHtml(describeWhitespace(change.current.whitespace));
-    const context = baseContext === currentContext ? `${escapeHtml(baseContext)}: ` : "";
-    lines.push(`${title("tagSpacingDifference")} ${context}${pair(
-      (context ? "" : `${escapeHtml(baseContext)}: `) + `<span class="source-text-diff">${baseValue}</span>`,
-      (context ? "" : `${escapeHtml(currentContext)}: `) + `<span class="source-text-diff">${currentValue}</span>`
-    )}`);
+  for (const [key, gap] of gaps) {
+    if (new Set(gap.items.map(item => item.whitespace)).size < 2) continue;
+    heading("tagSpacingDifference");
+    const contextFor = item => key === "entire" ? t("tagWhitespaceEntire")
+      : key === "start" ? message("tagWhitespaceStart", { right: item.right.word })
+        : key === "end" ? message("tagWhitespaceEnd", { left: item.left.word })
+          : message("tagWhitespaceBetween", { left: item.left.word, right: item.right.word });
+    const contexts = new Set(gap.items.map(contextFor));
+    if (contexts.size === 1) lines.push(escapeHtml(contextFor(gap.items[0])));
+    appendGroups(gap.items, item => JSON.stringify([
+      contexts.size === 1 ? "" : contextFor(item), item.whitespace
+    ]), value => {
+      const [context, whitespace] = JSON.parse(value);
+      return escapeHtml((context ? `${context}: ` : "") + describeWhitespace(whitespace));
+    });
   }
-  for (const change of mismatch.countChanges) {
-    lines.push(`${title("tagCountDifference")} ${code(change.tag)} — ${pair(
-      escapeHtml(message("tagOccurrenceCount", { count: change.baseCount })),
-      escapeHtml(message("tagOccurrenceCount", { count: change.currentCount }))
-    )}`);
+
+  for (const tag of allTags) {
+    const present = states.filter(state => state.counts.has(tag));
+    if (new Set(present.map(state => state.counts.get(tag))).size < 2) continue;
+    heading("tagCountDifference");
+    lines.push(code(tagNames.get(tag)));
+    appendGroups(present, state => state.counts.get(tag), value =>
+      escapeHtml(message("tagOccurrenceLabel", { count: value })));
   }
-  return lines;
+  return lines.join("\n").trimEnd();
 }
 
 /** Tagを一覧表示 */

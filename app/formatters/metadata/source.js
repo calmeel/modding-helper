@@ -17,11 +17,6 @@ function formatMultipleSourceResults(results, t) {
   lines.push(formatSectionTitle(t("sourceConsistencyCheck")));
   lines.push("");
 
-  if (sortedResults.length > 1 && compared.base) {
-    lines.push(`(${t("baseDiff")}: ${getDifficultyName(compared.base.fileName)})`);
-    lines.push("");
-  }
-
   if (sortedResults.length === 1) {
     lines.push(t("diffConsistencySingle"));
   } else if (!compared.hasMismatch) {
@@ -30,13 +25,7 @@ function formatMultipleSourceResults(results, t) {
     lines.push(`<span class="result-error">${escapeHtml(t("sourceMismatchFound"))}</span>`);
     lines.push("");
 
-    for (const mismatch of compared.mismatches) {
-      lines.push(getDifficultyName(mismatch.fileName));
-      lines.push("");
-      lines.push(`${escapeHtml(t("sourceBase"))}: <code>${escapeHtml(mismatch.baseSource)}</code>`);
-      lines.push(`<span class="result-error">${escapeHtml(t("sourceCurrent"))}:</span> <code>${escapeHtml(mismatch.source)}</code>`);
-      lines.push("");
-    }
+    lines.push(formatMetadataConsistencyGroups(sortedResults, [{ key: "source", label: "Source" }], t));
   }
 
   lines.push("");
