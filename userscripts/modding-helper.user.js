@@ -191,6 +191,7 @@
       }
     });
   }
+
   // osu! uses client-side navigation and replaces the header on difficulty changes.
   let queued = false;
   new MutationObserver(() => {

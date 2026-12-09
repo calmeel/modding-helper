@@ -10,6 +10,8 @@
     "start": "electron .",
     "test": "node --test \"tests/**/*.test.cjs\"",
     "test:electron": "electron tests/smoke/electron-smoke.cjs",
+    "build:userscript": "node userscripts/build.cjs",
+    "check:userscript": "node userscripts/build.cjs --check",
     "licenses:generate": "node third-party-licenses/scripts/third-party-notices.cjs",
     "licenses:check": "node third-party-licenses/scripts/third-party-notices.cjs --check",
     "prebuild:electron": "node -e \"require('electron')\"",
