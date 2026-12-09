@@ -382,40 +382,38 @@
           };
         }
 
-        /* ── Electron 専用: メタデータ表示・タグ一覧表示セクションを非表示 ── */
+        /* メタデータ本文を保持し、表示モードに応じてCSSで切り替える。 */
         (function() {
           var targetTitles = ['メタデータ表示', 'Metadata field view', 'タグ一覧表示', 'Tag token view'];
 
-          var hideFirstSection = function(containerEl) {
+          var groupFirstSection = function(containerEl) {
+            if (containerEl.querySelector('.etb-check-metadata-section')) return;
             var firstH3 = containerEl.querySelector('h3.result-section-title');
-            if (!firstH3) return;
-            if (targetTitles.indexOf(firstH3.textContent.trim()) === -1) return;
+            if (!firstH3 || targetTitles.indexOf(firstH3.textContent.trim()) === -1) return;
 
+            var nodes = [];
             var node = containerEl.firstChild;
             var pastSeparator = false;
             while (node) {
-              var next = node.nextSibling;
-              if (!pastSeparator) {
-                if (node.nodeType === 1) {
-                  node.style.display = 'none';
-                  if (node.classList.contains('result-separator-line')) pastSeparator = true;
-                } else if (node.nodeType === 3) {
-                  node.textContent = '';
-                }
-              } else {
-                /* セパレーター直後のテキストノード（改行）も除去 */
-                if (node.nodeType === 3) node.textContent = '';
-                else break;
+              if (pastSeparator && node.nodeType !== 3) break;
+              nodes.push(node);
+              if (node.nodeType === 1 && node.classList.contains('result-separator-line')) {
+                pastSeparator = true;
               }
-              node = next;
+              node = node.nextSibling;
             }
+            var section = document.createElement('div');
+            section.className = 'etb-check-metadata-section';
+            containerEl.insertBefore(section, containerEl.firstChild);
+            nodes.forEach(function(child) { section.appendChild(child); });
           };
 
           ['artistOutput', 'titleOutput', 'sourceOutput', 'tagOutput'].forEach(function(id) {
             var el = document.getElementById(id);
             if (!el) return;
-            new MutationObserver(function() { hideFirstSection(el); })
+            new MutationObserver(function() { groupFirstSection(el); })
               .observe(el, { childList: true });
+            groupFirstSection(el);
           });
         })();
 

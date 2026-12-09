@@ -143,3 +143,7 @@
         flex: 0 0 100%;
         min-width: 0;
       }
+
+      /* メタデータカードのないコンパクト表示ではチェック内の一覧を表示する。 */
+      #electron-layout .etb-check-metadata-section { display: contents; }
+      #electron-layout:not(.etb-compact) .etb-check-metadata-section { display: none; }
