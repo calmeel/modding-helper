@@ -12,6 +12,35 @@ for (const file of ['checks/metadata/data/sourceRules.js', 'checks/metadata/sour
 const check = source => scope.runSourceCheck(`[Metadata]\nSource:${source}`, 'test.osu');
 const expected = '東方文花帖　～ Shoot the Bullet.';
 
+test('Source consistency preserves and detects whitespace differences from osu metadata', () => {
+  const base = check('Cosmic Radio 2025');
+  for (const source of [
+    ' Cosmic Radio 2025', 'Cosmic Radio 2025 ', 'Cosmic  Radio 2025',
+    'Cosmic　Radio　2025', 'Cosmic\tRadio 2025', 'cosmic Radio 2025'
+  ]) {
+    const current = check(source);
+    assert.equal(current.source, source);
+    const comparison = scope.compareSourcesAcrossDiffs([base, current]);
+    assert.equal(comparison.hasMismatch, true, JSON.stringify(source));
+    assert.equal(comparison.mismatches[0].source, source);
+    assert.equal(comparison.mismatches[0].baseSource, base.source);
+  }
+  for (const source of ['', ' ', '　', ' Cosmic　Radio 2025 ']) {
+    const result = check(source);
+    assert.equal(scope.compareSourcesAcrossDiffs([result, check(source)]).hasMismatch, false);
+  }
+  for (const source of [' ', '　', '\t']) {
+    const result = check(source);
+    assert.equal(result.level, 'none');
+    assert.equal(result.source, source);
+    assert.equal(scope.compareSourcesAcrossDiffs([check(''), result]).hasMismatch, true);
+  }
+  const missing = scope.runSourceCheck('[Metadata]\nTitle:Test', 'missing.osu');
+  assert.equal(scope.compareSourcesAcrossDiffs([missing, check('')]).hasMismatch, false);
+  assert.equal(scope.compareSourcesAcrossDiffs([]).hasMismatch, false);
+  assert.equal(scope.compareSourcesAcrossDiffs([base]).hasMismatch, false);
+});
+
 test('Touhou spelling suggestions cover deletion, insertion, substitution and transposition', () => {
   for (const source of [
     '東方文花帖 ～ Shoot the Bulet.',

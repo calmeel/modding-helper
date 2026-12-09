@@ -88,10 +88,11 @@ function findTouhouSourceTypo(normalized, sources = TOUHOU_SOURCE_LIST) {
 function runSourceCheck(text, fileName) {
   const source = parseSource(text);
 
-  if (!source) {
+  if (!source.trim()) {
     return {
       fileName,
       level: "none",
+      source,
       message: "Source not found"
     };
   }
@@ -209,19 +210,12 @@ function parseSource(text) {
       if (trimmed.startsWith("[")) break;
 
       if (trimmed.startsWith("Source:")) {
-        return line.slice(line.indexOf(":") + 1).trim();
+        return line.slice(line.indexOf(":") + 1);
       }
     }
   }
 
   return "";
-}
-
-function normalizeSourceForCompare(source) {
-  return String(source ?? "")
-    .trim()
-    .replace(/　/g, " ")
-    .replace(/\s+/g, " ");
 }
 
 function compareSourcesAcrossDiffs(results) {
@@ -234,12 +228,12 @@ function compareSourcesAcrossDiffs(results) {
   }
 
   const base = results[0];
-  const baseSource = normalizeSourceForCompare(base.source ?? "");
+  const baseSource = base.source ?? "";
 
   const mismatches = [];
 
   for (const result of results.slice(1)) {
-    const source = normalizeSourceForCompare(result.source ?? "");
+    const source = result.source ?? "";
 
     if (source === baseSource) continue;
 
