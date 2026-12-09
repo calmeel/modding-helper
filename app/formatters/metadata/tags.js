@@ -59,7 +59,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       spacingGroups
         .map(group => formatTagSpacingGroupResult(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -68,8 +68,10 @@ function formatMultipleTagResults(results, t) {
   lines.push(formatSectionTitle(t("tagDuplicateCheck")));
   lines.push("");
 
-  const duplicateGroups = groupTagResultsByNormalizedTags(sortedResults)
-    .filter(group => group.representative.duplicateTags?.length > 0);
+  const duplicateGroups = groupTagIssueResults(sortedResults, "duplicateTags", item => ({
+    variants: [...new Set(item.variants ?? [item.tag])].sort(),
+    count: item.count
+  }));
 
   if (!duplicateGroups.length) {
     lines.push(t("noDuplicateTags"));
@@ -77,7 +79,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       duplicateGroups
         .map(group => formatTagDuplicateResult(group.representative, t, group))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -94,7 +96,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       metadataDuplicateGroups
         .map(group => formatTagMetadataDuplicateGroup(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -103,8 +105,10 @@ function formatMultipleTagResults(results, t) {
   lines.push(formatSectionTitle(t("tagSpellingCheck")));
   lines.push("");
 
-  const spellingGroups = groupTagResultsByNormalizedTags(sortedResults)
-    .filter(group => group.representative.spellingSuggestions?.length > 0);
+  const spellingGroups = groupTagIssueResults(sortedResults, "spellingSuggestions", item => ({
+    tag: item.tag,
+    suggestion: item.suggestion
+  }));
 
   if (!spellingGroups.length) {
     lines.push(t("noTagSpellingSuggestions"));
@@ -112,7 +116,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       spellingGroups
         .map(group => formatTagSpellingResult(group.representative, t, group))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -121,8 +125,12 @@ function formatMultipleTagResults(results, t) {
   lines.push(formatSectionTitle(t("tagRelatedCheck")));
   lines.push("");
 
-  const relatedGroups = groupTagResultsByNormalizedTags(sortedResults)
-    .filter(group => group.representative.relatedSuggestions?.length > 0);
+  const relatedGroups = groupTagIssueResults(sortedResults, "relatedSuggestions", item => ({
+    present: [...new Set(item.present ?? [])].sort(),
+    presentSuggestions: [...new Set(item.presentSuggestions ?? [])].sort(),
+    presentSourceSuggestions: [...new Set(item.presentSourceSuggestions ?? [])].sort(),
+    suggestions: [...new Set(item.suggestions ?? [])].sort()
+  }));
 
   if (!relatedGroups.length) {
     lines.push(t("noTagRelatedSuggestions"));
@@ -130,7 +138,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       relatedGroups
         .map(group => formatTagRelatedResult(group.representative, t, group))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -147,7 +155,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       metadataGroups
         .map(group => formatTagMetadataSuggestionGroup(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -164,7 +172,7 @@ function formatMultipleTagResults(results, t) {
     lines.push(
       sourceGroups
         .map(group => formatTagSourceSuggestionGroup(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -363,6 +371,32 @@ function groupTagResultsByNormalizedTags(results) {
     }
 
     groups.get(key).fileNames.push(result.fileName);
+  }
+
+  return [...groups.values()];
+}
+
+// Tag全体ではなく、個々の指摘の表示内容でDiffをまとめる。
+function groupTagIssueResults(results, issueKey, normalizeIssue) {
+  const groups = new Map();
+
+  for (const result of results) {
+    for (const issue of result[issueKey] ?? []) {
+      const item = normalizeIssue(issue);
+      const key = JSON.stringify(item);
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          representative: { [issueKey]: [item] },
+          fileNames: []
+        });
+      }
+
+      const group = groups.get(key);
+      if (!group.fileNames.includes(result.fileName)) {
+        group.fileNames.push(result.fileName);
+      }
+    }
   }
 
   return [...groups.values()];

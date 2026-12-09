@@ -83,21 +83,17 @@ function formatMultipleArtistResults(results, t) {
   lines.push(formatSectionTitle(t("artistSpacingCheck")));
   lines.push("");
 
-  const spacingIssueResults = sortedResults.filter(result =>
-    result.spacingIssues?.length > 0
+  const spacingIssueGroups = groupMetadataIssueMessages(
+    sortedResults, "spacingIssues", issue => [formatMetadataSpacingIssue(issue, t)]
   );
 
-  if (!spacingIssueResults.length) {
+  if (!spacingIssueGroups.length) {
     lines.push(t("artistNoSpacingIssues"));
   } else {
-    for (const result of spacingIssueResults) {
-      lines.push(escapeHtml(getDifficultyNameText(result.fileName)));
+    for (const group of spacingIssueGroups) {
+      lines.push(formatMetadataIssueDiffNames(group));
       lines.push("");
-
-      for (const issue of result.spacingIssues) {
-        lines.push(formatMetadataSpacingIssue(issue, t));
-      }
-
+      lines.push(...group.messages);
       lines.push("");
     }
   }
@@ -107,26 +103,54 @@ function formatMultipleArtistResults(results, t) {
   lines.push(formatSectionTitle(t("artistFormattingCheck")));
   lines.push("");
 
-  const formattingIssueResults = sortedResults.filter(result =>
-    result.formattingIssues?.length > 0
+  const formattingIssueGroups = groupMetadataIssueMessages(
+    sortedResults, "formattingIssues", issue => [
+      formatArtistFormattingIssue(issue, t),
+      `  ${escapeHtml(t("detected"))}: <code>${escapeHtml(issue.context)}</code>`
+    ]
   );
 
-  if (!formattingIssueResults.length) {
+  if (!formattingIssueGroups.length) {
     lines.push(t("artistNoFormattingIssues"));
   } else {
-    for (const result of formattingIssueResults) {
-      lines.push(escapeHtml(getDifficultyNameText(result.fileName)));
+    for (const group of formattingIssueGroups) {
+      lines.push(formatMetadataIssueDiffNames(group));
       lines.push("");
-
-      for (const issue of result.formattingIssues) {
-        lines.push(formatArtistFormattingIssue(issue, t));
-        lines.push(`  ${escapeHtml(t("detected"))}: <code>${escapeHtml(issue.context)}</code>`);
-        lines.push("");
-      }
+      lines.push(...group.messages);
+      lines.push("");
     }
   }
 
   return lines.join("\n").trimEnd();
+}
+
+// 表示内容が同じ指摘をまとめ、各Diff名は一度だけ保持する。
+function groupMetadataIssueMessages(results, issueKey, formatIssue) {
+  const groups = new Map();
+
+  for (const result of results) {
+    for (const issue of result[issueKey] ?? []) {
+      const messages = formatIssue(issue);
+      const key = JSON.stringify(messages);
+
+      if (!groups.has(key)) {
+        groups.set(key, { messages, fileNames: [] });
+      }
+
+      const group = groups.get(key);
+      if (!group.fileNames.includes(result.fileName)) {
+        group.fileNames.push(result.fileName);
+      }
+    }
+  }
+
+  return [...groups.values()];
+}
+
+function formatMetadataIssueDiffNames(group) {
+  return group.fileNames
+    .map(name => escapeHtml(getDifficultyNameText(name)))
+    .join(", ");
 }
 
 function groupArtistSymbolIssues(results) {
@@ -267,21 +291,17 @@ function formatMultipleTitleResults(results, t) {
   lines.push(formatSectionTitle(t("titleSpacingCheck")));
   lines.push("");
 
-  const spacingIssueResults = sortedResults.filter(result =>
-    result.spacingIssues?.length > 0
+  const spacingIssueGroups = groupMetadataIssueMessages(
+    sortedResults, "spacingIssues", issue => [formatMetadataSpacingIssue(issue, t)]
   );
 
-  if (!spacingIssueResults.length) {
+  if (!spacingIssueGroups.length) {
     lines.push(t("titleNoSpacingIssues"));
   } else {
-    for (const result of spacingIssueResults) {
-      lines.push(escapeHtml(getDifficultyNameText(result.fileName)));
+    for (const group of spacingIssueGroups) {
+      lines.push(formatMetadataIssueDiffNames(group));
       lines.push("");
-
-      for (const issue of result.spacingIssues) {
-        lines.push(formatMetadataSpacingIssue(issue, t));
-      }
-
+      lines.push(...group.messages);
       lines.push("");
     }
   }

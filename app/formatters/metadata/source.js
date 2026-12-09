@@ -52,7 +52,7 @@ function formatMultipleSourceResults(results, t) {
     lines.push(
       groups
         .map(group => formatSourceGroupResult(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
@@ -69,7 +69,7 @@ function formatMultipleSourceResults(results, t) {
     lines.push(
       formattingGroups
         .map(group => formatSourceFormattingGroup(group, t))
-        .join("\n\n" + formatSeparator() + "\n\n")
+        .join("\n\n")
     );
   }
 
