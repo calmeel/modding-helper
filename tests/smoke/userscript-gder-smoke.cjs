@@ -57,8 +57,9 @@ async function settled(level) {
   await until(`${button}?.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === '${level}'`, level);
 }
 async function refresh(level) {
-  await evaluate(`${dialog}.querySelector('button').click(); true`);
-  await settled(level);
+  const count = await evaluate('__requests.length');
+  await evaluate(`document.querySelector('#mapper-row a').textContent += ' '; true`);
+  await until(`__requests.length > ${count} && ${button}.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === '${level}'`, level);
 }
 
 async function run() {
@@ -104,12 +105,12 @@ async function run() {
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.open`), true);
   assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),
-    ['ユーザー名', '種類', '追加する必要のあるTag', '追加可能なTag']);
+    ['種類', 'ユーザー名', '追加必須', '追加可能']);
   assert.equal(await evaluate(`${dialog}.querySelectorAll('tbody tr').length`), 4);
   assert.equal(await evaluate(`${dialog}.querySelector('tbody a').href`), 'https://osu.ppy.sh/users/13894938');
   assert.equal(await evaluate(`${dialog}.querySelectorAll('img').length`), 0);
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].textContent`), '][ -gh- ][ ][_-gh-_][');
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].querySelectorAll('.mh-gder-present').length`), 2);
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].lastElementChild.textContent`), '][ -gh- ][ ][_-gh-_][');
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].lastElementChild.querySelectorAll('.mh-gder-present').length`), 2);
   fs.writeFileSync(path.join(output, 'popup-desktop.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate(`${dialog}.getBoundingClientRect().width <= 390`), true);
@@ -125,10 +126,10 @@ async function run() {
   await evaluate(`__set.beatmaps[0].owners[0].username = 'Charlotte New'; __set.tags = __set.tags.replace('charlotte', ''); true`);
   await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('Charlotte New') && ${dialog}.textContent.includes('登録名: Charlotte')`));
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '—');
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '-');
   await evaluate(`window.__fail = true; true`); await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
-  await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('button').click(); true`);
+  await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('.mh-gder-retry').click(); true`);
   await until(`typeof __release === 'function'`, 'held old-page response');
   await evaluate(`__set.id = 21; __set.beatmaps = []; __set.tags = '-_lenkon lenkon';
     history.pushState({}, '', '/beatmapsets/21'); window.dispatchEvent(new PopStateEvent('popstate')); true`);

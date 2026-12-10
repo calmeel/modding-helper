@@ -91,11 +91,12 @@ Tag suggestions from potentially outdated rules.
 The status icon is a custom circular SVG beside the Mapper tags heading:
 green/check for complete Tags, red/cross for missing required Tags, and
 yellow/exclamation for missing optional Tags or manual verification. Red takes
-priority. Clicking opens an in-page dialog with Username, Role, Required Tags,
-and Optional Tags columns. It preserves display text, including repeated tokens,
+priority. Clicking opens an in-page dialog with Role, Username, Required,
+and Optional columns. Each role label spans its mapper rows. It preserves display text, including repeated tokens,
 with white for present Tags, red for missing required Tags, and yellow for
-missing optional Tags. Each user ID is listed once, with profile links and their
-difficulty names. Refresh and SPA navigation use fresh page data; stale responses
+missing optional Tags. Each user ID is listed once, with a profile link.
+The retry button appears only after a failed check; the top-right
+cross, Escape, or the backdrop closes the dialog. Tag changes and SPA navigation use fresh page data; stale responses
 cannot overwrite results for a different page.
 
 The Web and desktop app do not load the GDer rules or checker.

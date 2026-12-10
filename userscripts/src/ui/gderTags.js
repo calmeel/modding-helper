@@ -51,7 +51,7 @@ function installGderStyles() {
       max-height:85vh; padding:24px; border:1px solid #ffffff26; border-radius:12px;
       background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
     #modding-helper-gder-dialog::backdrop { background:#10151acc; }
-    #modding-helper-gder-dialog .mh-gder-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    #modding-helper-gder-dialog .mh-gder-head { position:relative; display:flex; align-items:center; gap:12px; margin-bottom:12px; padding-right:38px; }
     #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
     #modding-helper-gder-dialog h2 { margin:0; font-size:20px; color:#fff; white-space:nowrap; }
     #modding-helper-gder-dialog .mh-gder-notice { font-size:12px; color:#b0bec7; }
@@ -59,11 +59,15 @@ function installGderStyles() {
     #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
       border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
     #modding-helper-gder-dialog button:disabled { opacity:.5; cursor:wait; }
+    #modding-helper-gder-dialog .mh-gder-close { position:absolute; top:0; right:0;
+      display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
+      padding:0; border:0; background:transparent; font-size:26px; line-height:1; }
+    #modding-helper-gder-dialog .mh-gder-close:hover { background:#ffffff18; }
     #modding-helper-gder-dialog .mh-gder-scroll { overflow-x:auto; }
     #modding-helper-gder-dialog table { width:100%; min-width:630px; table-layout:fixed; border-collapse:collapse; text-align:left; }
-    #modding-helper-gder-dialog th:first-child { width:27%; }
-    #modding-helper-gder-dialog th:nth-child(2) { width:12%; }
-    #modding-helper-gder-dialog td:nth-child(2) { white-space:nowrap; }
+    #modding-helper-gder-dialog th:first-child { width:12%; }
+    #modding-helper-gder-dialog th:nth-child(2) { width:27%; }
+    #modding-helper-gder-dialog .mh-gder-role { white-space:nowrap; }
     #modding-helper-gder-dialog th { background:#ffffff08; color:#d0d9df; font-weight:600; }
     #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
     #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
@@ -72,6 +76,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
     #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
     #modding-helper-gder-dialog .mh-gder-present { color:#fff; }
+    #modding-helper-gder-dialog .mh-gder-empty { color:#89959d; }
     @media(max-width:600px) {
       #modding-helper-gder-dialog { padding:14px; }
       #modding-helper-gder-dialog .mh-gder-head { flex-wrap:wrap; }
@@ -190,12 +195,18 @@ function renderGderDialog(state) {
   author.target = "_blank"; author.rel = "noopener noreferrer";
   notice.append(author, document.createTextNode(label("まで）", ")")));
   titleGroup.append(title, notice);
-  const refresh = element("button", label("再確認", "Refresh"));
-  refresh.type = "button"; refresh.disabled = state.loading;
-  refresh.addEventListener("click", () => refreshGderTags(state));
-  const close = element("button", label("閉じる", "Close"));
+  head.append(titleGroup);
+  if (state.error && !state.loading) {
+    const refresh = element("button", label("再確認", "Refresh"), "mh-gder-retry");
+    refresh.type = "button";
+    refresh.addEventListener("click", () => refreshGderTags(state));
+    head.append(refresh);
+  }
+  const close = element("button", "×", "mh-gder-close");
+  close.setAttribute("aria-label", label("閉じる", "Close"));
+  close.title = label("閉じる", "Close");
   close.type = "button"; close.addEventListener("click", () => dialog.close());
-  head.append(titleGroup, refresh, close); dialog.append(head);
+  head.append(close); dialog.append(head);
   const status = element("p");
   if (state.loading) status.textContent = label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…");
   else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
@@ -214,20 +225,27 @@ function renderGderDialog(state) {
   const scroll = element("div", undefined, "mh-gder-scroll");
   const table = element("table"); const thead = element("thead"); const tr = element("tr");
   table.setAttribute("aria-labelledby", sectionTitle.id);
-  for (const text of [label("ユーザー名", "Username"), label("種類", "Role"),
-    label("追加する必要のあるTag", "Required Tags"), label("追加可能なTag", "Optional Tags")]) {
+  for (const text of [label("種類", "Role"), label("ユーザー名", "Username"),
+    label("追加必須", "Required"), label("追加可能", "Optional")]) {
     const th = element("th", text); th.setAttribute("scope", "col"); tr.append(th);
   }
   thead.append(tr); table.append(thead); const tbody = element("tbody");
-  for (const result of report.results) {
+  const orderedResults = ["host", "guest"].flatMap(role => report.results.filter(result => result.role === role));
+  const shownRoles = new Set();
+  for (const result of orderedResults) {
     const row = element("tr"); row.dataset.level = result.level;
+    if (!shownRoles.has(result.role)) {
+      const roleCell = element("td", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest"), "mh-gder-role");
+      roleCell.rowSpan = orderedResults.filter(person => person.role === result.role).length;
+      row.append(roleCell);
+      shownRoles.add(result.role);
+    }
     const nameCell = element("td");
     const name = element(result.userId ? "a" : "span", result.username || label("作成者不明", "Unknown mapper"));
     if (result.userId) {
       name.href = `https://osu.ppy.sh/users/${result.userId}`; name.target = "_blank"; name.rel = "noopener noreferrer";
     }
     nameCell.append(name);
-    if (result.diffs.length) nameCell.append(element("small", result.diffs.join(" / ")));
     if (result.reason) {
       const reason = result.reason === "unregistered" ? label("ルール未登録", "Unregistered mapper")
         : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
@@ -237,10 +255,10 @@ function renderGderDialog(state) {
       if (result.registeredUsername) nameCell.append(element("small", label("登録名: ", "Registered name: ") + result.registeredUsername));
       if (result.names.length) nameCell.append(element("small", label("取得した名前: ", "Observed name: ") + result.names.join(" / ")));
     }
-    row.append(nameCell, element("td", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest")));
+    row.append(nameCell);
     for (const kind of ["required", "optional"]) {
       const cell = element("td");
-      if (result.reason || !result.fields[kind].length) cell.textContent = "—";
+      if (result.reason || !result.fields[kind].length) cell.append(element("span", "-", "mh-gder-empty"));
       else for (const field of result.fields[kind]) {
         const line = element("div");
         for (const part of field.text.split(/(\s+)/u)) {
