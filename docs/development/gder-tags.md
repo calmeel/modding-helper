@@ -31,8 +31,10 @@ names, each once; their order may change:
 | `Tags (must add when host / gd)` | `hostOrGuest.required` | All listed tags required for either role |
 | `Tags (can add when host / gd)` | `hostOrGuest.optional` | Individually optional candidates for either role |
 
-Other sheets and columns, including `maybe` and `Tags (should delete)`, are
-ignored. Empty tag/prefix cells are allowed. Fully empty rows are skipped.
+Other sheets and columns, including `Reference`, `maybe`, and `Tags (should delete)`,
+are ignored. `Reference` stores supporting links for maintainers; its contents
+are not included in the generated JavaScript or userscript.
+Empty tag/prefix cells are allowed. Fully empty rows are skipped.
 Rows with an empty username or an invalid profile URL fail with a cell location.
 Profile URLs can include a mode suffix, such as `/taiko`; only the user ID is
 stored. Keep names and tags as Text cells to preserve leading zeros. Plain

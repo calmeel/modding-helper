@@ -6,6 +6,8 @@ const { readSheet } = require('read-excel-file/node');
 const dataDirectory = __dirname;
 const defaultInput = path.join(dataDirectory, 'GDer_tag.xlsx');
 const defaultOutput = path.join(dataDirectory, 'gderTagRules.js');
+// Only these columns become runtime rules. Reference, maybe and
+// Tags (should delete) are workbook notes and are never emitted.
 const columns = {
   username: 'username',
   link: 'link',

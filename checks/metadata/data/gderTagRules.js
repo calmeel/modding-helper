@@ -5993,6 +5993,35 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 5115345,
+    "username": "mafuyun",
+    "diffNamePrefixes": [],
+    "guestOnly": {
+      "required": {
+        "text": "mafuyun",
+        "tags": [
+          "mafuyun"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "xpokn",
+        "tags": [
+          "xpokn"
+        ]
+      }
+    }
+  },
+  {
     "userId": 14106312,
     "username": "Maiiy",
     "diffNamePrefixes": [
@@ -6777,9 +6806,8 @@ const GDER_TAG_RULES = [
         "tags": []
       },
       "optional": {
-        "text": "lmily my_angel_noah",
+        "text": "my_angel_noah",
         "tags": [
-          "lmily",
           "my_angel_noah"
         ]
       }
@@ -7271,6 +7299,35 @@ const GDER_TAG_RULES = [
           "n64",
           "nintendo_64"
         ]
+      }
+    }
+  },
+  {
+    "userId": 29690433,
+    "username": "Ninym_",
+    "diffNamePrefixes": [
+      "Ninym's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "ninym_",
+        "tags": [
+          "ninym_"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
       }
     }
   },

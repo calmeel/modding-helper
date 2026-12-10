@@ -58,6 +58,10 @@ test('unused columns and empty rows are ignored and columns may be reordered', (
   assert.deepEqual(buildRules(data), expected);
   assert.deepEqual(buildRules(data.map(cells => [...Array(header.length).keys()]
     .reverse().map(index => cells[index]))), expected);
+  // Reference may appear anywhere; even a Reference-only row is not a rule.
+  const withReference = data.map((cells, index) => index === 0
+    ? ['Reference', ...cells] : ['https://example.com/reference-not-for-the-userscript', ...cells]);
+  assert.deepEqual(buildRules(withReference), expected);
   assert.throws(() => buildRules([header.slice(1), row().slice(1)]), /column named "username"/);
   assert.throws(() => buildRules([[...header, 'username'], [...row(), 'Example']]), /exactly one column/);
 });
