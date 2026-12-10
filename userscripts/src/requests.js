@@ -32,3 +32,13 @@ function fetchText(url, intervalMs = 1000) {
   requestQueue = request.catch(() => {});
   return request;
 }
+
+async function fetchBeatmapset(setId) {
+  const html = await fetchText(`https://osu.ppy.sh/beatmapsets/${setId}`);
+  const page = new DOMParser().parseFromString(html, "text/html");
+  const set = JSON.parse(page.querySelector("#json-beatmapset")?.textContent || "null");
+  if (set?.id !== setId || !Array.isArray(set.beatmaps)) {
+    throw new Error(label("難易度一覧を取得できませんでした。", "Could not read the difficulty list."));
+  }
+  return set;
+}

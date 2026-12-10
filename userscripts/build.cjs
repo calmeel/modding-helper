@@ -7,6 +7,9 @@ const sourceFiles = [
   'common.js',
   'transfer.js',
   'requests.js',
+  '../../checks/metadata/data/gderTagRules.js',
+  'gderTags.js',
+  'ui/gderTags.js',
   'ui/button.js',
   'main.js',
 ];

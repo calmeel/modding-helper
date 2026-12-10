@@ -15,10 +15,16 @@ test('distributed userscript matches its sources', () => {
 });
 
 test('check detects missing or stale output without writing, and build regenerates it', t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'modding-helper-userscript-'));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'modding-helper-userscript-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  const directory = path.join(fixtureRoot, 'userscripts');
+  fs.mkdirSync(directory);
   fs.copyFileSync(path.join(userscripts, 'build.cjs'), path.join(directory, 'build.cjs'));
   fs.cpSync(path.join(userscripts, 'src'), path.join(directory, 'src'), { recursive: true });
+  // The distributable embeds generated rules from the repository data directory.
+  const dataDirectory = path.join(fixtureRoot, 'checks/metadata/data');
+  fs.mkdirSync(dataDirectory, { recursive: true });
+  fs.copyFileSync(path.join(userscripts, '../checks/metadata/data/gderTagRules.js'), path.join(dataDirectory, 'gderTagRules.js'));
   const output = path.join(directory, 'modding-helper.user.js');
 
   assert.equal(run(directory, '--check').status, 1);
@@ -38,4 +44,9 @@ test('check detects missing or stale output without writing, and build regenerat
   assert.equal(run(directory, '--check').status, 0);
   assert.equal(run(directory).status, 0);
   assert.equal(fs.readFileSync(output, 'utf8'), updated, 'build output is deterministic');
+  fs.appendFileSync(path.join(dataDirectory, 'gderTagRules.js'), '\n// Updated rules.\n');
+  assert.equal(run(directory, '--check').status, 1, 'rule changes require a rebuild');
+  assert.equal(run(directory).status, 0);
+  assert.notEqual(fs.readFileSync(output, 'utf8'), updated);
+  assert.equal(run(directory, '--check').status, 0);
 });

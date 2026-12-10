@@ -39,10 +39,7 @@ function mount() {
       status.textContent = label("難易度一覧を取得中…", "Fetching difficulties…");
       const setId = Number(wrapper.dataset.setId);
       // Fetch a fresh snapshot: embedded JSON can be stale after SPA navigation.
-      const html = await fetchText(`https://osu.ppy.sh/beatmapsets/${setId}`);
-      const page = new DOMParser().parseFromString(html, "text/html");
-      const set = JSON.parse(page.querySelector("#json-beatmapset")?.textContent || "null");
-      if (set?.id !== setId || !Array.isArray(set.beatmaps)) throw new Error(label("難易度一覧を取得できませんでした。", "Could not read the difficulty list."));
+      const set = await fetchBeatmapset(setId);
       const maps = set.beatmaps.filter(map => map.mode === "taiko" || map.mode_int === 1);
       if (!maps.length) throw new Error(label("taiko の難易度がありません。", "No taiko difficulties found."));
       if (maps.length > 256) throw new Error("Too many difficulties.");

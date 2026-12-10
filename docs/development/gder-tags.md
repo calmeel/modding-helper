@@ -71,3 +71,29 @@ or treating spaces and underscores as equivalent. Explicit workbook rules such
 as `G G G G G` → `g_g_g_g_g` are preserved.
 
 This data generation command does not build or activate the checker UI.
+
+## Userscript integration
+
+The userscript embeds `gderTagRules.js` at build time. After updating the workbook
+and regenerating the rules, run `npm run build:userscript` and
+`npm run check:userscript` to update the installable script.
+
+The GDer Tag check runs on osu! beatmapset pages and reads a fresh HTML snapshot
+using the existing request queue. It checks the published mapper Tags against
+the host and difficulty owners across all modes. Ownership is taken from the
+page JSON, without API calls or difficulty-prefix guesses. Both the user ID and
+username must match the registered pair. Unregistered users, name changes, and
+unavailable identity information require manual verification and do not trigger
+Tag suggestions from potentially outdated rules.
+
+The status icon is a custom circular SVG beside the Mapper tags heading:
+green/check for complete Tags, red/cross for missing required Tags, and
+yellow/exclamation for missing optional Tags or manual verification. Red takes
+priority. Clicking opens an in-page dialog with Username, Role, Required Tags,
+and Optional Tags columns. It preserves display text, including repeated tokens,
+with white for present Tags, red for missing required Tags, and yellow for
+missing optional Tags. Each user ID is listed once, with profile links and their
+difficulty names. Refresh and SPA navigation use fresh page data; stale responses
+cannot overwrite results for a different page.
+
+The Web and desktop app do not load the GDer rules or checker.

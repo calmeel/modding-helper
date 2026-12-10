@@ -1,0 +1,40 @@
+# Userscript development
+
+Edit the files in `userscripts/src/`, then run these commands from the repository root:
+
+```sh
+npm run build:userscript
+npm run check:userscript
+node --test tests/files/websiteImport.test.cjs "tests/userscripts/*.test.cjs"
+```
+
+The build uses Node.js without additional dependencies. `userscripts/build.cjs` lists the
+source files in execution order and combines them into one shared scope inside
+an immediately invoked function. Add new fragments to that list as needed;
+`userscripts/src/main.js` starts the script after its dependencies are initialized.
+
+- `userscripts/src/header.txt`: userscript metadata, including the userscript version.
+- `userscripts/src/common.js`: settings and language helpers.
+- `userscripts/src/transfer.js`: expired transfer cleanup and the Web app DOM bridge.
+- `userscripts/src/requests.js`: request queue and rate limiting.
+- `userscripts/src/gderTags.js`: mapper matching and required/optional Tag checks.
+- `userscripts/src/ui/gderTags.js`: the circular status icon, table popup, and page lifecycle.
+- `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.
+- `userscripts/src/ui/button.js`: beatmapset button and import action.
+- `userscripts/src/main.js`: startup and page navigation handling.
+
+`userscripts/modding-helper.user.js` is the generated installation file. Keep it in Git
+alongside source changes so the installation URL serves the current build.
+Edit its version in `userscripts/src/header.txt`; the app and userscript have separate
+versions. `check:userscript` checks for missing or outdated output without
+writing files, and `npm test` includes this check. Line endings may be LF or CRLF.
+
+For the existing real-browser integration checks, run:
+
+```sh
+node tests/smoke/browser-smoke.cjs
+node tests/smoke/userscript-gder-smoke.cjs
+```
+
+This uses Chrome by default; an absolute Chrome or Edge executable path can be
+passed as its first argument.

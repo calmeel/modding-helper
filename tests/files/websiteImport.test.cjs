@@ -102,7 +102,8 @@ function sourceFixture({ failSecond = false, responseDelay = 0, difficultyCount 
   const scope = vm.createContext({
     location: { origin: 'https://osu.ppy.sh', pathname: '/beatmapsets/20' },
     document: { documentElement: { lang: 'en' }, body: {}, addEventListener() {},
-      querySelector: () => host, getElementById: id => elements.get(id), createElement: makeElement },
+      querySelector: selector => selector === '.beatmapset-header__buttons' ? host : null,
+      querySelectorAll: () => [], getElementById: id => elements.get(id), createElement: makeElement },
     window: { addEventListener() {} }, navigator: { language: 'en' }, URL, URLSearchParams,
     AbortSignal, crypto: { randomUUID: () => '12345678-1234-1234-1234-123456789abc' },
     MutationObserver: class { observe() {} }, requestAnimationFrame: fn => fn(),

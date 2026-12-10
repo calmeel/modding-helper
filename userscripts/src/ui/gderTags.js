@@ -1,0 +1,242 @@
+let gderUi = null;
+
+function findGderTagsHeading() {
+  const found = heading => {
+    for (const row of document.querySelectorAll("[data-mh-gder-fallback]")) row.remove();
+    return heading;
+  };
+  for (const row of document.querySelectorAll(".beatmapset-info__row")) {
+    if (row.hasAttribute("data-mh-gder-fallback")) continue;
+    const heading = row.querySelector(".beatmapset-info__header");
+    if (!heading) continue;
+    if (/^(マッパータグ|Mapper tags)$/i.test(heading.textContent.trim())) return found(heading);
+    // Mapper tag links use a plain q value; user tags/source use tag=/source=.
+    // This also locates the heading when osu! is displayed in another language.
+    const links = [...row.querySelectorAll("a.beatmapset-info__link")];
+    if (links.length && links.every(link => {
+      const url = new URL(link.href, location.href);
+      const query = url.searchParams.get("q");
+      return url.pathname === "/beatmapsets" && query !== null && !/^(tag|source)=/.test(query);
+    })) return found(heading);
+  }
+  // osu! hides the entire mapper tag row when there are no tags.
+  const metadata = document.querySelector(".beatmapset-info__row--half")?.parentElement;
+  if (!metadata) return null;
+  const existing = metadata.querySelector("[data-mh-gder-fallback] .beatmapset-info__header");
+  if (existing) return existing;
+  const row = document.createElement("div");
+  row.className = "beatmapset-info__row";
+  row.setAttribute("data-mh-gder-fallback", "");
+  const heading = document.createElement("h3");
+  heading.className = "beatmapset-info__header beatmapset-info__header--sticky";
+  heading.textContent = label("マッパータグ", "Mapper tags");
+  row.append(heading);
+  metadata.append(row);
+  return heading;
+}
+
+function installGderStyles() {
+  if (document.getElementById("modding-helper-gder-style")) return;
+  const style = document.createElement("style");
+  style.id = "modding-helper-gder-style";
+  style.textContent = `
+    #modding-helper-gder-button { display:inline-flex; align-items:center; justify-content:center;
+      width:26px; height:26px; padding:2px; margin-left:8px; vertical-align:middle;
+      border:0; border-radius:50%; background:#ffffff0d; cursor:pointer; color:#ffd36b; }
+    #modding-helper-gder-button:hover { background:#ffffff24; }
+    #modding-helper-gder-button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+    #modding-helper-gder-button[data-level="error"] { color:#ff7d91; }
+    #modding-helper-gder-button[data-level="ok"] { color:#96d88d; }
+    #modding-helper-gder-dialog { box-sizing:border-box; width:min(960px,calc(100vw - 32px));
+      max-height:85vh; padding:24px; border:1px solid #ffffff26; border-radius:12px;
+      background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
+    #modding-helper-gder-dialog::backdrop { background:#10151acc; }
+    #modding-helper-gder-dialog .mh-gder-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    #modding-helper-gder-dialog h2 { margin:0; flex:1; font-size:20px; color:#fff; }
+    #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
+      border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; }
+    #modding-helper-gder-dialog button:disabled { opacity:.5; cursor:wait; }
+    #modding-helper-gder-dialog .mh-gder-scroll { overflow-x:auto; }
+    #modding-helper-gder-dialog table { width:100%; min-width:630px; table-layout:fixed; border-collapse:collapse; text-align:left; }
+    #modding-helper-gder-dialog th:first-child { width:27%; }
+    #modding-helper-gder-dialog th:nth-child(2) { width:12%; }
+    #modding-helper-gder-dialog td:nth-child(2) { white-space:nowrap; }
+    #modding-helper-gder-dialog th { background:#ffffff08; color:#d0d9df; font-weight:600; }
+    #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
+    #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
+    #modding-helper-gder-dialog a { color:#a4def5; }
+    #modding-helper-gder-dialog small { display:block; font-size:12px; color:#b0bec7; }
+    #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
+    #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
+    #modding-helper-gder-dialog .mh-gder-present { color:#fff; }
+    @media(max-width:600px) {
+      #modding-helper-gder-dialog { padding:14px; }
+      #modding-helper-gder-dialog .mh-gder-head { flex-wrap:wrap; }
+      #modding-helper-gder-dialog h2 { flex-basis:100%; }
+    }
+  `;
+  document.head.append(style);
+}
+
+function setGderButtonState(state, level, message) {
+  state.button.dataset.level = level;
+  state.button.title = message;
+  state.button.setAttribute("aria-label", label("GDer Tagチェック: ", "GDer Tag check: ") + message);
+  state.button.replaceChildren();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "22"); svg.setAttribute("height", "22");
+  svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8"); svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
+  const circle = document.createElementNS(svg.namespaceURI, "circle");
+  circle.setAttribute("cx", "12"); circle.setAttribute("cy", "12"); circle.setAttribute("r", "9");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", level === "ok" ? "m7.5 12 3 3 6-6" : level === "error"
+    ? "m9 9 6 6 M15 9l-6 6" : "M12 7.5v5 M12 16h.01");
+  svg.append(circle, path); state.button.append(svg);
+}
+
+function gderIsCurrent(state) {
+  return gderUi === state && state.button.isConnected &&
+    location.pathname.replace(/\/$/, "") === `/beatmapsets/${state.setId}`;
+}
+
+function disposeGderUi() {
+  if (!gderUi) return;
+  if (gderUi.dialog.open) gderUi.dialog.close();
+  gderUi.dialog.remove(); gderUi.button.remove(); gderUi = null;
+}
+
+function mountGderTags() {
+  const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
+  if (!match) { disposeGderUi(); return; }
+  const heading = findGderTagsHeading();
+  if (!heading) { disposeGderUi(); return; }
+  const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")]
+    .map(link => link.textContent).join("\n");
+  if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
+    if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
+    return;
+  }
+  disposeGderUi(); installGderStyles();
+  const button = document.createElement("button");
+  button.id = "modding-helper-gder-button"; button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "modding-helper-gder-dialog");
+  const dialog = document.createElement("dialog");
+  dialog.id = "modding-helper-gder-dialog";
+  dialog.setAttribute("aria-labelledby", "modding-helper-gder-title");
+  const state = { button, dialog, setId: Number(match[1]), signature, request: 0 };
+  gderUi = state;
+  button.addEventListener("click", () => { if (!dialog.open) dialog.showModal(); });
+  dialog.addEventListener("click", event => {
+    const box = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
+  });
+  dialog.addEventListener("close", () => { if (gderIsCurrent(state)) button.focus(); });
+  heading.append(button); document.body.append(dialog);
+  refreshGderTags(state);
+}
+
+async function refreshGderTags(state) {
+  const request = ++state.request;
+  state.loading = true;
+  setGderButtonState(state, "warn", label("確認中…", "Checking…"));
+  state.button.setAttribute("aria-busy", "true");
+  renderGderDialog(state);
+  try {
+    const set = await fetchBeatmapset(state.setId);
+    if (!gderIsCurrent(state) || request !== state.request) return;
+    state.report = checkGderTags(set); state.error = null;
+  } catch (error) {
+    if (!gderIsCurrent(state) || request !== state.request) return;
+    state.report = null; state.error = error.message;
+  } finally {
+    if (gderIsCurrent(state) && request === state.request) {
+      state.loading = false; state.button.setAttribute("aria-busy", "false");
+      const report = state.report;
+      const details = [];
+      if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
+      if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
+      if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
+      setGderButtonState(state, report?.level || "warn", details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+      renderGderDialog(state);
+    }
+  }
+}
+
+function renderGderDialog(state) {
+  const { dialog, report } = state;
+  dialog.replaceChildren();
+  const element = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const head = element("div", undefined, "mh-gder-head");
+  const title = element("h2", label("GDer Tagチェック", "GDer Tag check"));
+  title.id = "modding-helper-gder-title";
+  const refresh = element("button", label("再確認", "Refresh"));
+  refresh.type = "button"; refresh.disabled = state.loading;
+  refresh.addEventListener("click", () => refreshGderTags(state));
+  const close = element("button", label("閉じる", "Close"));
+  close.type = "button"; close.addEventListener("click", () => dialog.close());
+  head.append(title, refresh, close); dialog.append(head);
+  const status = element("p", state.loading ? label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…")
+    : state.error ? label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error
+      : label("白：追加済み ／ 赤：必須タグ不足 ／ 黄：追加可能タグが未追加・手動確認", "White: present / Red: required Tags missing / Yellow: optional Tags missing or manual verification"));
+  status.setAttribute("role", "status"); dialog.append(status);
+  if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
+  if (state.loading || !report) return;
+  const scroll = element("div", undefined, "mh-gder-scroll");
+  const table = element("table"); const thead = element("thead"); const tr = element("tr");
+  for (const text of [label("ユーザー名", "Username"), label("種類", "Role"),
+    label("追加する必要のあるTag", "Required Tags"), label("追加可能なTag", "Optional Tags")]) {
+    const th = element("th", text); th.setAttribute("scope", "col"); tr.append(th);
+  }
+  thead.append(tr); table.append(thead); const tbody = element("tbody");
+  for (const result of report.results) {
+    const row = element("tr"); row.dataset.level = result.level;
+    const nameCell = element("td");
+    const name = element(result.userId ? "a" : "span", result.username || label("作成者不明", "Unknown mapper"));
+    if (result.userId) {
+      name.href = `https://osu.ppy.sh/users/${result.userId}`; name.target = "_blank"; name.rel = "noopener noreferrer";
+    }
+    nameCell.append(name);
+    if (result.diffs.length) nameCell.append(element("small", result.diffs.join(" / ")));
+    if (result.reason) {
+      const reason = result.reason === "unregistered" ? label("ルール未登録", "Unregistered mapper")
+        : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
+          : label("登録名と取得した名前が一致しません", "Username differs from the registered name");
+      nameCell.append(element("div", label("手動で確認してください：", "Please verify manually: ") + reason, "mh-gder-warn"));
+      nameCell.append(element("small", `userId: ${result.userId ?? "—"}`));
+      if (result.registeredUsername) nameCell.append(element("small", label("登録名: ", "Registered name: ") + result.registeredUsername));
+      if (result.names.length) nameCell.append(element("small", label("取得した名前: ", "Observed name: ") + result.names.join(" / ")));
+    }
+    row.append(nameCell, element("td", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest")));
+    for (const kind of ["required", "optional"]) {
+      const cell = element("td");
+      if (result.reason || !result.fields[kind].length) cell.textContent = "—";
+      else for (const field of result.fields[kind]) {
+        const line = element("div");
+        for (const part of field.text.split(/(\s+)/u)) {
+          if (!part) continue;
+          if (/^\s+$/u.test(part)) line.append(document.createTextNode(part));
+          else {
+            const present = report.tags.has(part.toLowerCase());
+            const token = element("span", part, present ? "mh-gder-present" : kind === "required" ? "mh-gder-error" : "mh-gder-warn");
+            token.title = present ? label("追加済み", "Present") : kind === "required" ? label("追加が必要", "Required") : label("追加可能", "Optional");
+            line.append(token);
+          }
+        }
+        cell.append(line);
+      }
+      row.append(cell);
+    }
+    tbody.append(row);
+  }
+  table.append(tbody); scroll.append(table); dialog.append(scroll);
+}

@@ -3,9 +3,11 @@ let queued = false;
 new MutationObserver(() => {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; mount(); });
+  requestAnimationFrame(() => { queued = false; mount(); mountGderTags(); });
 }).observe(document.body, { childList: true, subtree: true });
-window.addEventListener("popstate", mount);
-document.addEventListener("turbo:load", mount);
-document.addEventListener("turbolinks:load", mount);
+const mountPage = () => { mount(); mountGderTags(); };
+window.addEventListener("popstate", mountPage);
+document.addEventListener("turbo:load", mountPage);
+document.addEventListener("turbolinks:load", mountPage);
 mount();
+mountGderTags();

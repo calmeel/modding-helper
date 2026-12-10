@@ -1,0 +1,171 @@
+// node tests/smoke/userscript-gder-smoke.cjs [absolute Chrome/Edge executable path]
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const root = path.resolve(__dirname, '../..');
+const output = path.join(root, 'electron/dist-verify/userscript-gder');
+fs.mkdirSync(output, { recursive: true });
+const profile = fs.mkdtempSync(path.join(output, 'profile-'));
+const executable = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const script = fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8');
+// Match osu-web's Info component, including the separate user-tag search links.
+const mapperRow = `<div class="beatmapset-info__row" id="mapper-row">
+  <h3 class="beatmapset-info__header">Tags du mappeur</h3>
+  <div><a class="beatmapset-info__link" href="/beatmapsets?q=-_lenkon">-_lenkon</a></div></div>`;
+const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GDer smoke test</title>
+  <style>body{margin:40px;background:#1c2226;color:white;font:15px Arial,sans-serif}
+  .beatmapset-info{margin-top:30px;max-width:350px;background:#30393e;padding:20px}
+  a{color:#a4def5}h3{font-size:17px}.beatmapset-header__buttons{display:flex}</style></head>
+  <body><div class="beatmapset-header__buttons"></div><div class="beatmapset-info">
+  <div class="beatmapset-info__row"><h3 class="beatmapset-info__header">User tags</h3>
+  <a class="beatmapset-info__link" href="/beatmapsets?q=tag%3D%22%22fast%22%22">fast</a></div>
+  <div class="beatmapset-info__row"><h3 class="beatmapset-info__header">Source</h3>
+  <a class="beatmapset-info__link" href="/beatmapsets?q=source%3D%22%22test%22%22">test</a></div>
+  <div class="beatmapset-info__row beatmapset-info__row--half"><h3 class="beatmapset-info__header">Genre</h3></div>
+  ${mapperRow}</div><script id="json-beatmapset" type="application/json">{"id":999}</script></body></html>`;
+const host = { id: 13894938, username: '- Lenkon' };
+const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name',
+  tags: '-_lenkon ][', beatmaps: [
+    { id: 100, mode: 'osu', version: "Charlotte's Insane", owners: [{ id: 3686901, username: 'Charlotte' }] },
+    { id: 101, mode: 'taiko', version: "Roger's Oni", owners: [{ id: 1538223, username: 'Roger' }] },
+    { id: 102, mode: 'fruits', version: 'Collab', owners: [host, { id: 1538223, username: 'Roger' }] },
+    { id: 103, mode: 'mania', version: 'Unknown 4K', owners: [{ id: 99999, username: '<img src=x onerror=alert(1)>' }] },
+  ] };
+let browser, socket, commandId = 0;
+const pending = new Map(), errors = [];
+const server = http.createServer((request, response) => response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html));
+const command = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++commandId; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params }));
+});
+async function evaluate(expression) {
+  const result = await command('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+  return result.result.value;
+}
+async function until(expression, description) {
+  for (let i = 0; i < 150; i++) {
+    if (await evaluate(expression)) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error(`Timed out: ${description}`);
+}
+const button = `document.getElementById('modding-helper-gder-button')`;
+const dialog = `document.getElementById('modding-helper-gder-dialog')`;
+async function settled(level) {
+  await until(`${button}?.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === '${level}'`, level);
+}
+async function refresh(level) {
+  await evaluate(`${dialog}.querySelector('button').click(); true`);
+  await settled(level);
+}
+
+async function run() {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+  for (let i = 0; !fs.existsSync(path.join(profile, 'DevToolsActivePort')); i++) {
+    if (i > 200) throw new Error('Browser debugger unavailable');
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.id) {
+      const waiter = pending.get(message.id); pending.delete(message.id);
+      if (message.error) waiter.reject(new Error(JSON.stringify(message.error))); else waiter.resolve(message.result);
+    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
+  };
+  await command('Runtime.enable'); await command('Page.enable');
+  // Keep requestAnimationFrame active in the headless Windows browser session.
+  await command('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await command('Emulation.setDeviceMetricsOverride', { width: 1150, height: 850, deviceScaleFactor: 1, mobile: false });
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/beatmapsets/20` });
+  await command('Page.bringToFront');
+  await until(`document.readyState === 'complete' && !!document.getElementById('mapper-row')`, 'fixture');
+  await evaluate(`window.__set = ${JSON.stringify(initial)}; window.__requests = [];
+    window.GM_listValues = () => []; window.GM_setValue = () => { throw Error('Unexpected storage'); };
+    window.GM_openInTab = () => { throw Error('Unexpected tab'); };
+    window.fetch = async url => {
+      __requests.push(url); const data = JSON.stringify(__set);
+      if (__holdNext) { __holdNext = false; await new Promise(resolve => { window.__release = resolve; }); }
+      if (__fail) throw Error('HTTP 503');
+      return { ok: true, text: async () => '<script id="json-beatmapset" type="application/json">' + data + '</script>' };
+    }; window.__holdNext = false; window.__fail = false;
+    ${script}
+    true`);
+  await settled('error');
+  assert.equal(await evaluate(`${button}.parentElement.parentElement.id`), 'mapper-row');
+  assert.equal(await evaluate(`${button}.querySelector('svg circle').getAttribute('r')`), '9');
+  await evaluate(`${button}.click(); true`);
+  assert.equal(await evaluate(`${dialog}.open`), true);
+  assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),
+    ['ユーザー名', '種類', '追加する必要のあるTag', '追加可能なTag']);
+  assert.equal(await evaluate(`${dialog}.querySelectorAll('tbody tr').length`), 4);
+  assert.equal(await evaluate(`${dialog}.querySelector('a').href`), 'https://osu.ppy.sh/users/13894938');
+  assert.equal(await evaluate(`${dialog}.querySelectorAll('img').length`), 0);
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].textContent`), '][ -gh- ][ ][_-gh-_][');
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].querySelectorAll('.mh-gder-present').length`), 2);
+  fs.writeFileSync(path.join(output, 'popup-desktop.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.equal(await evaluate(`${dialog}.getBoundingClientRect().width <= 390`), true);
+  fs.writeFileSync(path.join(output, 'popup-mobile.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await until(`!${dialog}.open && document.activeElement === ${button}`, 'Escape and return focus');
+  await evaluate(`${button}.click(); __set.beatmaps.pop(); __set.tags = '-_lenkon charlotte roger'; true`);
+  await refresh('warn');
+  await evaluate(`__set.tags += ' lenkon ][ -gh- ][_-gh-_]['; true`);
+  await refresh('ok');
+  assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  await evaluate(`__set.beatmaps[0].owners[0].username = 'Charlotte New'; __set.tags = __set.tags.replace('charlotte', ''); true`);
+  await refresh('warn');
+  assert.ok(await evaluate(`${dialog}.textContent.includes('Charlotte New') && ${dialog}.textContent.includes('登録名: Charlotte')`));
+  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '—');
+  await evaluate(`window.__fail = true; true`); await refresh('warn');
+  assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
+  await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('button').click(); true`);
+  await until(`typeof __release === 'function'`, 'held old-page response');
+  await evaluate(`__set.id = 21; __set.beatmaps = []; __set.tags = '-_lenkon lenkon';
+    history.pushState({}, '', '/beatmapsets/21'); window.dispatchEvent(new PopStateEvent('popstate')); true`);
+  // The shared request queue completes the old request before starting the new one.
+  await evaluate(`__release(); true`);
+  await until(`${button}?.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === 'ok'`, 'SPA new page');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(await evaluate(`${button}.dataset.level`), 'ok');
+  assert.equal(await evaluate(`document.querySelectorAll('#modding-helper-gder-dialog').length`), 1);
+  await evaluate(`document.getElementById('mapper-row').remove(); true`);
+  await until(`!!document.querySelector('[data-mh-gder-fallback] #modding-helper-gder-button')`, 'empty tag fallback');
+  await settled('ok');
+  await evaluate(`document.querySelector('.beatmapset-info').insertAdjacentHTML('beforeend', ${JSON.stringify(mapperRow)}); true`);
+  await until(`!!document.querySelector('#mapper-row #modding-helper-gder-button') && !document.querySelector('[data-mh-gder-fallback]')`, 'native tag row restored');
+  await settled('ok');
+  const count = await evaluate(`__requests.length`);
+  await evaluate(`document.querySelector('#mapper-row a').textContent = 'changed'; true`);
+  await until(`__requests.length === ${count + 1} && ${button}.getAttribute('aria-busy') === 'false'`, 'tag edit refresh');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(await evaluate(`__requests.length`), count + 1, 'UI mutations must not start a request loop');
+  assert.ok((await evaluate(`__requests`)).every(url => /^https:\/\/osu\.ppy\.sh\/beatmapsets\/\d+$/.test(url)));
+  await evaluate(`history.pushState({}, '', '/home'); window.dispatchEvent(new PopStateEvent('popstate')); true`);
+  assert.equal(await evaluate(`${dialog} === null && ${button} === null`), true);
+  assert.deepEqual(errors, []);
+  console.log('PASS GDer: all modes, identity verification, circular SVG states, table/colors, optional repeats, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests');
+}
+const deadline = setTimeout(() => { console.error('GDer smoke timed out'); browser?.kill(); process.exit(1); }, 90000);
+run().catch(async error => {
+  console.error(error);
+  if (socket?.readyState === WebSocket.OPEN) {
+    console.error(await evaluate(`JSON.stringify({ errors: ${JSON.stringify(errors)}, requests: window.__requests,
+      visibility: document.visibilityState, focused: document.hasFocus(),
+      metadata: document.querySelector('.beatmapset-info')?.outerHTML })`));
+  }
+  process.exitCode = 1;
+}).finally(async () => {
+  clearTimeout(deadline);
+  try { if (socket?.readyState === WebSocket.OPEN) { await command('Browser.close'); socket.close(); } } catch (_) {}
+  browser?.kill(); server.closeAllConnections(); server.close();
+});
