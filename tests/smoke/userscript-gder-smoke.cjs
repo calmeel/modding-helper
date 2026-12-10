@@ -106,7 +106,7 @@ async function run() {
   assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),
     ['ユーザー名', '種類', '追加する必要のあるTag', '追加可能なTag']);
   assert.equal(await evaluate(`${dialog}.querySelectorAll('tbody tr').length`), 4);
-  assert.equal(await evaluate(`${dialog}.querySelector('a').href`), 'https://osu.ppy.sh/users/13894938');
+  assert.equal(await evaluate(`${dialog}.querySelector('tbody a').href`), 'https://osu.ppy.sh/users/13894938');
   assert.equal(await evaluate(`${dialog}.querySelectorAll('img').length`), 0);
   assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].textContent`), '][ -gh- ][ ][_-gh-_][');
   assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].cells[3].querySelectorAll('.mh-gder-present').length`), 2);
@@ -121,7 +121,7 @@ async function run() {
   await refresh('warn');
   await evaluate(`__set.tags += ' lenkon ][ -gh- ][_-gh-_]['; true`);
   await refresh('ok');
-  assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  assert.equal(await evaluate(`${dialog}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
   await evaluate(`__set.beatmaps[0].owners[0].username = 'Charlotte New'; __set.tags = __set.tags.replace('charlotte', ''); true`);
   await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('Charlotte New') && ${dialog}.textContent.includes('登録名: Charlotte')`));

@@ -52,9 +52,12 @@ function installGderStyles() {
       background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
     #modding-helper-gder-dialog::backdrop { background:#10151acc; }
     #modding-helper-gder-dialog .mh-gder-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
-    #modding-helper-gder-dialog h2 { margin:0; flex:1; font-size:20px; color:#fff; }
+    #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
+    #modding-helper-gder-dialog h2 { margin:0; font-size:20px; color:#fff; white-space:nowrap; }
+    #modding-helper-gder-dialog .mh-gder-notice { font-size:12px; color:#b0bec7; }
+    #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:16px; color:#fff; }
     #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
-      border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; }
+      border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
     #modding-helper-gder-dialog button:disabled { opacity:.5; cursor:wait; }
     #modding-helper-gder-dialog .mh-gder-scroll { overflow-x:auto; }
     #modding-helper-gder-dialog table { width:100%; min-width:630px; table-layout:fixed; border-collapse:collapse; text-align:left; }
@@ -72,7 +75,7 @@ function installGderStyles() {
     @media(max-width:600px) {
       #modding-helper-gder-dialog { padding:14px; }
       #modding-helper-gder-dialog .mh-gder-head { flex-wrap:wrap; }
-      #modding-helper-gder-dialog h2 { flex-basis:100%; }
+      #modding-helper-gder-dialog .mh-gder-title { flex-basis:100%; }
     }
   `;
   document.head.append(style);
@@ -81,7 +84,7 @@ function installGderStyles() {
 function setGderButtonState(state, level, message) {
   state.button.dataset.level = level;
   state.button.title = message;
-  state.button.setAttribute("aria-label", label("GDer Tagチェック: ", "GDer Tag check: ") + message);
+  state.button.setAttribute("aria-label", label("Tagsチェック: ", "Tags check: ") + message);
   state.button.replaceChildren();
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -177,22 +180,40 @@ function renderGderDialog(state) {
     return node;
   };
   const head = element("div", undefined, "mh-gder-head");
-  const title = element("h2", label("GDer Tagチェック", "GDer Tag check"));
+  const titleGroup = element("div", undefined, "mh-gder-title");
+  const title = element("h2", label("Tagsチェック", "Tags check"));
   title.id = "modding-helper-gder-title";
+  const notice = element("span", undefined, "mh-gder-notice");
+  notice.append(document.createTextNode(label("（試験的に導入しています。不具合報告は", "(Experimental. Please report issues to ")));
+  const author = element("a", "Vanity8");
+  author.href = "https://osu.ppy.sh/users/12029122";
+  author.target = "_blank"; author.rel = "noopener noreferrer";
+  notice.append(author, document.createTextNode(label("まで）", ")")));
+  titleGroup.append(title, notice);
   const refresh = element("button", label("再確認", "Refresh"));
   refresh.type = "button"; refresh.disabled = state.loading;
   refresh.addEventListener("click", () => refreshGderTags(state));
   const close = element("button", label("閉じる", "Close"));
   close.type = "button"; close.addEventListener("click", () => dialog.close());
-  head.append(title, refresh, close); dialog.append(head);
-  const status = element("p", state.loading ? label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…")
-    : state.error ? label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error
-      : label("白：追加済み ／ 赤：必須タグ不足 ／ 黄：追加可能タグが未追加・手動確認", "White: present / Red: required Tags missing / Yellow: optional Tags missing or manual verification"));
+  head.append(titleGroup, refresh, close); dialog.append(head);
+  const status = element("p");
+  if (state.loading) status.textContent = label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…");
+  else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
+  else status.append(
+    element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
+    document.createTextNode(" ／ "),
+    element("span", label("赤：必須タグ不足", "Red: required Tags missing"), "mh-gder-error"),
+    document.createTextNode(" ／ "),
+    element("span", label("黄：追加可能タグが未追加・手動確認", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
   status.setAttribute("role", "status"); dialog.append(status);
   if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
   if (state.loading || !report) return;
+  const sectionTitle = element("h3", "GDer tag");
+  sectionTitle.id = "modding-helper-gder-section";
+  dialog.append(sectionTitle);
   const scroll = element("div", undefined, "mh-gder-scroll");
   const table = element("table"); const thead = element("thead"); const tr = element("tr");
+  table.setAttribute("aria-labelledby", sectionTitle.id);
   for (const text of [label("ユーザー名", "Username"), label("種類", "Role"),
     label("追加する必要のあるTag", "Required Tags"), label("追加可能なTag", "Optional Tags")]) {
     const th = element("th", text); th.setAttribute("scope", "col"); tr.append(th);
