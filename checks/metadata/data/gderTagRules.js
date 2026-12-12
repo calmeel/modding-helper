@@ -3049,6 +3049,35 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 13157438,
+    "username": "faheen",
+    "diffNamePrefixes": [
+      "faheen's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "faheen",
+        "tags": [
+          "faheen"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    }
+  },
+  {
     "userId": 845733,
     "username": "Faputa",
     "diffNamePrefixes": [
@@ -3103,6 +3132,39 @@ const GDER_TAG_RULES = [
       "optional": {
         "text": "",
         "tags": []
+      }
+    }
+  },
+  {
+    "userId": 30109442,
+    "username": "Femme Soule",
+    "diffNamePrefixes": [
+      "Hataya's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "femme soule",
+        "tags": [
+          "femme",
+          "soule"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "hataya femme_soule",
+        "tags": [
+          "hataya",
+          "femme_soule"
+        ]
       }
     }
   },
@@ -3733,39 +3795,6 @@ const GDER_TAG_RULES = [
         "tags": [
           "yui",
           "funami"
-        ]
-      }
-    }
-  },
-  {
-    "userId": 30109442,
-    "username": "Femme Soule",
-    "diffNamePrefixes": [
-      "Hataya's"
-    ],
-    "guestOnly": {
-      "required": {
-        "text": "femme soule",
-        "tags": [
-          "femme",
-          "soule"
-        ]
-      },
-      "optional": {
-        "text": "",
-        "tags": []
-      }
-    },
-    "hostOrGuest": {
-      "required": {
-        "text": "",
-        "tags": []
-      },
-      "optional": {
-        "text": "hataya femme_soule",
-        "tags": [
-          "hataya",
-          "femme_soule"
         ]
       }
     }
@@ -11507,35 +11536,6 @@ const GDER_TAG_RULES = [
         "tags": [
           "grassbg"
         ]
-      }
-    }
-  },
-  {
-    "userId": 13157438,
-    "username": "faheen",
-    "diffNamePrefixes": [
-      "faheen's"
-    ],
-    "guestOnly": {
-      "required": {
-        "text": "faheen",
-        "tags": [
-          "faheen"
-        ]
-      },
-      "optional": {
-        "text": "",
-        "tags": []
-      }
-    },
-    "hostOrGuest": {
-      "required": {
-        "text": "",
-        "tags": []
-      },
-      "optional": {
-        "text": "",
-        "tags": []
       }
     }
   }
