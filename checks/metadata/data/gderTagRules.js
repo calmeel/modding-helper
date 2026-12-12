@@ -3739,15 +3739,16 @@ const GDER_TAG_RULES = [
   },
   {
     "userId": 30109442,
-    "username": "Hataya",
+    "username": "Femme Soule",
     "diffNamePrefixes": [
       "Hataya's"
     ],
     "guestOnly": {
       "required": {
-        "text": "hataya",
+        "text": "femme soule",
         "tags": [
-          "hataya"
+          "femme",
+          "soule"
         ]
       },
       "optional": {
@@ -3761,8 +3762,11 @@ const GDER_TAG_RULES = [
         "tags": []
       },
       "optional": {
-        "text": "",
-        "tags": []
+        "text": "hataya femme_soule",
+        "tags": [
+          "hataya",
+          "femme_soule"
+        ]
       }
     }
   },
@@ -11503,6 +11507,35 @@ const GDER_TAG_RULES = [
         "tags": [
           "grassbg"
         ]
+      }
+    }
+  },
+  {
+    "userId": 13157438,
+    "username": "faheen",
+    "diffNamePrefixes": [
+      "faheen's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "faheen",
+        "tags": [
+          "faheen"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
       }
     }
   }
