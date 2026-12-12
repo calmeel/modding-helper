@@ -247,18 +247,15 @@ function renderGderDialog(state) {
     }
     nameCell.append(name);
     if (result.reason) {
-      const reason = result.reason === "unregistered" ? label("ルール未登録", "Unregistered mapper")
+      const reason = result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
         : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
-          : label("登録名と取得した名前が一致しません", "Username differs from the registered name");
-      nameCell.append(element("div", label("手動で確認してください：", "Please verify manually: ") + reason, "mh-gder-warn"));
-      nameCell.append(element("small", `userId: ${result.userId ?? "—"}`));
-      if (result.registeredUsername) nameCell.append(element("small", label("登録名: ", "Registered name: ") + result.registeredUsername));
-      if (result.names.length) nameCell.append(element("small", label("取得した名前: ", "Observed name: ") + result.names.join(" / ")));
+          : label("ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。", "The username differs from the library entry. It may have changed recently.");
+      nameCell.append(element("small", reason, "mh-gder-warn"));
     }
     row.append(nameCell);
     for (const kind of ["required", "optional"]) {
       const cell = element("td");
-      if (result.reason || !result.fields[kind].length) cell.append(element("span", "-", "mh-gder-empty"));
+      if (!result.fields[kind].length && !(kind === "optional" && result.reason)) cell.append(element("span", "-", "mh-gder-empty"));
       else for (const field of result.fields[kind]) {
         const line = element("div");
         for (const part of field.text.split(/(\s+)/u)) {
@@ -273,6 +270,9 @@ function renderGderDialog(state) {
         }
         cell.append(line);
       }
+      if (kind === "optional" && result.reason) cell.append(element("small",
+        label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
+          "Please manually verify other optional Tags, including former usernames."), "mh-gder-warn"));
       row.append(cell);
     }
     tbody.append(row);

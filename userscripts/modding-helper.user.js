@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.6
+// @version      0.1.7
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check mapper Tags across all modes and open taiko difficulties in Modding Helper.
@@ -3176,6 +3176,35 @@
       }
     },
     {
+      "userId": 13157438,
+      "username": "faheen",
+      "diffNamePrefixes": [
+        "faheen's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "faheen",
+          "tags": [
+            "faheen"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
       "userId": 845733,
       "username": "Faputa",
       "diffNamePrefixes": [
@@ -3230,6 +3259,39 @@
         "optional": {
           "text": "",
           "tags": []
+        }
+      }
+    },
+    {
+      "userId": 30109442,
+      "username": "Femme Soule",
+      "diffNamePrefixes": [
+        "Hataya's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "femme soule",
+          "tags": [
+            "femme",
+            "soule"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "hataya femme_soule",
+          "tags": [
+            "hataya",
+            "femme_soule"
+          ]
         }
       }
     },
@@ -3860,39 +3922,6 @@
           "tags": [
             "yui",
             "funami"
-          ]
-        }
-      }
-    },
-    {
-      "userId": 30109442,
-      "username": "Femme Soule",
-      "diffNamePrefixes": [
-        "Hataya's"
-      ],
-      "guestOnly": {
-        "required": {
-          "text": "femme soule",
-          "tags": [
-            "femme",
-            "soule"
-          ]
-        },
-        "optional": {
-          "text": "",
-          "tags": []
-        }
-      },
-      "hostOrGuest": {
-        "required": {
-          "text": "",
-          "tags": []
-        },
-        "optional": {
-          "text": "hataya femme_soule",
-          "tags": [
-            "hataya",
-            "femme_soule"
           ]
         }
       }
@@ -11636,37 +11665,56 @@
           ]
         }
       }
-    },
-    {
-      "userId": 13157438,
-      "username": "faheen",
-      "diffNamePrefixes": [
-        "faheen's"
-      ],
-      "guestOnly": {
-        "required": {
-          "text": "faheen",
-          "tags": [
-            "faheen"
-          ]
-        },
-        "optional": {
-          "text": "",
-          "tags": []
-        }
-      },
-      "hostOrGuest": {
-        "required": {
-          "text": "",
-          "tags": []
-        },
-        "optional": {
-          "text": "",
-          "tags": []
-        }
-      }
     }
   ];
+
+  // Shared tag evaluation. Callers supply identities; this module never reads pages
+  // or infers creators from difficulty names. Library identity matching is exact.
+  function evaluateGderTags(people, tagText, rules) {
+    const byId = new Map(rules.map(rule => [rule.userId, rule]));
+    const tags = new Set(tagText.toLowerCase().split(/\s+/u).filter(Boolean));
+    const field = text => ({ text: text.toLowerCase(),
+      tags: [...new Set(text.toLowerCase().split(/\s+/u).filter(Boolean))] });
+    const results = people.map(person => {
+      const rule = byId.get(person.userId);
+      const reason = !rule ? "unregistered" : person.missingName ? "missing-name"
+        : person.names.some(name => name !== rule.username) ? "name-mismatch" : null;
+      const fields = { required: [], optional: [] };
+      if (!reason) {
+        const groups = person.role === "host" ? [rule.hostOrGuest] : [rule.guestOnly, rule.hostOrGuest];
+        for (const group of groups) {
+          for (const kind of ["required", "optional"]) {
+            if (group[kind].text) fields[kind].push(field(group[kind].text));
+          }
+        }
+      } else if (Number.isSafeInteger(person.userId) && person.userId > 0 &&
+          !person.missingName && person.names.length === 1) {
+        const name = person.names[0];
+        const parts = name.split(" ");
+        // A space-delimited single character includes punctuation (e.g. "- Lenkon").
+        const singleCharacter = parts.length > 1 && parts.some(part => [...part].length === 1);
+        const underscored = name.replace(/ /g, "_");
+        if (singleCharacter) fields.required.push(field(underscored));
+        else {
+          if (person.role === "guest") fields.required.push(field(name));
+          if (parts.length > 1) fields.optional.push(field(underscored));
+        }
+      }
+      const required = [...new Set(fields.required.flatMap(item => item.tags))];
+      // Required tokens take precedence over optional candidates.
+      fields.optional = fields.optional.filter(item => item.tags.some(tag => !required.includes(tag)));
+      const optional = [...new Set(fields.optional.flatMap(item => item.tags))]
+        .filter(tag => !required.includes(tag));
+      const missingRequired = required.filter(tag => !tags.has(tag));
+      const missingOptional = optional.filter(tag => !tags.has(tag));
+      return { ...person, username: person.names[0] || rule?.username || "",
+        registeredUsername: rule?.username || "", reason, fields, missingRequired, missingOptional,
+        level: missingRequired.length ? "error" : reason || missingOptional.length ? "warn" : "ok" };
+    });
+    return { results, tags,
+      level: results.some(result => result.level === "error") ? "error"
+        : results.some(result => result.level === "warn") ? "warn" : "ok" };
+  }
 
   // Web identity comes from the page JSON, never from difficulty name guesses.
   function checkGderTags(set, rules = GDER_TAG_RULES) {
@@ -11674,7 +11722,6 @@
         typeof set.tags !== "string") {
       throw new Error(label("制作者・Tagsの情報を取得できませんでした。", "Could not read mapper and Tags information."));
     }
-    const byId = new Map(rules.map(rule => [rule.userId, rule]));
     const related = new Map((set.related_users || []).map(user => [user.id, user.username]));
     if (set.user?.id === set.user_id) related.set(set.user.id, set.user.username);
     const people = new Map();
@@ -11702,30 +11749,7 @@
         addPerson(map.user_id, related.get(map.user_id), map);
       }
     }
-    const tags = new Set(set.tags.toLowerCase().split(/\s+/u).filter(Boolean));
-    const results = [...people.values()].map(person => {
-      const rule = byId.get(person.userId);
-      const reason = !rule ? "unregistered" : person.missingName ? "missing-name"
-        : person.names.some(name => name !== rule.username) ? "name-mismatch" : null;
-      const fields = { required: [], optional: [] };
-      if (!reason) {
-        const groups = person.role === "host" ? [rule.hostOrGuest] : [rule.guestOnly, rule.hostOrGuest];
-        for (const group of groups) {
-          for (const kind of ["required", "optional"]) if (group[kind].text) fields[kind].push(group[kind]);
-        }
-      }
-      const required = [...new Set(fields.required.flatMap(field => field.tags))];
-      const optional = [...new Set(fields.optional.flatMap(field => field.tags))]
-        .filter(tag => !required.includes(tag));
-      const missingRequired = required.filter(tag => !tags.has(tag));
-      const missingOptional = optional.filter(tag => !tags.has(tag));
-      return { ...person, username: person.names[0] || rule?.username || "",
-        registeredUsername: rule?.username || "", reason, fields, missingRequired, missingOptional,
-        level: reason ? "warn" : missingRequired.length ? "error" : missingOptional.length ? "warn" : "ok" };
-    });
-    return { results, tags,
-      level: results.some(result => result.level === "error") ? "error"
-        : results.some(result => result.level === "warn") ? "warn" : "ok" };
+    return evaluateGderTags([...people.values()], set.tags, rules);
   }
 
   let gderUi = null;
@@ -11977,18 +12001,15 @@
       }
       nameCell.append(name);
       if (result.reason) {
-        const reason = result.reason === "unregistered" ? label("ルール未登録", "Unregistered mapper")
+        const reason = result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
           : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
-            : label("登録名と取得した名前が一致しません", "Username differs from the registered name");
-        nameCell.append(element("div", label("手動で確認してください：", "Please verify manually: ") + reason, "mh-gder-warn"));
-        nameCell.append(element("small", `userId: ${result.userId ?? "—"}`));
-        if (result.registeredUsername) nameCell.append(element("small", label("登録名: ", "Registered name: ") + result.registeredUsername));
-        if (result.names.length) nameCell.append(element("small", label("取得した名前: ", "Observed name: ") + result.names.join(" / ")));
+            : label("ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。", "The username differs from the library entry. It may have changed recently.");
+        nameCell.append(element("small", reason, "mh-gder-warn"));
       }
       row.append(nameCell);
       for (const kind of ["required", "optional"]) {
         const cell = element("td");
-        if (result.reason || !result.fields[kind].length) cell.append(element("span", "-", "mh-gder-empty"));
+        if (!result.fields[kind].length && !(kind === "optional" && result.reason)) cell.append(element("span", "-", "mh-gder-empty"));
         else for (const field of result.fields[kind]) {
           const line = element("div");
           for (const part of field.text.split(/(\s+)/u)) {
@@ -12003,6 +12024,9 @@
           }
           cell.append(line);
         }
+        if (kind === "optional" && result.reason) cell.append(element("small",
+          label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
+            "Please manually verify other optional Tags, including former usernames."), "mh-gder-warn"));
         row.append(cell);
       }
       tbody.append(row);

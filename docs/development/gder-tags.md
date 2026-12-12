@@ -54,7 +54,7 @@ The file declares `GDER_TAG_RULES`, an array usable as a classic browser script
 or as source included in the userscript bundle. It has no runtime dependency on
 an Excel reader. Records follow workbook row order, with no generated timestamps.
 
-Each tag field contains:
+Each generated tag field contains:
 
 - `text`: the original cell spelling and internal spaces, with outer whitespace
   trimmed, for display.
@@ -84,15 +84,29 @@ The GDer Tag check runs on osu! beatmapset pages and reads a fresh HTML snapshot
 using the existing request queue. It checks the published mapper Tags against
 the host and difficulty owners across all modes. Ownership is taken from the
 page JSON, without API calls or difficulty-prefix guesses. Both the user ID and
-username must match the registered pair. Unregistered users, name changes, and
-unavailable identity information require manual verification and do not trigger
-Tag suggestions from potentially outdated rules.
+username must match the registered pair to use library-specific rules.
+`userscripts/src/gderTags.js` extracts identities; `checks/metadata/gderTagCheck.js`
+evaluates those identities and Tags without DOM, network, or userscript dependencies.
+The shared evaluator displays tag candidates in lowercase; username spelling is
+preserved, and library identity matching remains case-sensitive.
+
+For unregistered users or mismatched registered names, a single available name
+associated with a valid user ID enables fallback checks. Guests require their
+observed name. If any space-delimited part of a name is one character long,
+including punctuation such as `-`, both hosts and guests instead require the
+whole name with every ASCII space replaced by `_`. For example, `- sensei -`
+requires `-_sensei_-` and `-[M o c h a]-` requires `-[m_o_c_h_a]-`.
+Other names containing spaces offer the underscored form as an optional candidate.
+These fallback checks do not apply library-specific rules. Missing or conflicting
+names and unavailable IDs require manual verification without automatic candidates.
+Former usernames and other optional Tags require manual verification in fallback
+results; missing required Tags still take priority over the manual warning.
 
 The status icon is a custom circular SVG beside the Mapper tags heading:
 green/check for complete Tags, red/cross for missing required Tags, and
 yellow/exclamation for missing optional Tags or manual verification. Red takes
 priority. Clicking opens an in-page dialog with Role, Username, Required,
-and Optional columns. Each role label spans its mapper rows. It preserves display text, including repeated tokens,
+and Optional columns. Each role label spans its mapper rows. It preserves internal spaces and repeated tokens,
 with white for present Tags, red for missing required Tags, and yellow for
 missing optional Tags. Each user ID is listed once, with a profile link.
 The retry button appears only after a failed check; the top-right

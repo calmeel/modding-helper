@@ -17,7 +17,8 @@ an immediately invoked function. Add new fragments to that list as needed;
 - `userscripts/src/common.js`: settings and language helpers.
 - `userscripts/src/transfer.js`: expired transfer cleanup and the Web app DOM bridge.
 - `userscripts/src/requests.js`: request queue and rate limiting.
-- `userscripts/src/gderTags.js`: mapper matching and required/optional Tag checks.
+- `userscripts/src/gderTags.js`: extracts host and guest identities from the page JSON.
+- `checks/metadata/gderTagCheck.js`: shared library matching and required/optional Tag checks.
 - `userscripts/src/ui/gderTags.js`: the circular status icon, table popup, and page lifecycle.
 - `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.
 - `userscripts/src/ui/button.js`: beatmapset button and import action.

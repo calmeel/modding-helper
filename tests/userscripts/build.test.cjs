@@ -25,6 +25,7 @@ test('check detects missing or stale output without writing, and build regenerat
   const dataDirectory = path.join(fixtureRoot, 'checks/metadata/data');
   fs.mkdirSync(dataDirectory, { recursive: true });
   fs.copyFileSync(path.join(userscripts, '../checks/metadata/data/gderTagRules.js'), path.join(dataDirectory, 'gderTagRules.js'));
+  fs.copyFileSync(path.join(userscripts, '../checks/metadata/gderTagCheck.js'), path.join(dataDirectory, '../gderTagCheck.js'));
   const output = path.join(directory, 'modding-helper.user.js');
 
   assert.equal(run(directory, '--check').status, 1);

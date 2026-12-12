@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const root = path.resolve(__dirname, '../..');
 const scope = vm.createContext({ label: (ja, en) => en });
 vm.runInContext(fs.readFileSync(path.join(root, 'checks/metadata/data/gderTagRules.js'), 'utf8'), scope);
+vm.runInContext(fs.readFileSync(path.join(root, 'checks/metadata/gderTagCheck.js'), 'utf8'), scope);
 vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/gderTags.js'), 'utf8'), scope);
 const field = text => ({ text, tags: [...new Set(text.toLowerCase().split(/\s+/).filter(Boolean))] });
 const rule = (userId, username = 'Guest') => ({ userId, username, diffNamePrefixes: ["Guest's"],
@@ -39,30 +40,30 @@ test('required omissions are red, any missing optional candidate warns, complete
   assert.deepEqual(array(report.results[0].missingOptional), ['two']);
 });
 
-test('renamed host/guest and case changes require manual verification without tag errors', () => {
+test('renamed guests use observed names without applying outdated library tags', () => {
   for (const username of ['New Name', 'guest']) {
     const report = check(set({ tags: 'shared_tag sharedoptional', beatmaps: [map({ owners: [{ id: 2, username }] })] }));
     const guest = report.results[1];
-    assert.equal(report.level, 'warn');
+    assert.equal(report.level, 'error');
     assert.equal(guest.reason, 'name-mismatch');
     assert.equal(guest.registeredUsername, 'Guest');
     assert.equal(guest.username, username);
-    assert.deepEqual(array(guest.missingRequired), []);
-    assert.deepEqual(array(guest.fields.required), []);
+    assert.deepEqual(array(guest.missingRequired), username.toLowerCase().split(' '));
+    assert.equal(guest.fields.required[0].text, username.toLowerCase());
   }
   const host = check(set({ user: { id: 1, username: 'New Host' }, beatmaps: [] })).results[0];
   assert.equal(host.reason, 'name-mismatch');
   assert.equal(host.level, 'warn');
 });
 
-test('unknown IDs and unavailable identities always warn, even if tags or prefix match', () => {
+test('unregistered guests use observed names; unavailable identities do not generate tags', () => {
   const report = check(set({ tags: 'shared_tag sharedoptional', beatmaps: [map({
     version: "Guest's Oni", owners: [{ id: 99, username: 'Guest' }],
   })] }));
-  assert.equal(report.level, 'warn');
+  assert.equal(report.level, 'error');
   assert.equal(report.results[1].reason, 'unregistered');
   assert.equal(report.results[1].userId, 99);
-  assert.deepEqual(array(report.results[1].missingRequired), []);
+  assert.deepEqual(array(report.results[1].missingRequired), ['guest']);
   for (const owner of [{ id: 2 }, { id: 2, username: '[deleted user]' }, { username: 'Guest' }, null]) {
     const unknown = check(set({ beatmaps: [map({ owners: [owner] })] })).results[1];
     assert.ok(unknown.reason);
@@ -102,7 +103,7 @@ test('token presence ignores case and repeats without conflating i/l or spaces/u
   const result = check(set({ tags: 'CHAIRIESS g g g g g ][ -GH-' }), [custom]).results[0];
   assert.deepEqual(array(result.missingRequired), ['g_g_g_g_g']);
   assert.deepEqual(array(result.missingOptional), ['chairless']);
-  assert.equal(result.fields.required[0].text, 'chairIess g_g_g_g_g ][ -gh- ][');
+  assert.equal(result.fields.required[0].text, 'chairiess g_g_g_g_g ][ -gh- ][');
 });
 
 test('actual bundled data works for a non-taiko set, without an Excel dependency', () => {
