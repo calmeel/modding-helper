@@ -76,6 +76,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog a { color:#a4def5; }
     #modding-helper-gder-dialog small { display:block; font-size:11px; color:#b0bec7; }
     #modding-helper-gder-dialog .mh-gder-library { margin:-6px 0 10px; }
+    #modding-helper-gder-dialog .mh-fa-notice { margin:-6px 0 10px; }
     #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
     #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
     #modding-helper-gder-dialog .mh-gder-present { color:#fff; }
@@ -127,7 +128,8 @@ function mountGderTags() {
   if (!heading) { disposeGderUi(); return; }
   const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
     ...document.querySelectorAll(".beatmapset-info__row--half")]
-    .map(link => link.textContent).join("\n");
+    .map(link => link.textContent).join("\n") + "\n" +
+    (document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "");
   if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
     if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
     return;
@@ -162,19 +164,21 @@ async function refreshGderTags(state) {
     const set = await fetchBeatmapset(state.setId);
     if (!gderIsCurrent(state) || request !== state.request) return;
     state.report = checkGderTags(set);
+    state.faReport = checkFaTags(set);
     state.genreLanguageReport = checkGenreLanguageTags(set); state.error = null;
   } catch (error) {
     if (!gderIsCurrent(state) || request !== state.request) return;
-    state.report = null; state.genreLanguageReport = null; state.error = error.message;
+    state.report = null; state.genreLanguageReport = null; state.faReport = null; state.error = error.message;
   } finally {
     if (gderIsCurrent(state) && request === state.request) {
       state.loading = false;
       const report = state.report;
       const genreLanguage = state.genreLanguageReport;
-      const levels = [report?.level || "warn", genreLanguage?.level || "warn"];
+      const levels = [report?.level || "warn", genreLanguage?.level || "warn", state.faReport?.level || "warn"];
       const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
       const message = !report ? label("手動で確認してください", "Please verify manually")
         : level === "error" ? label("修正が必要です", "Changes are required")
+          : state.faReport?.unavailable ? label("手動で確認してください", "Please verify manually")
           : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
             : label("問題は見つかりませんでした", "No issues found");
       setGderButtonState(state, level, message);
@@ -206,7 +210,7 @@ function renderGderDialog(state) {
   legend.append(
     element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
     document.createTextNode(" ／ "),
-    element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
+    element("span", label("赤：追加・削除必須", "Red: addition/removal required"), "mh-gder-error"),
     document.createTextNode(" ／ "),
     element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
   titleGroup.append(title, credit, legend);
@@ -305,4 +309,5 @@ function renderGderDialog(state) {
     tbody.append(row);
   }
   table.append(tbody); scroll.append(table); dialog.append(scroll);
+  if (state.faReport) renderFaTags(dialog, state.faReport, element);
 }

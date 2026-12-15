@@ -1,7 +1,7 @@
 # Modding Helper Userscript
 
 Adds a **modding helper** button to osu! beatmapset pages to open all taiko difficulties in Modding Helper in a new tab.
-Adds a circular **Tags check** icon beside **Mapper tags**. Click it to check genre, language and GDer tags.
+Adds a circular **Tags check** icon beside **Mapper tags**. Click it to check genre, language, GDer and FA tags.
 
 ## Installation
 

@@ -101,7 +101,7 @@ function sourceFixture({ failSecond = false, responseDelay = 0, difficultyCount 
   const host = makeElement();
   const scope = vm.createContext({
     location: { origin: 'https://osu.ppy.sh', pathname: '/beatmapsets/20' },
-    document: { documentElement: { lang: 'en' }, body: {}, addEventListener() {},
+    document: { documentElement: { lang: 'en' }, body: {}, head: makeElement(), addEventListener() {},
       querySelector: selector => selector === '.beatmapset-header__buttons' ? host : null,
       querySelectorAll: () => [], getElementById: id => elements.get(id), createElement: makeElement },
     window: { addEventListener() {} }, navigator: { language: 'en' }, URL, URLSearchParams,

@@ -13,6 +13,8 @@ const sourceFiles = [
   '../../checks/metadata/data/genreLanguageTagRules.js',
   '../../checks/metadata/genreLanguageTagCheck.js',
   'ui/genreLanguageTags.js',
+  'faTags.js',
+  'ui/faTags.js',
   'ui/gderTags.js',
   'ui/button.js',
   'main.js',

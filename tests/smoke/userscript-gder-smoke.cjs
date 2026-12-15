@@ -26,7 +26,7 @@ const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta n
   <div class="beatmapset-info__row beatmapset-info__row--half"><h3 class="beatmapset-info__header">Genre</h3></div>
   ${mapperRow}</div><script id="json-beatmapset" type="application/json">{"id":999}</script></body></html>`;
 const host = { id: 13894938, username: '- Lenkon' };
-const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name',
+const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name', track_id: null,
   genre_id: 10, genre: { id: 10, name: 'エレクトロニック' },
   language_id: 3, language: { id: 3, name: '日本語' },
   tags: '-_lenkon ][ electronic japanese english french', beatmaps: [
@@ -60,6 +60,7 @@ const button = `document.getElementById('modding-helper-gder-button')`;
 const dialog = `document.getElementById('modding-helper-gder-dialog')`;
 const gderTable = `${dialog}.querySelector('table[aria-labelledby="modding-helper-gder-section"]')`;
 const genreTable = `document.getElementById('modding-helper-genre-language-table')`;
+const faTable = `document.getElementById('modding-helper-fa-table')`;
 async function settled(level) {
   await until(`${button}?.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === '${level}'`, level);
 }
@@ -118,7 +119,7 @@ async function run() {
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody th')).backgroundColor === getComputedStyle(${genreTable}.querySelector('thead th')).backgroundColor`), true);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].textContent`), 'english french');
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].querySelectorAll('div').length`), 0);
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), '白：追加済み ／ 赤：追加必須 ／ 黄：追加可能');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), '白：追加済み ／ 赤：追加・削除必須 ／ 黄：追加可能');
   assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-notice').length`), 0);
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-author').textContent`), '(by Vanity8)');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-author a').href`), 'https://osu.ppy.sh/users/12029122');
@@ -156,6 +157,40 @@ async function run() {
   await refresh('ok');
   assert.equal(await evaluate(`${button}.title`), '問題は見つかりませんでした');
   assert.equal(await evaluate(`${gderTable}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  // FA reports use the same JSON snapshot, and contribute to the combined icon.
+  assert.equal(await evaluate(`!!${faTable}`), false);
+  await evaluate(`window.__baseTags = __set.tags; __set.track_id = 123; true`);
+  await refresh('error');
+  assert.deepEqual(await evaluate(`[...${faTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
+    ['種類', 'osu!webでのFAバッジの有無', '追加必須のタグ', '追加可能なタグ']);
+  assert.equal(await evaluate(`${faTable}.querySelector('tbody tr').cells[1].textContent`), 'あり');
+  assert.equal(await evaluate(`${faTable}.querySelectorAll('.mh-gder-error').length`), 2);
+  assert.equal(await evaluate(`${faTable}.querySelector('.mh-gder-warn').textContent`), 'fa');
+  assert.equal(await evaluate(`getComputedStyle(${faTable}.querySelector('.mh-gder-error')).color`), 'rgb(255, 125, 145)');
+  assert.equal(await evaluate(`getComputedStyle(${dialog}.querySelector('.mh-fa-notice')).fontSize`), '11px');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-fa-notice').previousElementSibling.textContent`), 'FAタグ');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-fa-notice').textContent`),
+    'FAバッジの有無で自動判定しています。誤っている場合は、FA曲リストに載っているかどうかで手動確認してください。');
+  assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('h3')].map(n => n.textContent)`), ['ジャンル&言語タグ', 'GDerタグ', 'FAタグ']);
+  await evaluate(`__set.tags += ' FEATURED ARTIST'; true`); await refresh('warn');
+  assert.equal(await evaluate(`${faTable}.querySelectorAll('.mh-gder-present').length`), 2);
+  await evaluate(`__set.tags += ' FA'; true`); await refresh('ok');
+  assert.equal(await evaluate(`${faTable}.querySelectorAll('.mh-gder-present').length`), 3);
+  fs.writeFileSync(path.join(output, 'fa-present.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await evaluate(`__set.track_id = null; true`); await refresh('error');
+  assert.deepEqual(await evaluate(`[...${faTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
+    ['種類', 'osu!webでのFAバッジの有無', '削除必須のタグ']);
+  assert.equal(await evaluate(`${faTable}.querySelector('tbody tr').cells[2].textContent`), 'featured artist fa');
+  assert.equal(await evaluate(`${faTable}.querySelectorAll('.mh-gder-error').length`), 2);
+  fs.writeFileSync(path.join(output, 'fa-absent.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await evaluate(`__set.tags = __baseTags + ' featured fa'; true`); await refresh('error');
+  assert.equal(await evaluate(`${faTable}.querySelector('tbody tr').cells[2].textContent`), 'fa');
+  await evaluate(`__set.tags = __baseTags + ' artist'; true`); await refresh('ok');
+  assert.equal(await evaluate(`!!${faTable}`), false);
+  await evaluate(`__set.tags = __baseTags; delete __set.track_id; true`); await refresh('warn');
+  assert.equal(await evaluate(`!!${faTable}`), false);
+  assert.ok(await evaluate(`${dialog}.textContent.includes('FAバッジまたはタグの情報を取得できませんでした。')`));
+  await evaluate(`__set.track_id = null; true`); await refresh('ok');
   await evaluate(`__set.genre_id = 2; __set.genre.name = 'ゲーム'; __set.tags += ' VIDEO game'; true`);
   await refresh('ok');
   assert.equal(await evaluate(`${genreTable}.querySelector('tbody tr').cells[2].textContent`), 'video game');
@@ -291,7 +326,7 @@ async function run() {
   assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.en.html"]').textContent`), 'here');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), 'The library of detectable GDer tags is available here.');
   assert.equal(await evaluate(`${dialog}.querySelector('h3').textContent`), 'Genre & Language tag');
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), 'White: present ／ Red: required ／ Yellow: optional');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), 'White: present ／ Red: addition/removal required ／ Yellow: optional');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
     ['Type', 'osu!web setting', 'Optional Tags', 'Other Added Tags']);
   assert.equal(await evaluate(`${button}.title`), 'Changes are required');
