@@ -119,9 +119,9 @@ async function run() {
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody th')).backgroundColor === getComputedStyle(${genreTable}.querySelector('thead th')).backgroundColor`), true);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].textContent`), 'english french');
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].querySelectorAll('div').length`), 0);
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), '白：追加済み ／ 赤：追加・削除必須 ／ 黄：追加可能');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), '白：追加済み ／ 赤：追加必須 ／ 黄：追加可能');
   assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-notice').length`), 0);
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-author').textContent`), '(by Vanity8)');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-author').textContent`), 'by Vanity8');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-author a').href`), 'https://osu.ppy.sh/users/12029122');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-author').previousElementSibling.id`), 'modding-helper-gder-title');
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody td')).paddingTop`), '8px');
@@ -326,7 +326,7 @@ async function run() {
   assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.en.html"]').textContent`), 'here');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), 'The library of detectable GDer tags is available here.');
   assert.equal(await evaluate(`${dialog}.querySelector('h3').textContent`), 'Genre & Language tag');
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), 'White: present ／ Red: addition/removal required ／ Yellow: optional');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), 'White: present ／ Red: required ／ Yellow: optional');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
     ['Type', 'osu!web setting', 'Optional Tags', 'Other Added Tags']);
   assert.equal(await evaluate(`${button}.title`), 'Changes are required');

@@ -205,12 +205,12 @@ function renderGderDialog(state) {
   const author = element("a", "Vanity8");
   author.href = "https://osu.ppy.sh/users/12029122";
   author.target = "_blank"; author.rel = "noopener noreferrer";
-  credit.append(document.createTextNode("(by "), author, document.createTextNode(")"));
+  credit.append(document.createTextNode("by "), author);
   const legend = element("span", undefined, "mh-gder-legend");
   legend.append(
     element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
     document.createTextNode(" ／ "),
-    element("span", label("赤：追加・削除必須", "Red: addition/removal required"), "mh-gder-error"),
+    element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
     document.createTextNode(" ／ "),
     element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
   titleGroup.append(title, credit, legend);
