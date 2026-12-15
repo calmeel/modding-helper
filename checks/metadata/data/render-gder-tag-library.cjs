@@ -4,7 +4,7 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character =>
 function renderGderTagLibrary(rules, language = 'ja') {
   const english = language === 'en';
   const t = (ja, en) => english ? en : ja;
-  const title = t('GDer tag ライブラリー', 'GDer tag library');
+  const title = t('GDerタグライブラリー', 'GDer tag library');
   const searchLabel = t('ユーザー名で検索', 'Search by username');
   const tagCell = rule => [...new Set([
     rule.guestOnly.required, rule.guestOnly.optional,
@@ -64,12 +64,12 @@ function renderGderTagLibrary(rules, language = 'ja') {
 </head>
 <body>
   <h1>${title}</h1>
-  <p>${t('Modding Helper の GDer tag チェックで使用する、ユーザーごとのタグ一覧です。登録ユーザー数：', 'Per-user tags used by the GDer tag check in Modding Helper. Registered users: ')}${rules.length}${t('人。', '.')}</p>
+  <p>${t('Modding Helper の GDerタグチェックで使用する、ユーザーごとのタグ一覧です。登録ユーザー数：', 'Per-user tags used by the GDer tag check in Modding Helper. Registered users: ')}${rules.length}${t('人。', '.')}</p>
   <h2 id="library-heading">${t('登録ユーザーとタグ', 'Registered users and tags')}</h2>
   <div class="search" id="user-search" hidden>
     <input id="username-search" type="search" placeholder="${searchLabel}" aria-label="${searchLabel}" autocomplete="off" aria-controls="library-table" />
   </div>
-  <div class="table-scroll" tabindex="0" role="region" aria-label="${t('GDer tag ライブラリーの表（横スクロール可能）', 'GDer tag library table (scroll horizontally)')}">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="${t('GDerタグライブラリーの表（横スクロール可能）', 'GDer tag library table (scroll horizontally)')}">
     <table id="library-table" aria-labelledby="library-heading">
       <thead>
         <tr>

@@ -108,7 +108,7 @@ async function run() {
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.open`), true);
   assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.html"]').textContent`), 'こちら');
-  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), '検出可能なGDer tagのライブラリーはこちら');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), '検出可能なGDerタグのライブラリーはこちら');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').previousElementSibling.id`), 'modding-helper-gder-section');
   assert.equal(await evaluate(`getComputedStyle(${dialog}.querySelector('.mh-gder-library')).fontSize`), '12px');
   assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),

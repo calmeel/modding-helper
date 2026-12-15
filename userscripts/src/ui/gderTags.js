@@ -47,6 +47,7 @@ function installGderStyles() {
     #modding-helper-gder-button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
     #modding-helper-gder-button[data-level="error"] { color:#ff7d91; }
     #modding-helper-gder-button[data-level="ok"] { color:#96d88d; }
+    #modding-helper-gder-button[aria-busy="true"] { display:none; }
     #modding-helper-gder-dialog { box-sizing:border-box; width:min(960px,calc(100vw - 32px));
       max-height:85vh; padding:24px; border:1px solid #ffffff26; border-radius:12px;
       background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
@@ -90,7 +91,7 @@ function installGderStyles() {
 function setGderButtonState(state, level, message) {
   state.button.dataset.level = level;
   state.button.title = message;
-  state.button.setAttribute("aria-label", label("Tagsチェック: ", "Tags check: ") + message);
+  state.button.setAttribute("aria-label", label("タグチェック: ", "Tags check: ") + message);
   state.button.replaceChildren();
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -152,7 +153,6 @@ function mountGderTags() {
 async function refreshGderTags(state) {
   const request = ++state.request;
   state.loading = true;
-  setGderButtonState(state, "warn", label("確認中…", "Checking…"));
   state.button.setAttribute("aria-busy", "true");
   renderGderDialog(state);
   try {
@@ -164,13 +164,14 @@ async function refreshGderTags(state) {
     state.report = null; state.error = error.message;
   } finally {
     if (gderIsCurrent(state) && request === state.request) {
-      state.loading = false; state.button.setAttribute("aria-busy", "false");
+      state.loading = false;
       const report = state.report;
       const details = [];
       if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
       if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
       if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
       setGderButtonState(state, report?.level || "warn", details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+      state.button.setAttribute("aria-busy", "false");
       renderGderDialog(state);
     }
   }
@@ -187,14 +188,14 @@ function renderGderDialog(state) {
   };
   const head = element("div", undefined, "mh-gder-head");
   const titleGroup = element("div", undefined, "mh-gder-title");
-  const title = element("h2", label("Tagsチェック", "Tags check"));
+  const title = element("h2", label("タグチェック", "Tags check"));
   title.id = "modding-helper-gder-title";
   const notice = element("span", undefined, "mh-gder-notice");
   notice.append(document.createTextNode(label("（試験的に導入しています。不具合報告は", "(Experimental. Please report issues to ")));
   const author = element("a", "Vanity8");
   author.href = "https://osu.ppy.sh/users/12029122";
   author.target = "_blank"; author.rel = "noopener noreferrer";
-  notice.append(author, document.createTextNode(label("まで）", ")")));
+  notice.append(author, document.createTextNode(label("まで！）", "!)")));
   titleGroup.append(title, notice);
   head.append(titleGroup);
   if (state.error && !state.loading) {
@@ -216,18 +217,18 @@ function renderGderDialog(state) {
     document.createTextNode(" ／ "),
     element("span", label("赤：必須タグ不足", "Red: required Tags missing"), "mh-gder-error"),
     document.createTextNode(" ／ "),
-    element("span", label("黄：追加可能タグが未追加・手動確認", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
+    element("span", label("黄：追加可能タグが未追加、または手動確認が必要", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
   status.setAttribute("role", "status"); dialog.append(status);
   if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
   if (state.loading || !report) return;
-  const sectionTitle = element("h3", "GDer tag");
+  const sectionTitle = element("h3", label("GDerタグ", "GDer tag"));
   sectionTitle.id = "modding-helper-gder-section";
   dialog.append(sectionTitle);
   const libraryInfo = element("small", undefined, "mh-gder-library");
   const libraryLink = element("a", label("こちら", "here"));
   libraryLink.href = "https://calmeel.github.io/modding-helper/docs/" + label("gderTagLibrary.html", "gderTagLibrary.en.html");
   libraryLink.target = "_blank"; libraryLink.rel = "noopener noreferrer";
-  libraryInfo.append(document.createTextNode(label("検出可能なGDer tagのライブラリーは", "The library of detectable GDer tags is available ")),
+  libraryInfo.append(document.createTextNode(label("検出可能なGDerタグのライブラリーは", "The library of detectable GDer tags is available ")),
     libraryLink, document.createTextNode(label("", ".")));
   dialog.append(libraryInfo);
   const scroll = element("div", undefined, "mh-gder-scroll");
