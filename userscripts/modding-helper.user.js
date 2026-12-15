@@ -6058,6 +6058,36 @@
       }
     },
     {
+      "userId": 6256027,
+      "username": "Lumenite-",
+      "diffNamePrefixes": [],
+      "guestOnly": {
+        "required": {
+          "text": "lumenite-",
+          "tags": [
+            "lumenite-"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "taikocracy incandescence",
+          "tags": [
+            "taikocracy",
+            "incandescence"
+          ]
+        }
+      }
+    },
+    {
       "userId": 25689188,
       "username": "LunarSticks",
       "diffNamePrefixes": [
@@ -11036,6 +11066,35 @@
       }
     },
     {
+      "userId": 25695490,
+      "username": "W-108",
+      "diffNamePrefixes": [
+        "108's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "w-108",
+          "tags": [
+            "w-108"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
       "userId": 36055680,
       "username": "waidabu",
       "diffNamePrefixes": [
@@ -11274,6 +11333,37 @@
           "text": "7shiro",
           "tags": [
             "7shiro"
+          ]
+        }
+      }
+    },
+    {
+      "userId": 26190106,
+      "username": "xoxodia",
+      "diffNamePrefixes": [
+        "xoxodia's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "xoxodia",
+          "tags": [
+            "xoxodia"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "hexe",
+          "tags": [
+            "hexe"
           ]
         }
       }
@@ -11889,7 +11979,7 @@
       tags: [...new Set(text.toLowerCase().split(/\s+/u).filter(Boolean))] });
     const results = people.map(person => {
       const rule = byId.get(person.userId);
-      const reason = !rule ? "unregistered" : person.missingName ? "missing-name"
+      const reason = person.isDeleted ? "deleted-account" : !rule ? "unregistered" : person.missingName ? "missing-name"
         : person.names.some(name => name !== rule.username) ? "name-mismatch" : null;
       const fields = { required: [], optional: [] };
       if (!reason) {
@@ -11899,7 +11989,7 @@
             if (group[kind].text) fields[kind].push(field(group[kind].text));
           }
         }
-      } else if (Number.isSafeInteger(person.userId) && person.userId > 0 &&
+      } else if (!person.isDeleted && Number.isSafeInteger(person.userId) && person.userId > 0 &&
           !person.missingName && person.names.length === 1) {
         const name = person.names[0];
         const parts = name.split(" ");
@@ -11934,31 +12024,37 @@
         typeof set.tags !== "string") {
       throw new Error(label("制作者・Tagsの情報を取得できませんでした。", "Could not read mapper and Tags information."));
     }
-    const related = new Map((set.related_users || []).map(user => [user.id, user.username]));
-    if (set.user?.id === set.user_id) related.set(set.user.id, set.user.username);
+    const related = new Map((set.related_users || []).map(user => [user.id, user]));
+    if (set.user?.id === set.user_id) {
+      const previous = related.get(set.user.id);
+      related.set(set.user.id, { ...previous, ...set.user,
+        is_deleted: typeof set.user.is_deleted === "boolean" ? set.user.is_deleted : previous?.is_deleted });
+    }
     const people = new Map();
     const validId = id => Number.isSafeInteger(id) && id > 0;
-    const addPerson = (id, name, map, host = false) => {
+    const addPerson = (id, name, map, host = false, deleted = related.get(id)?.is_deleted) => {
       const key = validId(id) ? id : host ? "unknown-host" : `unknown-${map.id}`;
       if (!people.has(key)) people.set(key, {
         userId: validId(id) ? id : null, names: [], diffs: [],
         role: host || (validId(id) && id === set.user_id) ? "host" : "guest",
-        missingName: false,
+        missingName: false, isDeleted: false,
       });
       const person = people.get(key);
+      person.isDeleted ||= typeof deleted === "boolean" ? deleted : /^DeletedUser_\d+$/i.test(name || "");
       if (typeof name !== "string" || !name || name === "[deleted user]") person.missingName = true;
       else if (!person.names.includes(name)) person.names.push(name);
       const diff = map && String(map.version || map.id);
       if (diff && !person.diffs.includes(diff)) person.diffs.push(diff);
     };
-    const hostName = set.user?.id === set.user_id ? set.user.username : related.get(set.user_id);
+    const hostName = related.get(set.user_id)?.username;
     addPerson(set.user_id, hostName, null, true);
     for (const map of set.beatmaps) {
       if (Array.isArray(map.owners) && map.owners.length) {
-        for (const owner of map.owners) addPerson(owner?.id, owner?.username ?? related.get(owner?.id), map);
+        for (const owner of map.owners) addPerson(owner?.id, owner?.username ?? related.get(owner?.id)?.username,
+          map, false, typeof owner?.is_deleted === "boolean" ? owner.is_deleted : related.get(owner?.id)?.is_deleted);
       } else {
         // Some page responses omit owners; only use a fallback with a verified name.
-        addPerson(map.user_id, related.get(map.user_id), map);
+        addPerson(map.user_id, related.get(map.user_id)?.username, map);
       }
     }
     return evaluateGderTags([...people.values()], set.tags, rules);
@@ -12225,7 +12321,8 @@
       }
       nameCell.append(name);
       if (result.reason) {
-        const reason = result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
+        const reason = result.reason === "deleted-account" ? label("削除されたアカウントです。", "This account has been deleted.")
+          : result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
           : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
             : label("ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。", "The username differs from the library entry. It may have changed recently.");
         nameCell.append(element("small", reason, "mh-gder-warn"));
@@ -12233,6 +12330,11 @@
       row.append(nameCell);
       for (const kind of ["required", "optional"]) {
         const cell = element("td");
+        if (result.reason === "deleted-account") {
+          cell.append(element("small", label("手動確認してください。", "Please verify manually."), "mh-gder-warn"));
+          row.append(cell);
+          continue;
+        }
         if (!result.fields[kind].length && !(kind === "optional" && result.reason)) cell.append(element("span", "-", "mh-gder-empty"));
         else for (const field of result.fields[kind]) {
           const line = element("div");
@@ -12249,8 +12351,11 @@
           cell.append(line);
         }
         if (kind === "optional" && result.reason) cell.append(element("small",
-          label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
-            "Please manually verify other optional Tags, including former usernames."), "mh-gder-warn"));
+          result.fields.optional.length
+            ? label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
+              "Please manually verify other optional Tags, including former usernames.")
+            : label("旧ユーザー名などの追加可能なTagは手動確認してください。",
+              "Please manually verify optional Tags, including former usernames."), "mh-gder-warn"));
         row.append(cell);
       }
       tbody.append(row);

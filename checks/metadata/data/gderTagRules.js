@@ -5931,6 +5931,36 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 6256027,
+    "username": "Lumenite-",
+    "diffNamePrefixes": [],
+    "guestOnly": {
+      "required": {
+        "text": "lumenite-",
+        "tags": [
+          "lumenite-"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "taikocracy incandescence",
+        "tags": [
+          "taikocracy",
+          "incandescence"
+        ]
+      }
+    }
+  },
+  {
     "userId": 25689188,
     "username": "LunarSticks",
     "diffNamePrefixes": [
@@ -10909,6 +10939,35 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 25695490,
+    "username": "W-108",
+    "diffNamePrefixes": [
+      "108's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "w-108",
+        "tags": [
+          "w-108"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    }
+  },
+  {
     "userId": 36055680,
     "username": "waidabu",
     "diffNamePrefixes": [
@@ -11147,6 +11206,37 @@ const GDER_TAG_RULES = [
         "text": "7shiro",
         "tags": [
           "7shiro"
+        ]
+      }
+    }
+  },
+  {
+    "userId": 26190106,
+    "username": "xoxodia",
+    "diffNamePrefixes": [
+      "xoxodia's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "xoxodia",
+        "tags": [
+          "xoxodia"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "hexe",
+        "tags": [
+          "hexe"
         ]
       }
     }
