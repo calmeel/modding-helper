@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.7
+// @version      0.1.10
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check mapper Tags across all modes and open taiko difficulties in Modding Helper.
@@ -11827,6 +11827,7 @@
       #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
       #modding-helper-gder-dialog a { color:#a4def5; }
       #modding-helper-gder-dialog small { display:block; font-size:12px; color:#b0bec7; }
+      #modding-helper-gder-dialog .mh-gder-library { margin:-6px 0 10px; }
       #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
       #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
       #modding-helper-gder-dialog .mh-gder-present { color:#fff; }
@@ -11976,6 +11977,13 @@
     const sectionTitle = element("h3", "GDer tag");
     sectionTitle.id = "modding-helper-gder-section";
     dialog.append(sectionTitle);
+    const libraryInfo = element("small", undefined, "mh-gder-library");
+    const libraryLink = element("a", label("こちら", "here"));
+    libraryLink.href = "https://calmeel.github.io/modding-helper/docs/" + label("gderTagLibrary.html", "gderTagLibrary.en.html");
+    libraryLink.target = "_blank"; libraryLink.rel = "noopener noreferrer";
+    libraryInfo.append(document.createTextNode(label("検出可能なGDer tagのライブラリーは", "The library of detectable GDer tags is available ")),
+      libraryLink, document.createTextNode(label("", ".")));
+    dialog.append(libraryInfo);
     const scroll = element("div", undefined, "mh-gder-scroll");
     const table = element("table"); const thead = element("thead"); const tr = element("tr");
     table.setAttribute("aria-labelledby", sectionTitle.id);

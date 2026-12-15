@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="images/favicon.ico" type="image/x-icon" />
+  <link rel="icon" href="images/favicon.png" sizes="256x256" type="image/png" />
+  <title>GDer tag library | Modding Helper</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #111;
+      color: #eee;
+    }
+    h1 { color: #9fdcff; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 30px; }
+    h2 { margin-top: 40px; color: #9fdcff; border-bottom: 1px solid #333; padding-bottom: 6px; }
+    p { color: #ccc; }
+    a { color: #9fdcff; overflow-wrap: anywhere; }
+    a:hover { color: #ccecff; }
+    a:focus-visible, input:focus-visible { outline: 2px solid #9fdcff; outline-offset: 3px; }
+    .section { margin-top: 20px; padding: 14px 16px; background: #181818; border: 1px solid #2a2a2a; border-left: 4px solid #9fdcff; border-radius: 6px; }
+    .section p:first-child { margin-top: 0; }
+    .section p:last-child { margin-bottom: 0; }
+    .notes { margin-top: 30px; padding: 14px 16px; background: #181818; border-left: 4px solid #ffd580; }
+    .notes-title { color: #ffd580; font-weight: bold; margin-bottom: 8px; }
+    code { font-family: Consolas, monospace; background: #222; padding: 2px 6px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rule-tag { display: inline-block; padding: 2px 7px; margin: 2px; background: #222; border: 1px solid #333; border-radius: 999px; font-family: Consolas, monospace; white-space: nowrap; }
+    .search { margin-top: 24px; }
+    input { box-sizing: border-box; width: 100%; max-width: 400px; padding: 10px 12px; border: 1px solid #555; border-radius: 4px; background: #181818; color: #eee; font: inherit; }
+    .table-scroll { overflow-x: auto; margin-top: 20px; }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; background: #181818; border: 1px solid #2a2a2a; }
+    thead th, tbody th { white-space: nowrap; }
+    thead th:first-child { width: 24%; }
+    tbody th a { text-decoration: none; }
+    thead th { background: #202020; color: #9fdcff; border-bottom: 1px solid #333; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #2a2a2a; vertical-align: top; }
+    tbody th { font-weight: normal; }
+    tbody tr:hover { background: #1d1d1d; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { body { margin: 24px auto; padding: 0 14px; } h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+  <h1>GDer tag library</h1>
+  <p>Per-user tags used by the GDer tag check in Modding Helper. Registered users: 381.</p>
+  <h2 id="library-heading">Registered users and tags</h2>
+  <div class="search" id="user-search" hidden>
+    <input id="username-search" type="search" placeholder="Search by username" aria-label="Search by username" autocomplete="off" aria-controls="library-table" />
+  </div>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="GDer tag library table (scroll horizontally)">
+    <table id="library-table" aria-labelledby="library-heading">
+      <thead>
+        <tr>
+          <th scope="col">Username</th>
+          <th scope="col">Tags</th>
+        </tr>
+      </thead>
+      <tbody>
+      <tr data-username="- lenkon">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13894938" target="_blank" rel="noopener noreferrer">- Lenkon</a></th>
+        <td><span class="rule-tag">-_lenkon</span> <span class="rule-tag">lenkon</span></td>
+      </tr>
+      <tr data-username="[-e s i a-]">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5159715" target="_blank" rel="noopener noreferrer">[-E S I A-]</a></th>
+        <td><span class="rule-tag">[-e</span> <span class="rule-tag">s</span> <span class="rule-tag">i</span> <span class="rule-tag">a-]</span> <span class="rule-tag">[-e_s_i_a-]</span> <span class="rule-tag">e_s_i_a</span> <span class="rule-tag">esia</span> <span class="rule-tag">[-esia-]</span></td>
+      </tr>
+      <tr data-username="[gb]edward_tsui">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8609627" target="_blank" rel="noopener noreferrer">[GB]Edward_Tsui</a></th>
+        <td><span class="rule-tag">[gb]edward_tsui</span></td>
+      </tr>
+      <tr data-username="[r]">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3577322" target="_blank" rel="noopener noreferrer">[R]</a></th>
+        <td><span class="rule-tag">[r]</span> <span class="rule-tag">ron</span></td>
+      </tr>
+      <tr data-username="-[snowflakes]-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19207842" target="_blank" rel="noopener noreferrer">-[SnowFlakes]-</a></th>
+        <td><span class="rule-tag">-[snowflakes]-</span> <span class="rule-tag">snowflakes</span></td>
+      </tr>
+      <tr data-username="[t14]alicetier_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/32806310" target="_blank" rel="noopener noreferrer">[T14]alicetier_</a></th>
+        <td><span class="rule-tag">[t14]alicetier_</span> <span class="rule-tag">alicetier</span> <span class="rule-tag">atier_</span> <span class="rule-tag">nokemono_furry8</span></td>
+      </tr>
+      <tr data-username="_captainzero">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19119172" target="_blank" rel="noopener noreferrer">_CaptainZero</a></th>
+        <td><span class="rule-tag">_captainzero</span> <span class="rule-tag">captainzero</span> <span class="rule-tag">icouldentthink</span> <span class="rule-tag">janitor</span> <span class="rule-tag">thresh</span> <span class="rule-tag">janitor_thresh</span> <span class="rule-tag">wholesome</span> <span class="rule-tag">_wholesome</span></td>
+      </tr>
+      <tr data-username="_gt">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8301957" target="_blank" rel="noopener noreferrer">_gt</a></th>
+        <td><span class="rule-tag">_gt</span></td>
+      </tr>
+      <tr data-username="_hellfly_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14225226" target="_blank" rel="noopener noreferrer">_HeLLFly_</a></th>
+        <td><span class="rule-tag">_hellfly_</span> <span class="rule-tag">hellfly</span></td>
+      </tr>
+      <tr data-username="_knots">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4407678" target="_blank" rel="noopener noreferrer">_knots</a></th>
+        <td><span class="rule-tag">_knots</span></td>
+      </tr>
+      <tr data-username="_mtk">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9468283" target="_blank" rel="noopener noreferrer">_mtk</a></th>
+        <td><span class="rule-tag">_mtk</span> <span class="rule-tag">mtdex</span></td>
+      </tr>
+      <tr data-username="_rise">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5217107" target="_blank" rel="noopener noreferrer">_Rise</a></th>
+        <td><span class="rule-tag">_rise</span> <span class="rule-tag">rise0101</span></td>
+      </tr>
+      <tr data-username="_somet">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11833538" target="_blank" rel="noopener noreferrer">_somet</a></th>
+        <td><span class="rule-tag">_somet</span> <span class="rule-tag">somet</span></td>
+      </tr>
+      <tr data-username="_tivo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/33109610" target="_blank" rel="noopener noreferrer">_tivo</a></th>
+        <td><span class="rule-tag">_tivo</span> <span class="rule-tag">tivo</span></td>
+      </tr>
+      <tr data-username="1208">
+        <th scope="row"><a href="https://osu.ppy.sh/users/27018825" target="_blank" rel="noopener noreferrer">1208</a></th>
+        <td><span class="rule-tag">1208</span> <span class="rule-tag">sq1em</span></td>
+      </tr>
+      <tr data-username="4901066">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4901066" target="_blank" rel="noopener noreferrer">4901066</a></th>
+        <td><span class="rule-tag">4901066</span> <span class="rule-tag">vulkin</span> <span class="rule-tag">guitarlol</span></td>
+      </tr>
+      <tr data-username="4lw">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17640749" target="_blank" rel="noopener noreferrer">4lw</a></th>
+        <td><span class="rule-tag">4lw</span> <span class="rule-tag">boy</span> <span class="rule-tag">kisser</span></td>
+      </tr>
+      <tr data-username="4sbet1">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11563671" target="_blank" rel="noopener noreferrer">4sbet1</a></th>
+        <td><span class="rule-tag">4sbet1</span></td>
+      </tr>
+      <tr data-username="5_5">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6853438" target="_blank" rel="noopener noreferrer">5_5</a></th>
+        <td><span class="rule-tag">5_5</span> <span class="rule-tag">palomar</span></td>
+      </tr>
+      <tr data-username="6_4">
+        <th scope="row"><a href="https://osu.ppy.sh/users/28867143" target="_blank" rel="noopener noreferrer">6_4</a></th>
+        <td><span class="rule-tag">6_4</span></td>
+      </tr>
+      <tr data-username="6_9">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2998248" target="_blank" rel="noopener noreferrer">6_9</a></th>
+        <td><span class="rule-tag">6_9</span> <span class="rule-tag">nokduro</span></td>
+      </tr>
+      <tr data-username="7_7">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7491106" target="_blank" rel="noopener noreferrer">7_7</a></th>
+        <td><span class="rule-tag">7_7</span></td>
+      </tr>
+      <tr data-username="77hina">
+        <th scope="row"><a href="https://osu.ppy.sh/users/38544129" target="_blank" rel="noopener noreferrer">77hina</a></th>
+        <td><span class="rule-tag">77hina</span> <span class="rule-tag">1on</span> <span class="rule-tag">1on_</span></td>
+      </tr>
+      <tr data-username="a-40">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14510301" target="_blank" rel="noopener noreferrer">A-40</a></th>
+        <td><span class="rule-tag">a-40</span> <span class="rule-tag">a40</span></td>
+      </tr>
+      <tr data-username="aabc271">
+        <th scope="row"><a href="https://osu.ppy.sh/users/155707" target="_blank" rel="noopener noreferrer">aabc271</a></th>
+        <td><span class="rule-tag">aabc271</span></td>
+      </tr>
+      <tr data-username="aelsan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14095291" target="_blank" rel="noopener noreferrer">AelSan</a></th>
+        <td><span class="rule-tag">aelsan</span></td>
+      </tr>
+      <tr data-username="ak1o">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1600041" target="_blank" rel="noopener noreferrer">Ak1o</a></th>
+        <td><span class="rule-tag">ak1o</span> <span class="rule-tag">akio</span></td>
+      </tr>
+      <tr data-username="akiyama riemyo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2998491" target="_blank" rel="noopener noreferrer">Akiyama Riemyo</a></th>
+        <td><span class="rule-tag">akiyama</span> <span class="rule-tag">riemyo</span></td>
+      </tr>
+      <tr data-username="akonine">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7774222" target="_blank" rel="noopener noreferrer">Akonine</a></th>
+        <td><span class="rule-tag">akonine</span></td>
+      </tr>
+      <tr data-username="-aku">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12315824" target="_blank" rel="noopener noreferrer">-Aku</a></th>
+        <td><span class="rule-tag">-aku</span> <span class="rule-tag">bad</span> <span class="rule-tag">mapper</span> <span class="rule-tag">bad_mapper</span></td>
+      </tr>
+      <tr data-username="alchyr">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4993032" target="_blank" rel="noopener noreferrer">Alchyr</a></th>
+        <td><span class="rule-tag">alchyr</span></td>
+      </tr>
+      <tr data-username="alejar">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12568571" target="_blank" rel="noopener noreferrer">Alejar</a></th>
+        <td><span class="rule-tag">alejar</span> <span class="rule-tag">alejartv</span></td>
+      </tr>
+      <tr data-username="alwaysyukaz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4999506" target="_blank" rel="noopener noreferrer">Alwaysyukaz</a></th>
+        <td><span class="rule-tag">alwaysyukaz</span></td>
+      </tr>
+      <tr data-username="amasugi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10415491" target="_blank" rel="noopener noreferrer">Amasugi</a></th>
+        <td><span class="rule-tag">amasugi</span></td>
+      </tr>
+      <tr data-username="amynyan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/18577066" target="_blank" rel="noopener noreferrer">amynyan</a></th>
+        <td><span class="rule-tag">amynyan</span> <span class="rule-tag">sneznykocur</span></td>
+      </tr>
+      <tr data-username="anders8kjs">
+        <th scope="row"><a href="https://osu.ppy.sh/users/36024737" target="_blank" rel="noopener noreferrer">Anders8KJS</a></th>
+        <td><span class="rule-tag">anders8kjs</span></td>
+      </tr>
+      <tr data-username="anjinn">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21497069" target="_blank" rel="noopener noreferrer">anjinn</a></th>
+        <td><span class="rule-tag">anjinn</span> <span class="rule-tag">anj</span></td>
+      </tr>
+      <tr data-username="annabel">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3388410" target="_blank" rel="noopener noreferrer">Annabel</a></th>
+        <td><span class="rule-tag">annabel</span> <span class="rule-tag">ayyri</span> <span class="rule-tag">eiri-</span></td>
+      </tr>
+      <tr data-username="antti">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13281473" target="_blank" rel="noopener noreferrer">Antti</a></th>
+        <td><span class="rule-tag">antti</span></td>
+      </tr>
+      <tr data-username="applerank">
+        <th scope="row"><a href="https://osu.ppy.sh/users/29429252" target="_blank" rel="noopener noreferrer">AppleRank</a></th>
+        <td><span class="rule-tag">applerank</span> <span class="rule-tag">tono</span> <span class="rule-tag">hanna</span> <span class="rule-tag">tono_hanna</span> <span class="rule-tag">omg</span> <span class="rule-tag">it</span> <span class="rule-tag">migu</span> <span class="rule-tag">omg_it_migu</span></td>
+      </tr>
+      <tr data-username="applerss">
+        <th scope="row"><a href="https://osu.ppy.sh/users/983349" target="_blank" rel="noopener noreferrer">applerss</a></th>
+        <td><span class="rule-tag">applerss</span></td>
+      </tr>
+      <tr data-username="arcpotato">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12842392" target="_blank" rel="noopener noreferrer">arcpotato</a></th>
+        <td><span class="rule-tag">arcpotato</span></td>
+      </tr>
+      <tr data-username="arcyol">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19421910" target="_blank" rel="noopener noreferrer">Arcyol</a></th>
+        <td><span class="rule-tag">arcyol</span></td>
+      </tr>
+      <tr data-username="ares">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15929172" target="_blank" rel="noopener noreferrer">Ares</a></th>
+        <td><span class="rule-tag">ares</span></td>
+      </tr>
+      <tr data-username="arien666">
+        <th scope="row"><a href="https://osu.ppy.sh/users/113646" target="_blank" rel="noopener noreferrer">arien666</a></th>
+        <td><span class="rule-tag">arien666</span> <span class="rule-tag">marksman666</span></td>
+      </tr>
+      <tr data-username="arjunwasfound">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22943605" target="_blank" rel="noopener noreferrer">ArjunWasFound</a></th>
+        <td><span class="rule-tag">arjunwasfound</span> <span class="rule-tag">arjun</span></td>
+      </tr>
+      <tr data-username="arley_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9039824" target="_blank" rel="noopener noreferrer">arley_</a></th>
+        <td><span class="rule-tag">arley_</span> <span class="rule-tag">new</span> <span class="rule-tag">zealand</span> <span class="rule-tag">zealamb</span></td>
+      </tr>
+      <tr data-username="asa kazato">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13547767" target="_blank" rel="noopener noreferrer">Asa Kazato</a></th>
+        <td><span class="rule-tag">asa</span> <span class="rule-tag">kazato</span> <span class="rule-tag">nytrioum</span></td>
+      </tr>
+      <tr data-username="asagi mutsuki">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2403621" target="_blank" rel="noopener noreferrer">Asagi Mutsuki</a></th>
+        <td><span class="rule-tag">asagi</span> <span class="rule-tag">mutsuki</span> <span class="rule-tag">cdhsausageboy</span> <span class="rule-tag">cdh</span></td>
+      </tr>
+      <tr data-username="asuasu_yura">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2875968" target="_blank" rel="noopener noreferrer">asuasu_yura</a></th>
+        <td><span class="rule-tag">asuasu_yura</span> <span class="rule-tag">yura</span></td>
+      </tr>
+      <tr data-username="auneu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19859015" target="_blank" rel="noopener noreferrer">auneu</a></th>
+        <td><span class="rule-tag">auneu</span> <span class="rule-tag">dekovner</span></td>
+      </tr>
+      <tr data-username="avias_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15787738" target="_blank" rel="noopener noreferrer">Avias_</a></th>
+        <td><span class="rule-tag">avias_</span></td>
+      </tr>
+      <tr data-username="awaoooooooooi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/31308751" target="_blank" rel="noopener noreferrer">awaoooooooooi</a></th>
+        <td><span class="rule-tag">awaoooooooooi</span> <span class="rule-tag">awaoi</span></td>
+      </tr>
+      <tr data-username="axer">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7299864" target="_blank" rel="noopener noreferrer">Axer</a></th>
+        <td><span class="rule-tag">axer</span></td>
+      </tr>
+      <tr data-username="babysnakes">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4669728" target="_blank" rel="noopener noreferrer">BabySnakes</a></th>
+        <td><span class="rule-tag">babysnakes</span></td>
+      </tr>
+      <tr data-username="beaw">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6777358" target="_blank" rel="noopener noreferrer">beaw</a></th>
+        <td><span class="rule-tag">beaw</span> <span class="rule-tag">stingy</span></td>
+      </tr>
+      <tr data-username="bfkb113pbk">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13613362" target="_blank" rel="noopener noreferrer">BFKB113PBK</a></th>
+        <td><span class="rule-tag">bfkb113pbk</span> <span class="rule-tag">mega</span> <span class="rule-tag">megamela</span></td>
+      </tr>
+      <tr data-username="bighzonda">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16352736" target="_blank" rel="noopener noreferrer">BigHZonda</a></th>
+        <td><span class="rule-tag">bighzonda</span> <span class="rule-tag">bigh</span> <span class="rule-tag">050</span> <span class="rule-tag">big</span> <span class="rule-tag">h</span> <span class="rule-tag">zonda</span> <span class="rule-tag">kit</span> <span class="rule-tag">big_h_zonda_kit</span></td>
+      </tr>
+      <tr data-username="blackbn">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6291741" target="_blank" rel="noopener noreferrer">BlackBN</a></th>
+        <td><span class="rule-tag">blackbn</span> <span class="rule-tag">blackbq</span></td>
+      </tr>
+      <tr data-username="blaidd">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11601107" target="_blank" rel="noopener noreferrer">Blaidd</a></th>
+        <td><span class="rule-tag">blaidd</span> <span class="rule-tag">whulf</span></td>
+      </tr>
+      <tr data-username="bpchingu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4236855" target="_blank" rel="noopener noreferrer">BPChingu</a></th>
+        <td><span class="rule-tag">bpchingu</span></td>
+      </tr>
+      <tr data-username="briesmas">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2865172" target="_blank" rel="noopener noreferrer">Briesmas</a></th>
+        <td><span class="rule-tag">briesmas</span></td>
+      </tr>
+      <tr data-username="burak">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13213075" target="_blank" rel="noopener noreferrer">Burak</a></th>
+        <td><span class="rule-tag">burak</span></td>
+      </tr>
+      <tr data-username="c5h10">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7003484" target="_blank" rel="noopener noreferrer">C5H10</a></th>
+        <td><span class="rule-tag">c5h10</span></td>
+      </tr>
+      <tr data-username="captin1">
+        <th scope="row"><a href="https://osu.ppy.sh/users/689997" target="_blank" rel="noopener noreferrer">captin1</a></th>
+        <td><span class="rule-tag">captin1</span></td>
+      </tr>
+      <tr data-username="capu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2474015" target="_blank" rel="noopener noreferrer">Capu</a></th>
+        <td><span class="rule-tag">capu</span></td>
+      </tr>
+      <tr data-username="carsql">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25734391" target="_blank" rel="noopener noreferrer">CarsqL</a></th>
+        <td><span class="rule-tag">carsql</span></td>
+      </tr>
+      <tr data-username="cev">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22942234" target="_blank" rel="noopener noreferrer">cev</a></th>
+        <td><span class="rule-tag">cev</span></td>
+      </tr>
+      <tr data-username="chairiess">
+        <th scope="row"><a href="https://osu.ppy.sh/users/26031453" target="_blank" rel="noopener noreferrer">chairIess</a></th>
+        <td><span class="rule-tag">chairiess</span> <span class="rule-tag">chairless</span></td>
+      </tr>
+      <tr data-username="charlotte">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3686901" target="_blank" rel="noopener noreferrer">Charlotte</a></th>
+        <td><span class="rule-tag">charlotte</span></td>
+      </tr>
+      <tr data-username="chitanda eru">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10004804" target="_blank" rel="noopener noreferrer">Chitanda Eru</a></th>
+        <td><span class="rule-tag">chitanda</span> <span class="rule-tag">eru</span></td>
+      </tr>
+      <tr data-username="chmeko69">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7807444" target="_blank" rel="noopener noreferrer">CHMEKO69</a></th>
+        <td><span class="rule-tag">chmeko69</span> <span class="rule-tag">chmekoe</span> <span class="rule-tag">d3kuu</span></td>
+      </tr>
+      <tr data-username="chromb">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10238680" target="_blank" rel="noopener noreferrer">chromb</a></th>
+        <td><span class="rule-tag">chromb</span></td>
+      </tr>
+      <tr data-username="chromoxx">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1881639" target="_blank" rel="noopener noreferrer">Chromoxx</a></th>
+        <td><span class="rule-tag">chromoxx</span></td>
+      </tr>
+      <tr data-username="clockbite">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16736934" target="_blank" rel="noopener noreferrer">clockbite</a></th>
+        <td><span class="rule-tag">clockbite</span></td>
+      </tr>
+      <tr data-username="cookie_tree">
+        <th scope="row"><a href="https://osu.ppy.sh/users/502722" target="_blank" rel="noopener noreferrer">Cookie_Tree</a></th>
+        <td><span class="rule-tag">cookie_tree</span></td>
+      </tr>
+      <tr data-username="creeperbrine303">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22515524" target="_blank" rel="noopener noreferrer">Creeperbrine303</a></th>
+        <td><span class="rule-tag">creeperbrine303</span></td>
+      </tr>
+      <tr data-username="crhix69">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25662684" target="_blank" rel="noopener noreferrer">CRHIX69</a></th>
+        <td><span class="rule-tag">crhix69</span> <span class="rule-tag">crhix</span></td>
+      </tr>
+      <tr data-username="cryceptio">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7397496" target="_blank" rel="noopener noreferrer">Cryceptio</a></th>
+        <td><span class="rule-tag">cryceptio</span></td>
+      </tr>
+      <tr data-username="cychloryn">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6921736" target="_blank" rel="noopener noreferrer">Cychloryn</a></th>
+        <td><span class="rule-tag">cychloryn</span></td>
+      </tr>
+      <tr data-username="cynplytholowazy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3901754" target="_blank" rel="noopener noreferrer">Cynplytholowazy</a></th>
+        <td><span class="rule-tag">cynplytholowazy</span> <span class="rule-tag">cynpzy</span> <span class="rule-tag">cynp-zy</span> <span class="rule-tag">cynply</span> <span class="rule-tag">-gn</span> <span class="rule-tag">junior</span></td>
+      </tr>
+      <tr data-username="dakedekaane">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1425253" target="_blank" rel="noopener noreferrer">DakeDekaane</a></th>
+        <td><span class="rule-tag">dakedekaane</span></td>
+      </tr>
+      <tr data-username="dayzeek">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5009970" target="_blank" rel="noopener noreferrer">Dayzeek</a></th>
+        <td><span class="rule-tag">dayzeek</span></td>
+      </tr>
+      <tr data-username="doops">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22748140" target="_blank" rel="noopener noreferrer">doops</a></th>
+        <td><span class="rule-tag">doops</span></td>
+      </tr>
+      <tr data-username="doug">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13806900" target="_blank" rel="noopener noreferrer">Doug</a></th>
+        <td><span class="rule-tag">doug</span> <span class="rule-tag">d0ug</span> <span class="rule-tag">d0ug_yt</span></td>
+      </tr>
+      <tr data-username="doulph">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8283661" target="_blank" rel="noopener noreferrer">doulph</a></th>
+        <td><span class="rule-tag">doulph</span></td>
+      </tr>
+      <tr data-username="dtn">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17630767" target="_blank" rel="noopener noreferrer">dtn</a></th>
+        <td><span class="rule-tag">dtn</span> <span class="rule-tag">dtnt0r</span></td>
+      </tr>
+      <tr data-username="duppy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19569198" target="_blank" rel="noopener noreferrer">duppy</a></th>
+        <td><span class="rule-tag">duppy</span></td>
+      </tr>
+      <tr data-username="dusk-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6092181" target="_blank" rel="noopener noreferrer">Dusk-</a></th>
+        <td><span class="rule-tag">dusk-</span> <span class="rule-tag">dusk</span> <span class="rule-tag">_dusk_</span></td>
+      </tr>
+      <tr data-username="eae">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4689256" target="_blank" rel="noopener noreferrer">eae</a></th>
+        <td><span class="rule-tag">eae</span> <span class="rule-tag">flr</span></td>
+      </tr>
+      <tr data-username="ectomic">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4069690" target="_blank" rel="noopener noreferrer">Ectomic</a></th>
+        <td><span class="rule-tag">ectomic</span></td>
+      </tr>
+      <tr data-username="ej__">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7453536" target="_blank" rel="noopener noreferrer">EJ__</a></th>
+        <td><span class="rule-tag">ej__</span></td>
+      </tr>
+      <tr data-username="ekumea1123">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9119501" target="_blank" rel="noopener noreferrer">ekumea1123</a></th>
+        <td><span class="rule-tag">ekumea1123</span></td>
+      </tr>
+      <tr data-username="eloxrad">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9713372" target="_blank" rel="noopener noreferrer">Eloxrad</a></th>
+        <td><span class="rule-tag">eloxrad</span></td>
+      </tr>
+      <tr data-username="eltigant">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15191942" target="_blank" rel="noopener noreferrer">Eltigant</a></th>
+        <td><span class="rule-tag">eltigant</span></td>
+      </tr>
+      <tr data-username="emifuu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21203707" target="_blank" rel="noopener noreferrer">emifuu</a></th>
+        <td><span class="rule-tag">emifuu</span> <span class="rule-tag">katk1</span></td>
+      </tr>
+      <tr data-username="eriha">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16320311" target="_blank" rel="noopener noreferrer">Eriha</a></th>
+        <td><span class="rule-tag">eriha</span></td>
+      </tr>
+      <tr data-username="erowdi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22522738" target="_blank" rel="noopener noreferrer">Erowdi</a></th>
+        <td><span class="rule-tag">erowdi</span></td>
+      </tr>
+      <tr data-username="escocyan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9057823" target="_blank" rel="noopener noreferrer">Escocyan</a></th>
+        <td><span class="rule-tag">escocyan</span> <span class="rule-tag">esconyan</span></td>
+      </tr>
+      <tr data-username="fabrigamer84">
+        <th scope="row"><a href="https://osu.ppy.sh/users/20882798" target="_blank" rel="noopener noreferrer">FabriGamer84</a></th>
+        <td><span class="rule-tag">fabrigamer84</span> <span class="rule-tag">fg84</span></td>
+      </tr>
+      <tr data-username="faheen">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13157438" target="_blank" rel="noopener noreferrer">faheen</a></th>
+        <td><span class="rule-tag">faheen</span></td>
+      </tr>
+      <tr data-username="faputa">
+        <th scope="row"><a href="https://osu.ppy.sh/users/845733" target="_blank" rel="noopener noreferrer">Faputa</a></th>
+        <td><span class="rule-tag">faputa</span></td>
+      </tr>
+      <tr data-username="fastboy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2900881" target="_blank" rel="noopener noreferrer">FastBoy</a></th>
+        <td><span class="rule-tag">fastboy</span></td>
+      </tr>
+      <tr data-username="femme soule">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30109442" target="_blank" rel="noopener noreferrer">Femme Soule</a></th>
+        <td><span class="rule-tag">femme</span> <span class="rule-tag">soule</span> <span class="rule-tag">hataya</span> <span class="rule-tag">femme_soule</span></td>
+      </tr>
+      <tr data-username="fhz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13660273" target="_blank" rel="noopener noreferrer">fhz</a></th>
+        <td><span class="rule-tag">fhz</span> <span class="rule-tag">finhazel</span></td>
+      </tr>
+      <tr data-username="firce777">
+        <th scope="row"><a href="https://osu.ppy.sh/users/274072" target="_blank" rel="noopener noreferrer">Firce777</a></th>
+        <td><span class="rule-tag">firce777</span></td>
+      </tr>
+      <tr data-username="foxeru">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7479684" target="_blank" rel="noopener noreferrer">Foxeru</a></th>
+        <td><span class="rule-tag">foxeru</span></td>
+      </tr>
+      <tr data-username="froskya">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4230454" target="_blank" rel="noopener noreferrer">Froskya</a></th>
+        <td><span class="rule-tag">froskya</span> <span class="rule-tag">revialink</span></td>
+      </tr>
+      <tr data-username="frukoyurdakul">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7612550" target="_blank" rel="noopener noreferrer">frukoyurdakul</a></th>
+        <td><span class="rule-tag">frukoyurdakul</span></td>
+      </tr>
+      <tr data-username="fynbi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2164993" target="_blank" rel="noopener noreferrer">Fynbi</a></th>
+        <td><span class="rule-tag">fynbi</span> <span class="rule-tag">finnb</span></td>
+      </tr>
+      <tr data-username="g g g g g">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11294546" target="_blank" rel="noopener noreferrer">G G G G G</a></th>
+        <td><span class="rule-tag">g_g_g_g_g</span> <span class="rule-tag">5g</span> <span class="rule-tag">ggggg</span> <span class="rule-tag">inveko_</span></td>
+      </tr>
+      <tr data-username="gamelan4">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9856910" target="_blank" rel="noopener noreferrer">Gamelan4</a></th>
+        <td><span class="rule-tag">gamelan4</span></td>
+      </tr>
+      <tr data-username="garden">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2849992" target="_blank" rel="noopener noreferrer">Garden</a></th>
+        <td><span class="rule-tag">garden</span></td>
+      </tr>
+      <tr data-username="gaston_2199">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5938161" target="_blank" rel="noopener noreferrer">gaston_2199</a></th>
+        <td><span class="rule-tag">gaston_2199</span></td>
+      </tr>
+      <tr data-username="gecho">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4455632" target="_blank" rel="noopener noreferrer">gecho</a></th>
+        <td><span class="rule-tag">gecho</span></td>
+      </tr>
+      <tr data-username="genjuro">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3196091" target="_blank" rel="noopener noreferrer">Genjuro</a></th>
+        <td><span class="rule-tag">genjuro</span></td>
+      </tr>
+      <tr data-username="gholdengo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16456158" target="_blank" rel="noopener noreferrer">Gholdengo</a></th>
+        <td><span class="rule-tag">gholdengo</span> <span class="rule-tag">optimus</span> <span class="rule-tag">prime</span> <span class="rule-tag">optimus_prime</span></td>
+      </tr>
+      <tr data-username="glassive">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12453848" target="_blank" rel="noopener noreferrer">Glassive</a></th>
+        <td><span class="rule-tag">glassive</span></td>
+      </tr>
+      <tr data-username="grape_tea">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9540073" target="_blank" rel="noopener noreferrer">Grape_Tea</a></th>
+        <td><span class="rule-tag">grape_tea</span> <span class="rule-tag">tamakagi2000</span></td>
+      </tr>
+      <tr data-username="greenshell">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8693851" target="_blank" rel="noopener noreferrer">Greenshell</a></th>
+        <td><span class="rule-tag">greenshell</span> <span class="rule-tag">homielove</span></td>
+      </tr>
+      <tr data-username="gsuncraft">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30496573" target="_blank" rel="noopener noreferrer">Gsuncraft</a></th>
+        <td><span class="rule-tag">gsuncraft</span></td>
+      </tr>
+      <tr data-username="h3ocharles">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8712289" target="_blank" rel="noopener noreferrer">h3oCharles</a></th>
+        <td><span class="rule-tag">h3ocharles</span></td>
+      </tr>
+      <tr data-username="halti">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16650552" target="_blank" rel="noopener noreferrer">HaLTi</a></th>
+        <td><span class="rule-tag">halti</span></td>
+      </tr>
+      <tr data-username="hana hayashi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4601806" target="_blank" rel="noopener noreferrer">Hana Hayashi</a></th>
+        <td><span class="rule-tag">hana</span> <span class="rule-tag">hayashi</span> <span class="rule-tag">hana_hayashi</span></td>
+      </tr>
+      <tr data-username="hashifuzu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14752579" target="_blank" rel="noopener noreferrer">Hashifuzu</a></th>
+        <td><span class="rule-tag">hashifuzu</span> <span class="rule-tag">yui</span> <span class="rule-tag">funami</span></td>
+      </tr>
+      <tr data-username="haypzeh">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9950381" target="_blank" rel="noopener noreferrer">Haypzeh</a></th>
+        <td><span class="rule-tag">haypzeh</span> <span class="rule-tag">hpz</span></td>
+      </tr>
+      <tr data-username="heavenly moon">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13681283" target="_blank" rel="noopener noreferrer">HEAVENLY MOON</a></th>
+        <td><span class="rule-tag">heavenly</span> <span class="rule-tag">moon</span> <span class="rule-tag">ginjani</span></td>
+      </tr>
+      <tr data-username="heitonto">
+        <th scope="row"><a href="https://osu.ppy.sh/users/34750396" target="_blank" rel="noopener noreferrer">heitonto</a></th>
+        <td><span class="rule-tag">heitonto</span></td>
+      </tr>
+      <tr data-username="hirok">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4050738" target="_blank" rel="noopener noreferrer">HiroK</a></th>
+        <td><span class="rule-tag">hirok</span></td>
+      </tr>
+      <tr data-username="hirosheap">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22172595" target="_blank" rel="noopener noreferrer">Hirosheap</a></th>
+        <td><span class="rule-tag">hirosheap</span> <span class="rule-tag">hirothefemboy</span></td>
+      </tr>
+      <tr data-username="hivan111">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13525805" target="_blank" rel="noopener noreferrer">Hivan111</a></th>
+        <td><span class="rule-tag">hivan111</span></td>
+      </tr>
+      <tr data-username="hivie">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14102976" target="_blank" rel="noopener noreferrer">Hivie</a></th>
+        <td><span class="rule-tag">hivie</span></td>
+      </tr>
+      <tr data-username="hoku">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9503098" target="_blank" rel="noopener noreferrer">hoku</a></th>
+        <td><span class="rule-tag">hoku</span></td>
+      </tr>
+      <tr data-username="horiiizon">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8071438" target="_blank" rel="noopener noreferrer">Horiiizon</a></th>
+        <td><span class="rule-tag">horiiizon</span></td>
+      </tr>
+      <tr data-username="hoshikuz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9892196" target="_blank" rel="noopener noreferrer">Hoshikuz</a></th>
+        <td><span class="rule-tag">hoshikuz</span> <span class="rule-tag">[karcher]</span> <span class="rule-tag">2</span> <span class="rule-tag">[karcher]_2</span></td>
+      </tr>
+      <tr data-username="huu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6044237" target="_blank" rel="noopener noreferrer">huu</a></th>
+        <td><span class="rule-tag">huu</span> <span class="rule-tag">huuishuu</span></td>
+      </tr>
+      <tr data-username="hyrstrill">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14563850" target="_blank" rel="noopener noreferrer">Hyrstrill</a></th>
+        <td><span class="rule-tag">hyrstrill</span> <span class="rule-tag">hurwex</span></td>
+      </tr>
+      <tr data-username="hz404">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14947043" target="_blank" rel="noopener noreferrer">hz404</a></th>
+        <td><span class="rule-tag">hz404</span></td>
+      </tr>
+      <tr data-username="iceoc">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5482401" target="_blank" rel="noopener noreferrer">iceOC</a></th>
+        <td><span class="rule-tag">iceoc</span></td>
+      </tr>
+      <tr data-username="ideal">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3869519" target="_blank" rel="noopener noreferrer">Ideal</a></th>
+        <td><span class="rule-tag">ideal</span> <span class="rule-tag">idealism</span></td>
+      </tr>
+      <tr data-username="ikin5050">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4007649" target="_blank" rel="noopener noreferrer">ikin5050</a></th>
+        <td><span class="rule-tag">ikin5050</span></td>
+      </tr>
+      <tr data-username="ilovemarisa">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8767392" target="_blank" rel="noopener noreferrer">ILOVEMARISA</a></th>
+        <td><span class="rule-tag">ilovemarisa</span></td>
+      </tr>
+      <tr data-username="iloveyou4ever">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4964596" target="_blank" rel="noopener noreferrer">iloveyou4ever</a></th>
+        <td><span class="rule-tag">iloveyou4ever</span></td>
+      </tr>
+      <tr data-username="invisible o">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22907037" target="_blank" rel="noopener noreferrer">Invisible O</a></th>
+        <td><span class="rule-tag">invisible</span> <span class="rule-tag">o</span> <span class="rule-tag">invisibleo</span> <span class="rule-tag">invisible_o</span></td>
+      </tr>
+      <tr data-username="iredi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8005579" target="_blank" rel="noopener noreferrer">iRedi</a></th>
+        <td><span class="rule-tag">iredi</span></td>
+      </tr>
+      <tr data-username="irone osu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10678230" target="_blank" rel="noopener noreferrer">Irone OSU</a></th>
+        <td><span class="rule-tag">irone</span> <span class="rule-tag">osu</span> <span class="rule-tag">irone_osu</span></td>
+      </tr>
+      <tr data-username="izzeee">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8503743" target="_blank" rel="noopener noreferrer">Izzeee</a></th>
+        <td><span class="rule-tag">izzeee</span> <span class="rule-tag">ize</span> <span class="rule-tag">chatter</span> <span class="rule-tag">this</span> <span class="rule-tag">dude</span></td>
+      </tr>
+      <tr data-username="j a c k y">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8011704" target="_blank" rel="noopener noreferrer">J a c k y</a></th>
+        <td><span class="rule-tag">j</span> <span class="rule-tag">a</span> <span class="rule-tag">c</span> <span class="rule-tag">k</span> <span class="rule-tag">y</span> <span class="rule-tag">j_a_c_k_y</span> <span class="rule-tag">jacky</span></td>
+      </tr>
+      <tr data-username="jacky10186">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3167864" target="_blank" rel="noopener noreferrer">jacky10186</a></th>
+        <td><span class="rule-tag">jacky10186</span></td>
+      </tr>
+      <tr data-username="jaltzu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2597417" target="_blank" rel="noopener noreferrer">Jaltzu</a></th>
+        <td><span class="rule-tag">jaltzu</span></td>
+      </tr>
+      <tr data-username="jarvisgaming">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8601048" target="_blank" rel="noopener noreferrer">JarvisGaming</a></th>
+        <td><span class="rule-tag">jarvisgaming</span></td>
+      </tr>
+      <tr data-username="jayceko">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19951350" target="_blank" rel="noopener noreferrer">Jayceko</a></th>
+        <td><span class="rule-tag">jayceko</span> <span class="rule-tag">koul</span></td>
+      </tr>
+      <tr data-username="jerry">
+        <th scope="row"><a href="https://osu.ppy.sh/users/605973" target="_blank" rel="noopener noreferrer">Jerry</a></th>
+        <td><span class="rule-tag">jerry</span> <span class="rule-tag">neppu</span></td>
+      </tr>
+      <tr data-username="john doe">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4105747" target="_blank" rel="noopener noreferrer">John Doe</a></th>
+        <td><span class="rule-tag">john</span> <span class="rule-tag">doe</span> <span class="rule-tag">john_doe</span> <span class="rule-tag">johndoe</span></td>
+      </tr>
+      <tr data-username="joltzzz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15436568" target="_blank" rel="noopener noreferrer">Joltzzz</a></th>
+        <td><span class="rule-tag">joltzzz</span></td>
+      </tr>
+      <tr data-username="jonarwhal">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3653035" target="_blank" rel="noopener noreferrer">Jonarwhal</a></th>
+        <td><span class="rule-tag">jonarwhal</span> <span class="rule-tag">jonawaga</span></td>
+      </tr>
+      <tr data-username="judydanny">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1165475" target="_blank" rel="noopener noreferrer">JUDYDANNY</a></th>
+        <td><span class="rule-tag">judydanny</span></td>
+      </tr>
+      <tr data-username="juztan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14272451" target="_blank" rel="noopener noreferrer">Juztan</a></th>
+        <td><span class="rule-tag">juztan</span></td>
+      </tr>
+      <tr data-username="k a y o k o">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17664300" target="_blank" rel="noopener noreferrer">K a y o k o</a></th>
+        <td><span class="rule-tag">k_a_y_o_k_o</span> <span class="rule-tag">kayoko</span> <span class="rule-tag">sammu</span></td>
+      </tr>
+      <tr data-username="k4l1">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11334594" target="_blank" rel="noopener noreferrer">K4L1</a></th>
+        <td><span class="rule-tag">k4l1</span></td>
+      </tr>
+      <tr data-username="k8107">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19148438" target="_blank" rel="noopener noreferrer">K8107</a></th>
+        <td><span class="rule-tag">k8107</span> <span class="rule-tag">kalmlpv</span> <span class="rule-tag">mizkifanboy</span></td>
+      </tr>
+      <tr data-username="kageminori">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9274708" target="_blank" rel="noopener noreferrer">kageminori</a></th>
+        <td><span class="rule-tag">kageminori</span> <span class="rule-tag">katagiri</span> <span class="rule-tag">k_a_t_a_g_i_r_i</span> <span class="rule-tag">albionshallah</span> <span class="rule-tag">randelman4ik</span></td>
+      </tr>
+      <tr data-username="kanpakyin">
+        <th scope="row"><a href="https://osu.ppy.sh/users/394326" target="_blank" rel="noopener noreferrer">kanpakyin</a></th>
+        <td><span class="rule-tag">kanpakyin</span> <span class="rule-tag">kpy</span></td>
+      </tr>
+      <tr data-username="kasumi-sama">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6177263" target="_blank" rel="noopener noreferrer">Kasumi-sama</a></th>
+        <td><span class="rule-tag">kasumi-sama</span></td>
+      </tr>
+      <tr data-username="kawaiibass">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11992585" target="_blank" rel="noopener noreferrer">KawaiiBass</a></th>
+        <td><span class="rule-tag">kawaiibass</span></td>
+      </tr>
+      <tr data-username="-kazuha">
+        <th scope="row"><a href="https://osu.ppy.sh/users/29978316" target="_blank" rel="noopener noreferrer">-Kazuha</a></th>
+        <td><span class="rule-tag">-kazuha</span></td>
+      </tr>
+      <tr data-username="kin">
+        <th scope="row"><a href="https://osu.ppy.sh/users/480689" target="_blank" rel="noopener noreferrer">Kin</a></th>
+        <td><span class="rule-tag">kin</span></td>
+      </tr>
+      <tr data-username="kingo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7625535" target="_blank" rel="noopener noreferrer">Kingo</a></th>
+        <td><span class="rule-tag">kingo</span></td>
+      </tr>
+      <tr data-username="kioshinxs">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14433939" target="_blank" rel="noopener noreferrer">Kioshinxs</a></th>
+        <td><span class="rule-tag">kioshinxs</span></td>
+      </tr>
+      <tr data-username="kiyozi11">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9551196" target="_blank" rel="noopener noreferrer">kiyozi11</a></th>
+        <td><span class="rule-tag">kiyozi11</span></td>
+      </tr>
+      <tr data-username="knibblet">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6922240" target="_blank" rel="noopener noreferrer">knibblet</a></th>
+        <td><span class="rule-tag">knibblet</span></td>
+      </tr>
+      <tr data-username="knzk1234">
+        <th scope="row"><a href="https://osu.ppy.sh/users/34027024" target="_blank" rel="noopener noreferrer">knzk1234</a></th>
+        <td><span class="rule-tag">knzk1234</span> <span class="rule-tag">uise</span></td>
+      </tr>
+      <tr data-username="komasy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1980256" target="_blank" rel="noopener noreferrer">komasy</a></th>
+        <td><span class="rule-tag">komasy</span></td>
+      </tr>
+      <tr data-username="konamikan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/28284695" target="_blank" rel="noopener noreferrer">KONAMIKAN</a></th>
+        <td><span class="rule-tag">konamikan</span></td>
+      </tr>
+      <tr data-username="konpaku sariel">
+        <th scope="row"><a href="https://osu.ppy.sh/users/533502" target="_blank" rel="noopener noreferrer">Konpaku Sariel</a></th>
+        <td><span class="rule-tag">konpaku</span> <span class="rule-tag">sariel</span></td>
+      </tr>
+      <tr data-username="-koppe-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/31770077" target="_blank" rel="noopener noreferrer">-Koppe-</a></th>
+        <td><span class="rule-tag">-koppe-</span> <span class="rule-tag">koppe</span> <span class="rule-tag">gunzotamamura</span></td>
+      </tr>
+      <tr data-username="krytwal">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17540374" target="_blank" rel="noopener noreferrer">krytwal</a></th>
+        <td><span class="rule-tag">krytwal</span></td>
+      </tr>
+      <tr data-username="ksyro_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15218817" target="_blank" rel="noopener noreferrer">Ksyro_</a></th>
+        <td><span class="rule-tag">ksyro_</span></td>
+      </tr>
+      <tr data-username="kulalaying">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1259391" target="_blank" rel="noopener noreferrer">Kulalaying</a></th>
+        <td><span class="rule-tag">kulalaying</span> <span class="rule-tag">eyenine</span></td>
+      </tr>
+      <tr data-username="kurumiism">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17302272" target="_blank" rel="noopener noreferrer">Kurumiism</a></th>
+        <td><span class="rule-tag">kurumiism</span></td>
+      </tr>
+      <tr data-username="kyex">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15118934" target="_blank" rel="noopener noreferrer">KyeX</a></th>
+        <td><span class="rule-tag">kyex</span></td>
+      </tr>
+      <tr data-username="kyoumo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8145223" target="_blank" rel="noopener noreferrer">Kyoumo</a></th>
+        <td><span class="rule-tag">kyoumo</span></td>
+      </tr>
+      <tr data-username="kyourekii87">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10457907" target="_blank" rel="noopener noreferrer">KyouRekii87</a></th>
+        <td><span class="rule-tag">kyourekii87</span></td>
+      </tr>
+      <tr data-username="lamery">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4557972" target="_blank" rel="noopener noreferrer">Lamery</a></th>
+        <td><span class="rule-tag">lamery</span></td>
+      </tr>
+      <tr data-username="layxa">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14800030" target="_blank" rel="noopener noreferrer">layxa</a></th>
+        <td><span class="rule-tag">layxa</span></td>
+      </tr>
+      <tr data-username="lefty3">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4719175" target="_blank" rel="noopener noreferrer">Lefty3</a></th>
+        <td><span class="rule-tag">lefty3</span></td>
+      </tr>
+      <tr data-username="lexa14">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15397129" target="_blank" rel="noopener noreferrer">Lexa14</a></th>
+        <td><span class="rule-tag">lexa14</span></td>
+      </tr>
+      <tr data-username="lightedd">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8573172" target="_blank" rel="noopener noreferrer">Lightedd</a></th>
+        <td><span class="rule-tag">lightedd</span></td>
+      </tr>
+      <tr data-username="linedcolt">
+        <th scope="row"><a href="https://osu.ppy.sh/users/33754270" target="_blank" rel="noopener noreferrer">linedcolt</a></th>
+        <td><span class="rule-tag">linedcolt</span></td>
+      </tr>
+      <tr data-username="linkff001">
+        <th scope="row"><a href="https://osu.ppy.sh/users/23322958" target="_blank" rel="noopener noreferrer">Linkff001</a></th>
+        <td><span class="rule-tag">linkff001</span></td>
+      </tr>
+      <tr data-username="loctav">
+        <th scope="row"><a href="https://osu.ppy.sh/users/71366" target="_blank" rel="noopener noreferrer">Loctav</a></th>
+        <td><span class="rule-tag">loctav</span></td>
+      </tr>
+      <tr data-username="lost the lights">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1255920" target="_blank" rel="noopener noreferrer">Lost The Lights</a></th>
+        <td><span class="rule-tag">lost</span> <span class="rule-tag">the</span> <span class="rule-tag">lights</span> <span class="rule-tag">ltl</span></td>
+      </tr>
+      <tr data-username="lostf4te">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30370354" target="_blank" rel="noopener noreferrer">LostF4te</a></th>
+        <td><span class="rule-tag">lostf4te</span></td>
+      </tr>
+      <tr data-username="lucho">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16845442" target="_blank" rel="noopener noreferrer">Lucho</a></th>
+        <td><span class="rule-tag">lucho</span> <span class="rule-tag">ayudame</span> <span class="rule-tag">por</span> <span class="rule-tag">fa</span></td>
+      </tr>
+      <tr data-username="luisgames">
+        <th scope="row"><a href="https://osu.ppy.sh/users/35979834" target="_blank" rel="noopener noreferrer">LuisGames</a></th>
+        <td><span class="rule-tag">luisgames</span></td>
+      </tr>
+      <tr data-username="lunarsticks">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25689188" target="_blank" rel="noopener noreferrer">LunarSticks</a></th>
+        <td><span class="rule-tag">lunarsticks</span> <span class="rule-tag">[lunar]_sticks</span> <span class="rule-tag">[lunar]</span> <span class="rule-tag">sticks</span></td>
+      </tr>
+      <tr data-username="luroxs">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22504149" target="_blank" rel="noopener noreferrer">LuroxS</a></th>
+        <td><span class="rule-tag">luroxs</span></td>
+      </tr>
+      <tr data-username="lycanthrope">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11357694" target="_blank" rel="noopener noreferrer">Lycanthrope</a></th>
+        <td><span class="rule-tag">lycanthrope</span> <span class="rule-tag">broadsword</span> <span class="rule-tag">liku</span> <span class="rule-tag">the</span> <span class="rule-tag">law</span> <span class="rule-tag">the_law</span></td>
+      </tr>
+      <tr data-username="maeda">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12615278" target="_blank" rel="noopener noreferrer">Maeda</a></th>
+        <td><span class="rule-tag">maeda</span></td>
+      </tr>
+      <tr data-username="mafuyun">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5115345" target="_blank" rel="noopener noreferrer">mafuyun</a></th>
+        <td><span class="rule-tag">mafuyun</span> <span class="rule-tag">xpokn</span></td>
+      </tr>
+      <tr data-username="maiiy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14106312" target="_blank" rel="noopener noreferrer">Maiiy</a></th>
+        <td><span class="rule-tag">maiiy</span></td>
+      </tr>
+      <tr data-username="maimaing">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14520910" target="_blank" rel="noopener noreferrer">Maimaing</a></th>
+        <td><span class="rule-tag">maimaing</span></td>
+      </tr>
+      <tr data-username="mareep">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7183087" target="_blank" rel="noopener noreferrer">mareep</a></th>
+        <td><span class="rule-tag">mareep</span> <span class="rule-tag">daanny</span> <span class="rule-tag">schmidley</span></td>
+      </tr>
+      <tr data-username="-maruko-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16494567" target="_blank" rel="noopener noreferrer">-Maruko-</a></th>
+        <td><span class="rule-tag">-maruko-</span></td>
+      </tr>
+      <tr data-username="maxie">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6447505" target="_blank" rel="noopener noreferrer">maxie</a></th>
+        <td><span class="rule-tag">maxie</span></td>
+      </tr>
+      <tr data-username="mayano">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9152166" target="_blank" rel="noopener noreferrer">Mayano</a></th>
+        <td><span class="rule-tag">mayano</span></td>
+      </tr>
+      <tr data-username="meguminx_mas">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17797595" target="_blank" rel="noopener noreferrer">Meguminx_MAS</a></th>
+        <td><span class="rule-tag">meguminx_mas</span> <span class="rule-tag">my_angel_seia</span> <span class="rule-tag">my_angel_subaru</span> <span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">seia</span> <span class="rule-tag">subaru</span> <span class="rule-tag">meguminx_</span></td>
+      </tr>
+      <tr data-username="meiqth">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12565402" target="_blank" rel="noopener noreferrer">meiqth</a></th>
+        <td><span class="rule-tag">meiqth</span></td>
+      </tr>
+      <tr data-username="melissa">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6775507" target="_blank" rel="noopener noreferrer">Melissa</a></th>
+        <td><span class="rule-tag">melissa</span></td>
+      </tr>
+      <tr data-username="mew">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2345156" target="_blank" rel="noopener noreferrer">Mew</a></th>
+        <td><span class="rule-tag">mew</span> <span class="rule-tag">mew104</span></td>
+      </tr>
+      <tr data-username="micsup08">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8834793" target="_blank" rel="noopener noreferrer">MicSup08</a></th>
+        <td><span class="rule-tag">micsup08</span></td>
+      </tr>
+      <tr data-username="mid">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1506011" target="_blank" rel="noopener noreferrer">Mid</a></th>
+        <td><span class="rule-tag">mid</span> <span class="rule-tag">miyoi</span> <span class="rule-tag">midnaait</span> <span class="rule-tag">reficul</span></td>
+      </tr>
+      <tr data-username="minami-kotori">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3083539" target="_blank" rel="noopener noreferrer">Minami-Kotori</a></th>
+        <td><span class="rule-tag">minami-kotori</span> <span class="rule-tag">balexi</span> <span class="rule-tag">minami</span> <span class="rule-tag">kotori</span></td>
+      </tr>
+      <tr data-username="minh">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9623142" target="_blank" rel="noopener noreferrer">Minh</a></th>
+        <td><span class="rule-tag">minh</span> <span class="rule-tag">davidminh0111</span></td>
+      </tr>
+      <tr data-username="minion24">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10021819" target="_blank" rel="noopener noreferrer">Minion24</a></th>
+        <td><span class="rule-tag">minion24</span></td>
+      </tr>
+      <tr data-username="mintong89">
+        <th scope="row"><a href="https://osu.ppy.sh/users/966210" target="_blank" rel="noopener noreferrer">mintong89</a></th>
+        <td><span class="rule-tag">mintong89</span></td>
+      </tr>
+      <tr data-username="miunagi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11880324" target="_blank" rel="noopener noreferrer">Miunagi</a></th>
+        <td><span class="rule-tag">miunagi</span></td>
+      </tr>
+      <tr data-username="miwoo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12630336" target="_blank" rel="noopener noreferrer">miwoo</a></th>
+        <td><span class="rule-tag">miwoo</span></td>
+      </tr>
+      <tr data-username="miyagishima">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8027517" target="_blank" rel="noopener noreferrer">miyagishima</a></th>
+        <td><span class="rule-tag">miyagishima</span></td>
+      </tr>
+      <tr data-username="molybdenum">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14708449" target="_blank" rel="noopener noreferrer">Molybdenum</a></th>
+        <td><span class="rule-tag">molybdenum</span></td>
+      </tr>
+      <tr data-username="mrcb">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13857986" target="_blank" rel="noopener noreferrer">MrCB</a></th>
+        <td><span class="rule-tag">mrcb</span> <span class="rule-tag">klarion</span></td>
+      </tr>
+      <tr data-username="mtntwarz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14036825" target="_blank" rel="noopener noreferrer">MTNTWarz</a></th>
+        <td><span class="rule-tag">mtntwarz</span></td>
+      </tr>
+      <tr data-username="my angel eru">
+        <th scope="row"><a href="https://osu.ppy.sh/users/26454214" target="_blank" rel="noopener noreferrer">My Angel Eru</a></th>
+        <td><span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">eru</span> <span class="rule-tag">ntefy_</span></td>
+      </tr>
+      <tr data-username="my angel herta">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30951432" target="_blank" rel="noopener noreferrer">My Angel Herta</a></th>
+        <td><span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">herta</span></td>
+      </tr>
+      <tr data-username="my angel koishi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8273098" target="_blank" rel="noopener noreferrer">My Angel Koishi</a></th>
+        <td><span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">koishi</span> <span class="rule-tag">my_angel_koishi</span> <span class="rule-tag">sar7</span></td>
+      </tr>
+      <tr data-username="my angel noah">
+        <th scope="row"><a href="https://osu.ppy.sh/users/24587831" target="_blank" rel="noopener noreferrer">My Angel Noah</a></th>
+        <td><span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">noah</span> <span class="rule-tag">my_angel_noah</span></td>
+      </tr>
+      <tr data-username="my angel shinku">
+        <th scope="row"><a href="https://osu.ppy.sh/users/32179762" target="_blank" rel="noopener noreferrer">My Angel Shinku</a></th>
+        <td><span class="rule-tag">my</span> <span class="rule-tag">angel</span> <span class="rule-tag">shinku</span> <span class="rule-tag">pafeeeeb</span></td>
+      </tr>
+      <tr data-username="-mydearmoments-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/35793369" target="_blank" rel="noopener noreferrer">-MyDearMoments-</a></th>
+        <td><span class="rule-tag">-mydearmoments-</span> <span class="rule-tag">ter3q</span></td>
+      </tr>
+      <tr data-username="n a n a">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11341131" target="_blank" rel="noopener noreferrer">N a N a</a></th>
+        <td><span class="rule-tag">n_a_n_a</span> <span class="rule-tag">nana</span></td>
+      </tr>
+      <tr data-username="na7yuta_osu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22747806" target="_blank" rel="noopener noreferrer">na7yuta_osu</a></th>
+        <td><span class="rule-tag">na7yuta_osu</span></td>
+      </tr>
+      <tr data-username="nanahida">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30114023" target="_blank" rel="noopener noreferrer">NaNaHiDa</a></th>
+        <td><span class="rule-tag">nanahida</span> <span class="rule-tag">west01</span></td>
+      </tr>
+      <tr data-username="nao tomori">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5364763" target="_blank" rel="noopener noreferrer">Nao Tomori</a></th>
+        <td><span class="rule-tag">nao</span> <span class="rule-tag">tomori</span> <span class="rule-tag">naotoshi</span></td>
+      </tr>
+      <tr data-username="naoise">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10446922" target="_blank" rel="noopener noreferrer">Naoise</a></th>
+        <td><span class="rule-tag">naoise</span></td>
+      </tr>
+      <tr data-username="nardoxyribonucleic">
+        <th scope="row"><a href="https://osu.ppy.sh/users/876419" target="_blank" rel="noopener noreferrer">Nardoxyribonucleic</a></th>
+        <td><span class="rule-tag">nardoxyribonucleic</span></td>
+      </tr>
+      <tr data-username="naryuga">
+        <th scope="row"><a href="https://osu.ppy.sh/users/522188" target="_blank" rel="noopener noreferrer">Naryuga</a></th>
+        <td><span class="rule-tag">naryuga</span></td>
+      </tr>
+      <tr data-username="nekoharu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6582864" target="_blank" rel="noopener noreferrer">Nekoharu</a></th>
+        <td><span class="rule-tag">nekoharu</span></td>
+      </tr>
+      <tr data-username="neonat">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1561995" target="_blank" rel="noopener noreferrer">neonat</a></th>
+        <td><span class="rule-tag">neonat</span></td>
+      </tr>
+      <tr data-username="ness_okey">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11311583" target="_blank" rel="noopener noreferrer">Ness_Okey</a></th>
+        <td><span class="rule-tag">ness_okey</span> <span class="rule-tag">ness</span> <span class="rule-tag">okay</span> <span class="rule-tag">ness_okay</span> <span class="rule-tag">okey</span></td>
+      </tr>
+      <tr data-username="nevqr">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14269506" target="_blank" rel="noopener noreferrer">nevqr</a></th>
+        <td><span class="rule-tag">nevqr</span> <span class="rule-tag">never</span></td>
+      </tr>
+      <tr data-username="ney">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5991961" target="_blank" rel="noopener noreferrer">Ney</a></th>
+        <td><span class="rule-tag">ney</span> <span class="rule-tag">n1doking</span></td>
+      </tr>
+      <tr data-username="nifty">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4956097" target="_blank" rel="noopener noreferrer">Nifty</a></th>
+        <td><span class="rule-tag">nifty</span></td>
+      </tr>
+      <tr data-username="nintendo 64">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30481748" target="_blank" rel="noopener noreferrer">Nintendo 64</a></th>
+        <td><span class="rule-tag">nintendo</span> <span class="rule-tag">64</span> <span class="rule-tag">nintendoisgood</span> <span class="rule-tag">n64</span> <span class="rule-tag">nintendo_64</span></td>
+      </tr>
+      <tr data-username="ninym_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/29690433" target="_blank" rel="noopener noreferrer">Ninym_</a></th>
+        <td><span class="rule-tag">ninym_</span></td>
+      </tr>
+      <tr data-username="nishizumi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2496768" target="_blank" rel="noopener noreferrer">Nishizumi</a></th>
+        <td><span class="rule-tag">nishizumi</span></td>
+      </tr>
+      <tr data-username="nofool">
+        <th scope="row"><a href="https://osu.ppy.sh/users/672430" target="_blank" rel="noopener noreferrer">Nofool</a></th>
+        <td><span class="rule-tag">nofool</span></td>
+      </tr>
+      <tr data-username="nostril">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11479122" target="_blank" rel="noopener noreferrer">Nostril</a></th>
+        <td><span class="rule-tag">nostril</span></td>
+      </tr>
+      <tr data-username="nozdormu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7169208" target="_blank" rel="noopener noreferrer">Nozdormu</a></th>
+        <td><span class="rule-tag">nozdormu</span></td>
+      </tr>
+      <tr data-username="nurend">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9905079" target="_blank" rel="noopener noreferrer">Nurend</a></th>
+        <td><span class="rule-tag">nurend</span></td>
+      </tr>
+      <tr data-username="nwolf">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1910766" target="_blank" rel="noopener noreferrer">Nwolf</a></th>
+        <td><span class="rule-tag">nwolf</span></td>
+      </tr>
+      <tr data-username="nyanmi-1828">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6866480" target="_blank" rel="noopener noreferrer">nyanmi-1828</a></th>
+        <td><span class="rule-tag">nyanmi-1828</span></td>
+      </tr>
+      <tr data-username="ognjen3800">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14706521" target="_blank" rel="noopener noreferrer">Ognjen3800</a></th>
+        <td><span class="rule-tag">ognjen3800</span></td>
+      </tr>
+      <tr data-username="onosakihito">
+        <th scope="row"><a href="https://osu.ppy.sh/users/290128" target="_blank" rel="noopener noreferrer">OnosakiHito</a></th>
+        <td><span class="rule-tag">onosakihito</span> <span class="rule-tag">ono</span> <span class="rule-tag">onosaki</span> <span class="rule-tag">hito</span></td>
+      </tr>
+      <tr data-username="overdahedge2015">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9864847" target="_blank" rel="noopener noreferrer">overdahedge2015</a></th>
+        <td><span class="rule-tag">overdahedge2015</span> <span class="rule-tag">b0tch3d</span> <span class="rule-tag">botched</span> <span class="rule-tag">overdahedge2014</span></td>
+      </tr>
+      <tr data-username="ozu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/980092" target="_blank" rel="noopener noreferrer">Ozu</a></th>
+        <td><span class="rule-tag">ozu</span> <span class="rule-tag">404</span> <span class="rule-tag">accnotfound</span> <span class="rule-tag">404_accnotfound</span></td>
+      </tr>
+      <tr data-username="ozzyozrock">
+        <th scope="row"><a href="https://osu.ppy.sh/users/465153" target="_blank" rel="noopener noreferrer">OzzyOzrock</a></th>
+        <td><span class="rule-tag">ozzyozrock</span> <span class="rule-tag">ozzy</span> <span class="rule-tag">ozrock</span></td>
+      </tr>
+      <tr data-username="pamela ibis">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3220708" target="_blank" rel="noopener noreferrer">Pamela Ibis</a></th>
+        <td><span class="rule-tag">pamela</span> <span class="rule-tag">ibis</span></td>
+      </tr>
+      <tr data-username="paraxia">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14001000" target="_blank" rel="noopener noreferrer">Paraxia</a></th>
+        <td><span class="rule-tag">paraxia</span></td>
+      </tr>
+      <tr data-username="pastelliano">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14861282" target="_blank" rel="noopener noreferrer">pastelliano</a></th>
+        <td><span class="rule-tag">pastelliano</span></td>
+      </tr>
+      <tr data-username="paz08">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9964420" target="_blank" rel="noopener noreferrer">paz08</a></th>
+        <td><span class="rule-tag">paz08</span></td>
+      </tr>
+      <tr data-username="peaceful">
+        <th scope="row"><a href="https://osu.ppy.sh/users/165027" target="_blank" rel="noopener noreferrer">Peaceful</a></th>
+        <td><span class="rule-tag">peaceful</span></td>
+      </tr>
+      <tr data-username="ph0eniixz">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9463721" target="_blank" rel="noopener noreferrer">Ph0eNiiXZ</a></th>
+        <td><span class="rule-tag">ph0eniixz</span> <span class="rule-tag">phoeniixz</span> <span class="rule-tag">phoenix</span></td>
+      </tr>
+      <tr data-username="plushbun">
+        <th scope="row"><a href="https://osu.ppy.sh/users/38937909" target="_blank" rel="noopener noreferrer">plushbun</a></th>
+        <td><span class="rule-tag">plushbun</span></td>
+      </tr>
+      <tr data-username="pocari sweat">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5082685" target="_blank" rel="noopener noreferrer">POCARI SWEAT</a></th>
+        <td><span class="rule-tag">pocari</span> <span class="rule-tag">sweat</span></td>
+      </tr>
+      <tr data-username="poity">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17148657" target="_blank" rel="noopener noreferrer">Poity</a></th>
+        <td><span class="rule-tag">poity</span></td>
+      </tr>
+      <tr data-username="pottee">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12642144" target="_blank" rel="noopener noreferrer">pottee</a></th>
+        <td><span class="rule-tag">pottee</span> <span class="rule-tag">poxteychiz</span></td>
+      </tr>
+      <tr data-username="qish">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17050115" target="_blank" rel="noopener noreferrer">qish</a></th>
+        <td><span class="rule-tag">qish</span></td>
+      </tr>
+      <tr data-username="qoot8123">
+        <th scope="row"><a href="https://osu.ppy.sh/users/766371" target="_blank" rel="noopener noreferrer">qoot8123</a></th>
+        <td><span class="rule-tag">qoot8123</span></td>
+      </tr>
+      <tr data-username="quorum">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5200775" target="_blank" rel="noopener noreferrer">Quorum</a></th>
+        <td><span class="rule-tag">quorum</span></td>
+      </tr>
+      <tr data-username="radar">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7131099" target="_blank" rel="noopener noreferrer">radar</a></th>
+        <td><span class="rule-tag">radar</span></td>
+      </tr>
+      <tr data-username="raiden">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2239480" target="_blank" rel="noopener noreferrer">Raiden</a></th>
+        <td><span class="rule-tag">raiden</span></td>
+      </tr>
+      <tr data-username="raphalge">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3918650" target="_blank" rel="noopener noreferrer">Raphalge</a></th>
+        <td><span class="rule-tag">raphalge</span></td>
+      </tr>
+      <tr data-username="raynald">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25094413" target="_blank" rel="noopener noreferrer">raynald</a></th>
+        <td><span class="rule-tag">raynald</span></td>
+      </tr>
+      <tr data-username="raytoly">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8121109" target="_blank" rel="noopener noreferrer">Raytoly</a></th>
+        <td><span class="rule-tag">raytoly</span> <span class="rule-tag">rhytoly</span></td>
+      </tr>
+      <tr data-username="realy0_">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8863359" target="_blank" rel="noopener noreferrer">realy0_</a></th>
+        <td><span class="rule-tag">realy0_</span> <span class="rule-tag">reealy_</span></td>
+      </tr>
+      <tr data-username="red riding hood">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8050850" target="_blank" rel="noopener noreferrer">Red Riding Hood</a></th>
+        <td><span class="rule-tag">red</span> <span class="rule-tag">riding</span> <span class="rule-tag">hood</span> <span class="rule-tag">3san</span></td>
+      </tr>
+      <tr data-username="reed_405">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9965069" target="_blank" rel="noopener noreferrer">Reed_405</a></th>
+        <td><span class="rule-tag">reed_405</span></td>
+      </tr>
+      <tr data-username="reisen91937">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25396679" target="_blank" rel="noopener noreferrer">reisen91937</a></th>
+        <td><span class="rule-tag">reisen91937</span> <span class="rule-tag">aaron91937</span></td>
+      </tr>
+      <tr data-username="rloseise">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6793778" target="_blank" rel="noopener noreferrer">rloseise</a></th>
+        <td><span class="rule-tag">rloseise</span> <span class="rule-tag">eloise</span></td>
+      </tr>
+      <tr data-username="roger">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1538223" target="_blank" rel="noopener noreferrer">Roger</a></th>
+        <td><span class="rule-tag">roger</span> <span class="rule-tag">][</span> <span class="rule-tag">-gh-</span> <span class="rule-tag">][_-gh-_][</span></td>
+      </tr>
+      <tr data-username="rookdaooooo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/31198498" target="_blank" rel="noopener noreferrer">Rookdaooooo</a></th>
+        <td><span class="rule-tag">rookdaooooo</span></td>
+      </tr>
+      <tr data-username="rossi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5569341" target="_blank" rel="noopener noreferrer">Rossi</a></th>
+        <td><span class="rule-tag">rossi</span> <span class="rule-tag">franklin_dejavu</span> <span class="rule-tag">fdjv</span></td>
+      </tr>
+      <tr data-username="roufou">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1109122" target="_blank" rel="noopener noreferrer">roufou</a></th>
+        <td><span class="rule-tag">roufou</span> <span class="rule-tag">femboy</span> <span class="rule-tag">mapper</span> <span class="rule-tag">mikaruge</span> <span class="rule-tag">trapmaniac</span> <span class="rule-tag">tama11</span> <span class="rule-tag">agu</span></td>
+      </tr>
+      <tr data-username="roxy-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11931563" target="_blank" rel="noopener noreferrer">Roxy-</a></th>
+        <td><span class="rule-tag">roxy-</span> <span class="rule-tag">kurokurokuro</span></td>
+      </tr>
+      <tr data-username="rubies87">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4949934" target="_blank" rel="noopener noreferrer">rubies87</a></th>
+        <td><span class="rule-tag">rubies87</span></td>
+      </tr>
+      <tr data-username="rycy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7394522" target="_blank" rel="noopener noreferrer">Rycy</a></th>
+        <td><span class="rule-tag">rycy</span></td>
+      </tr>
+      <tr data-username="-ryuji-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/18603653" target="_blank" rel="noopener noreferrer">-Ryuji-</a></th>
+        <td><span class="rule-tag">-ryuji-</span> <span class="rule-tag">ryuji</span></td>
+      </tr>
+      <tr data-username="ryxliee">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15823344" target="_blank" rel="noopener noreferrer">Ryxliee</a></th>
+        <td><span class="rule-tag">ryxliee</span></td>
+      </tr>
+      <tr data-username="sagasemat">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16761278" target="_blank" rel="noopener noreferrer">Sagasemat</a></th>
+        <td><span class="rule-tag">sagasemat</span></td>
+      </tr>
+      <tr data-username="sakurabaemma">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9383908" target="_blank" rel="noopener noreferrer">SakurabaEmma</a></th>
+        <td><span class="rule-tag">sakurabaemma</span> <span class="rule-tag">shoucan91</span> <span class="rule-tag">shoucan</span> <span class="rule-tag">sakuraba</span> <span class="rule-tag">emma</span></td>
+      </tr>
+      <tr data-username="santi199">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9346502" target="_blank" rel="noopener noreferrer">Santi199</a></th>
+        <td><span class="rule-tag">santi199</span></td>
+      </tr>
+      <tr data-username="satou matsuzaka">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10625447" target="_blank" rel="noopener noreferrer">Satou Matsuzaka</a></th>
+        <td><span class="rule-tag">satou</span> <span class="rule-tag">matsuzaka</span> <span class="rule-tag">crayzeei</span></td>
+      </tr>
+      <tr data-username="sb rookie">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10659264" target="_blank" rel="noopener noreferrer">SB Rookie</a></th>
+        <td><span class="rule-tag">sb</span> <span class="rule-tag">rookie</span></td>
+      </tr>
+      <tr data-username="seiabella">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9731062" target="_blank" rel="noopener noreferrer">Seiabella</a></th>
+        <td><span class="rule-tag">seiabella</span> <span class="rule-tag">-flashlight-</span> <span class="rule-tag">silverwolf</span></td>
+      </tr>
+      <tr data-username="sendol">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4433058" target="_blank" rel="noopener noreferrer">sendol</a></th>
+        <td><span class="rule-tag">sendol</span></td>
+      </tr>
+      <tr data-username="seren58">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15252950" target="_blank" rel="noopener noreferrer">Seren58</a></th>
+        <td><span class="rule-tag">seren58</span></td>
+      </tr>
+      <tr data-username="shamirin_mzk">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11325757" target="_blank" rel="noopener noreferrer">Shamirin_mzk</a></th>
+        <td><span class="rule-tag">shamirin_mzk</span> <span class="rule-tag">shamirin</span></td>
+      </tr>
+      <tr data-username="shannon">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1631148" target="_blank" rel="noopener noreferrer">Shannon</a></th>
+        <td><span class="rule-tag">shannon</span> <span class="rule-tag">lixy</span> <span class="rule-tag">l1xy</span> <span class="rule-tag">foxgirl</span> <span class="rule-tag">foxgiri</span></td>
+      </tr>
+      <tr data-username="shininghalo">
+        <th scope="row"><a href="https://osu.ppy.sh/users/20295114" target="_blank" rel="noopener noreferrer">shininghalo</a></th>
+        <td><span class="rule-tag">shininghalo</span> <span class="rule-tag">vixlowo</span> <span class="rule-tag">_vix</span></td>
+      </tr>
+      <tr data-username="shinjinhome">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30147970" target="_blank" rel="noopener noreferrer">shinjinhome</a></th>
+        <td><span class="rule-tag">shinjinhome</span> <span class="rule-tag">-_sensei_-</span> <span class="rule-tag">sensei</span> <span class="rule-tag">-sensei-</span></td>
+      </tr>
+      <tr data-username="shinsekai-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2140739" target="_blank" rel="noopener noreferrer">Shinsekai-</a></th>
+        <td><span class="rule-tag">shinsekai-</span> <span class="rule-tag">chichinya</span> <span class="rule-tag">[_chichinya_]</span></td>
+      </tr>
+      <tr data-username="silvertyrant">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14356353" target="_blank" rel="noopener noreferrer">SilverTyrant</a></th>
+        <td><span class="rule-tag">silvertyrant</span></td>
+      </tr>
+      <tr data-username="sing216">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6096445" target="_blank" rel="noopener noreferrer">sing216</a></th>
+        <td><span class="rule-tag">sing216</span></td>
+      </tr>
+      <tr data-username="sinon_33">
+        <th scope="row"><a href="https://osu.ppy.sh/users/31148838" target="_blank" rel="noopener noreferrer">Sinon_33</a></th>
+        <td><span class="rule-tag">sinon_33</span> <span class="rule-tag">ghost</span> <span class="rule-tag">n</span> <span class="rule-tag">natsuki111</span></td>
+      </tr>
+      <tr data-username="skey">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7718539" target="_blank" rel="noopener noreferrer">Skey</a></th>
+        <td><span class="rule-tag">skey</span></td>
+      </tr>
+      <tr data-username="skid">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3044264" target="_blank" rel="noopener noreferrer">Skid</a></th>
+        <td><span class="rule-tag">skid</span> <span class="rule-tag">skull</span> <span class="rule-tag">kid</span></td>
+      </tr>
+      <tr data-username="skidooskei">
+        <th scope="row"><a href="https://osu.ppy.sh/users/10079029" target="_blank" rel="noopener noreferrer">Skidooskei</a></th>
+        <td><span class="rule-tag">skidooskei</span></td>
+      </tr>
+      <tr data-username="skolodojko">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11716851" target="_blank" rel="noopener noreferrer">skolodojko</a></th>
+        <td><span class="rule-tag">skolodojko</span></td>
+      </tr>
+      <tr data-username="skylish">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2845958" target="_blank" rel="noopener noreferrer">Skylish</a></th>
+        <td><span class="rule-tag">skylish</span></td>
+      </tr>
+      <tr data-username="slyme">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11695793" target="_blank" rel="noopener noreferrer">Slyme</a></th>
+        <td><span class="rule-tag">slyme</span> <span class="rule-tag">mari_0hara</span> <span class="rule-tag">mari</span> <span class="rule-tag">0hara</span></td>
+      </tr>
+      <tr data-username="sn707">
+        <th scope="row"><a href="https://osu.ppy.sh/users/31404061" target="_blank" rel="noopener noreferrer">SN707</a></th>
+        <td><span class="rule-tag">sn707</span></td>
+      </tr>
+      <tr data-username="soirt">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21076274" target="_blank" rel="noopener noreferrer">soirT</a></th>
+        <td><span class="rule-tag">soirt</span></td>
+      </tr>
+      <tr data-username="solaeclipse">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6621158" target="_blank" rel="noopener noreferrer">SolaEclipse</a></th>
+        <td><span class="rule-tag">solaeclipse</span></td>
+      </tr>
+      <tr data-username="solor">
+        <th scope="row"><a href="https://osu.ppy.sh/users/25201175" target="_blank" rel="noopener noreferrer">Solor</a></th>
+        <td><span class="rule-tag">solor</span></td>
+      </tr>
+      <tr data-username="sora_t4kahqsh1">
+        <th scope="row"><a href="https://osu.ppy.sh/users/30549266" target="_blank" rel="noopener noreferrer">SORA_T4kAhqSh1</a></th>
+        <td><span class="rule-tag">sora_t4kahqsh1</span> <span class="rule-tag">abusor9086</span></td>
+      </tr>
+      <tr data-username="star stream">
+        <th scope="row"><a href="https://osu.ppy.sh/users/389236" target="_blank" rel="noopener noreferrer">Star Stream</a></th>
+        <td><span class="rule-tag">star</span> <span class="rule-tag">stream</span> <span class="rule-tag">s.s</span> <span class="rule-tag">star_stream</span></td>
+      </tr>
+      <tr data-username="stefan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/626907" target="_blank" rel="noopener noreferrer">Stefan</a></th>
+        <td><span class="rule-tag">stefan</span> <span class="rule-tag">thenutritiousguy</span></td>
+      </tr>
+      <tr data-username="sudoku37">
+        <th scope="row"><a href="https://osu.ppy.sh/users/19926884" target="_blank" rel="noopener noreferrer">SudoKu37</a></th>
+        <td><span class="rule-tag">sudoku37</span> <span class="rule-tag">nassrall</span></td>
+      </tr>
+      <tr data-username="sumi serina">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21138904" target="_blank" rel="noopener noreferrer">Sumi Serina</a></th>
+        <td><span class="rule-tag">sumi</span> <span class="rule-tag">serina</span> <span class="rule-tag">sumi_serina</span> <span class="rule-tag">fua</span></td>
+      </tr>
+      <tr data-username="supersss">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4315477" target="_blank" rel="noopener noreferrer">superSSS</a></th>
+        <td><span class="rule-tag">supersss</span></td>
+      </tr>
+      <tr data-username="supesan">
+        <th scope="row"><a href="https://osu.ppy.sh/users/14623658" target="_blank" rel="noopener noreferrer">supesan</a></th>
+        <td><span class="rule-tag">supesan</span> <span class="rule-tag">supersupesan</span></td>
+      </tr>
+      <tr data-username="surono">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3611370" target="_blank" rel="noopener noreferrer">Surono</a></th>
+        <td><span class="rule-tag">surono</span></td>
+      </tr>
+      <tr data-username="swake">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12967997" target="_blank" rel="noopener noreferrer">swake</a></th>
+        <td><span class="rule-tag">swake</span> <span class="rule-tag">gostoza</span></td>
+      </tr>
+      <tr data-username="t w i g">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15776151" target="_blank" rel="noopener noreferrer">T w i g</a></th>
+        <td><span class="rule-tag">t_w_i_g</span> <span class="rule-tag">twig</span> <span class="rule-tag">-chocoflan-</span></td>
+      </tr>
+      <tr data-username="tachibanaka">
+        <th scope="row"><a href="https://osu.ppy.sh/users/13069714" target="_blank" rel="noopener noreferrer">tachibanaka</a></th>
+        <td><span class="rule-tag">tachibanaka</span> <span class="rule-tag">tachibana_</span></td>
+      </tr>
+      <tr data-username="taikomom">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9086438" target="_blank" rel="noopener noreferrer">TaikoMom</a></th>
+        <td><span class="rule-tag">taikomom</span></td>
+      </tr>
+      <tr data-username="taka030">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7563054" target="_blank" rel="noopener noreferrer">Taka030</a></th>
+        <td><span class="rule-tag">taka030</span></td>
+      </tr>
+      <tr data-username="takehirotei">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11793794" target="_blank" rel="noopener noreferrer">takehirotei</a></th>
+        <td><span class="rule-tag">takehirotei</span></td>
+      </tr>
+      <tr data-username="takumit25">
+        <th scope="row"><a href="https://osu.ppy.sh/users/16662508" target="_blank" rel="noopener noreferrer">takumit25</a></th>
+        <td><span class="rule-tag">takumit25</span></td>
+      </tr>
+      <tr data-username="tapperruiii">
+        <th scope="row"><a href="https://osu.ppy.sh/users/36301446" target="_blank" rel="noopener noreferrer">tapperruiii</a></th>
+        <td><span class="rule-tag">tapperruiii</span></td>
+      </tr>
+      <tr data-username="tasuke912">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2774767" target="_blank" rel="noopener noreferrer">tasuke912</a></th>
+        <td><span class="rule-tag">tasuke912</span></td>
+      </tr>
+      <tr data-username="tatara kogasa">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17633940" target="_blank" rel="noopener noreferrer">Tatara Kogasa</a></th>
+        <td><span class="rule-tag">tatara</span> <span class="rule-tag">kogasa</span> <span class="rule-tag">sensenko</span> <span class="rule-tag">tatara_kogasa</span></td>
+      </tr>
+      <tr data-username="tatatat">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6107943" target="_blank" rel="noopener noreferrer">tatatat</a></th>
+        <td><span class="rule-tag">tatatat</span></td>
+      </tr>
+      <tr data-username="ticy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15142530" target="_blank" rel="noopener noreferrer">Ticy</a></th>
+        <td><span class="rule-tag">ticy</span></td>
+      </tr>
+      <tr data-username="tien">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8631719" target="_blank" rel="noopener noreferrer">Tien</a></th>
+        <td><span class="rule-tag">tien</span> <span class="rule-tag">defectum</span></td>
+      </tr>
+      <tr data-username="tks">
+        <th scope="row"><a href="https://osu.ppy.sh/users/940878" target="_blank" rel="noopener noreferrer">TKS</a></th>
+        <td><span class="rule-tag">tks</span> <span class="rule-tag">tksalt</span></td>
+      </tr>
+      <tr data-username="tmk">
+        <th scope="row"><a href="https://osu.ppy.sh/users/32993153" target="_blank" rel="noopener noreferrer">tmk</a></th>
+        <td><span class="rule-tag">tmk</span> <span class="rule-tag">helondaaa</span> <span class="rule-tag">-try</span> <span class="rule-tag">again-</span></td>
+      </tr>
+      <tr data-username="tntlealu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9502522" target="_blank" rel="noopener noreferrer">TNTlealu</a></th>
+        <td><span class="rule-tag">tntlealu</span> <span class="rule-tag">lealu</span> <span class="rule-tag">[_tntlealu_]</span></td>
+      </tr>
+      <tr data-username="toa narumi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21719026" target="_blank" rel="noopener noreferrer">Toa Narumi</a></th>
+        <td><span class="rule-tag">toa</span> <span class="rule-tag">narumi</span> <span class="rule-tag">toa_narumi</span> <span class="rule-tag">namakemono_san</span></td>
+      </tr>
+      <tr data-username="tommy blanket">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8484987" target="_blank" rel="noopener noreferrer">tommy blanket</a></th>
+        <td><span class="rule-tag">tommy</span> <span class="rule-tag">blanket</span> <span class="rule-tag">cloggybobby</span></td>
+      </tr>
+      <tr data-username="tonja">
+        <th scope="row"><a href="https://osu.ppy.sh/users/37049524" target="_blank" rel="noopener noreferrer">tonja</a></th>
+        <td><span class="rule-tag">tonja</span> <span class="rule-tag">smirkz</span></td>
+      </tr>
+      <tr data-username="tsukani">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5146144" target="_blank" rel="noopener noreferrer">Tsukani</a></th>
+        <td><span class="rule-tag">tsukani</span></td>
+      </tr>
+      <tr data-username="ulko">
+        <th scope="row"><a href="https://osu.ppy.sh/users/1263669" target="_blank" rel="noopener noreferrer">ulko</a></th>
+        <td><span class="rule-tag">ulko</span> <span class="rule-tag">ulqui</span></td>
+      </tr>
+      <tr data-username="unagidon">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2062410" target="_blank" rel="noopener noreferrer">UnagiDon</a></th>
+        <td><span class="rule-tag">unagidon</span> <span class="rule-tag">ensan71714</span></td>
+      </tr>
+      <tr data-username="undead alice">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17415683" target="_blank" rel="noopener noreferrer">Undead Alice</a></th>
+        <td><span class="rule-tag">undead</span> <span class="rule-tag">alice</span> <span class="rule-tag">slim-san</span> <span class="rule-tag">slim</span> <span class="rule-tag">san</span> <span class="rule-tag">slim_san</span> <span class="rule-tag">undeadalice</span> <span class="rule-tag">undead_alice</span></td>
+      </tr>
+      <tr data-username="uone">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5321719" target="_blank" rel="noopener noreferrer">uone</a></th>
+        <td><span class="rule-tag">uone</span></td>
+      </tr>
+      <tr data-username="uoxou_4rk">
+        <th scope="row"><a href="https://osu.ppy.sh/users/27304274" target="_blank" rel="noopener noreferrer">UoxoU_4rk</a></th>
+        <td><span class="rule-tag">uoxou_4rk</span></td>
+      </tr>
+      <tr data-username="uranosu1030">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9029238" target="_blank" rel="noopener noreferrer">uranosu1030</a></th>
+        <td><span class="rule-tag">uranosu1030</span></td>
+      </tr>
+      <tr data-username="vanity8">
+        <th scope="row"><a href="https://osu.ppy.sh/users/12029122" target="_blank" rel="noopener noreferrer">Vanity8</a></th>
+        <td><span class="rule-tag">vanity8</span></td>
+      </tr>
+      <tr data-username="velamy">
+        <th scope="row"><a href="https://osu.ppy.sh/users/15538779" target="_blank" rel="noopener noreferrer">velamy</a></th>
+        <td><span class="rule-tag">velamy</span></td>
+      </tr>
+      <tr data-username="videos">
+        <th scope="row"><a href="https://osu.ppy.sh/users/17685407" target="_blank" rel="noopener noreferrer">Videos</a></th>
+        <td><span class="rule-tag">videos</span> <span class="rule-tag">mentee</span></td>
+      </tr>
+      <tr data-username="volta">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4154071" target="_blank" rel="noopener noreferrer">Volta</a></th>
+        <td><span class="rule-tag">volta</span></td>
+      </tr>
+      <tr data-username="vtuber">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9939790" target="_blank" rel="noopener noreferrer">Vtuber</a></th>
+        <td><span class="rule-tag">vtuber</span></td>
+      </tr>
+      <tr data-username="vzlen">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22676825" target="_blank" rel="noopener noreferrer">vzlen</a></th>
+        <td><span class="rule-tag">vzlen</span> <span class="rule-tag">furiiii</span></td>
+      </tr>
+      <tr data-username="waidabu">
+        <th scope="row"><a href="https://osu.ppy.sh/users/36055680" target="_blank" rel="noopener noreferrer">waidabu</a></th>
+        <td><span class="rule-tag">waidabu</span></td>
+      </tr>
+      <tr data-username="wanijimaru">
+        <th scope="row"><a href="https://osu.ppy.sh/users/22670606" target="_blank" rel="noopener noreferrer">Wanijimaru</a></th>
+        <td><span class="rule-tag">wanijimaru</span></td>
+      </tr>
+      <tr data-username="waribashi">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2250574" target="_blank" rel="noopener noreferrer">Waribashi</a></th>
+        <td><span class="rule-tag">waribashi</span> <span class="rule-tag">ktyn</span> <span class="rule-tag">kitajimayn</span></td>
+      </tr>
+      <tr data-username="warp">
+        <th scope="row"><a href="https://osu.ppy.sh/users/18649724" target="_blank" rel="noopener noreferrer">Warp</a></th>
+        <td><span class="rule-tag">warp</span> <span class="rule-tag">warpzoned</span></td>
+      </tr>
+      <tr data-username="whatever">
+        <th scope="row"><a href="https://osu.ppy.sh/users/20932364" target="_blank" rel="noopener noreferrer">whatever</a></th>
+        <td><span class="rule-tag">whatever</span></td>
+      </tr>
+      <tr data-username="wth">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8957119" target="_blank" rel="noopener noreferrer">wth</a></th>
+        <td><span class="rule-tag">wth</span> <span class="rule-tag">wthbro</span></td>
+      </tr>
+      <tr data-username="x a v y">
+        <th scope="row"><a href="https://osu.ppy.sh/users/3738344" target="_blank" rel="noopener noreferrer">X a v y</a></th>
+        <td><span class="rule-tag">x_a_v_y</span> <span class="rule-tag">xavy</span></td>
+      </tr>
+      <tr data-username="x7shiro">
+        <th scope="row"><a href="https://osu.ppy.sh/users/18767654" target="_blank" rel="noopener noreferrer">x7shiro</a></th>
+        <td><span class="rule-tag">x7shiro</span> <span class="rule-tag">7shiro</span></td>
+      </tr>
+      <tr data-username="xtrem3x">
+        <th scope="row"><a href="https://osu.ppy.sh/users/136385" target="_blank" rel="noopener noreferrer">xtrem3x</a></th>
+        <td><span class="rule-tag">xtrem3x</span></td>
+      </tr>
+      <tr data-username="yakisode">
+        <th scope="row"><a href="https://osu.ppy.sh/users/35619347" target="_blank" rel="noopener noreferrer">yakisode</a></th>
+        <td><span class="rule-tag">yakisode</span></td>
+      </tr>
+      <tr data-username="yanifr">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11260982" target="_blank" rel="noopener noreferrer">YaniFR</a></th>
+        <td><span class="rule-tag">yanifr</span></td>
+      </tr>
+      <tr data-username="yassu-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7095592" target="_blank" rel="noopener noreferrer">yassu-</a></th>
+        <td><span class="rule-tag">yassu-</span></td>
+      </tr>
+      <tr data-username="yasuho">
+        <th scope="row"><a href="https://osu.ppy.sh/users/8458835" target="_blank" rel="noopener noreferrer">Yasuho</a></th>
+        <td><span class="rule-tag">yasuho</span></td>
+      </tr>
+      <tr data-username="yongin">
+        <th scope="row"><a href="https://osu.ppy.sh/users/7109317" target="_blank" rel="noopener noreferrer">YonGin</a></th>
+        <td><span class="rule-tag">yongin</span> <span class="rule-tag">ginny</span></td>
+      </tr>
+      <tr data-username="youtune3">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6442010" target="_blank" rel="noopener noreferrer">youtune3</a></th>
+        <td><span class="rule-tag">youtune3</span></td>
+      </tr>
+      <tr data-username="y-sun">
+        <th scope="row"><a href="https://osu.ppy.sh/users/2377881" target="_blank" rel="noopener noreferrer">Y-Sun</a></th>
+        <td><span class="rule-tag">y-sun</span> <span class="rule-tag">yales</span> <span class="rule-tag">saoji</span></td>
+      </tr>
+      <tr data-username="yuemiao">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4493348" target="_blank" rel="noopener noreferrer">Yuemiao</a></th>
+        <td><span class="rule-tag">yuemiao</span></td>
+      </tr>
+      <tr data-username="yukarine-">
+        <th scope="row"><a href="https://osu.ppy.sh/users/34906201" target="_blank" rel="noopener noreferrer">Yukarine-</a></th>
+        <td><span class="rule-tag">yukarine-</span></td>
+      </tr>
+      <tr data-username="yuunevia">
+        <th scope="row"><a href="https://osu.ppy.sh/users/481582" target="_blank" rel="noopener noreferrer">Yuunevia</a></th>
+        <td><span class="rule-tag">yuunevia</span> <span class="rule-tag">yuzeyun</span> <span class="rule-tag">_gezo_</span> <span class="rule-tag">gezo</span> <span class="rule-tag">gezoda</span></td>
+      </tr>
+      <tr data-username="yuzu__rinrin">
+        <th scope="row"><a href="https://osu.ppy.sh/users/4616752" target="_blank" rel="noopener noreferrer">yuzu__rinrin</a></th>
+        <td><span class="rule-tag">yuzu__rinrin</span></td>
+      </tr>
+      <tr data-username="zellink">
+        <th scope="row"><a href="https://osu.ppy.sh/users/6752242" target="_blank" rel="noopener noreferrer">ZelLink</a></th>
+        <td><span class="rule-tag">zellink</span></td>
+      </tr>
+      <tr data-username="zetera">
+        <th scope="row"><a href="https://osu.ppy.sh/users/587737" target="_blank" rel="noopener noreferrer">Zetera</a></th>
+        <td><span class="rule-tag">zetera</span> <span class="rule-tag">sala-</span></td>
+      </tr>
+      <tr data-username="zeth">
+        <th scope="row"><a href="https://osu.ppy.sh/users/9912966" target="_blank" rel="noopener noreferrer">Zeth</a></th>
+        <td><span class="rule-tag">zeth</span> <span class="rule-tag">[zeth]</span> <span class="rule-tag">zethz161</span> <span class="rule-tag">z419</span></td>
+      </tr>
+      <tr data-username="zhuosh">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11056763" target="_blank" rel="noopener noreferrer">Zhuosh</a></th>
+        <td><span class="rule-tag">zhuosh</span></td>
+      </tr>
+      <tr data-username="zilaxx">
+        <th scope="row"><a href="https://osu.ppy.sh/users/11490996" target="_blank" rel="noopener noreferrer">zilaxx</a></th>
+        <td><span class="rule-tag">zilaxx</span></td>
+      </tr>
+      <tr data-username="zlixik">
+        <th scope="row"><a href="https://osu.ppy.sh/users/21303239" target="_blank" rel="noopener noreferrer">zlixik</a></th>
+        <td><span class="rule-tag">zlixik</span></td>
+      </tr>
+      <tr data-username="zth">
+        <th scope="row"><a href="https://osu.ppy.sh/users/5258461" target="_blank" rel="noopener noreferrer">ZTH</a></th>
+        <td><span class="rule-tag">zth</span></td>
+      </tr>
+      <tr data-username="zyanther">
+        <th scope="row"><a href="https://osu.ppy.sh/users/38149975" target="_blank" rel="noopener noreferrer">zyanther</a></th>
+        <td><span class="rule-tag">zyanther</span> <span class="rule-tag">grassbg</span></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <p id="no-results" role="status" hidden>No matching usernames.</p>
+  <div class="section">
+    <p>Tags are displayed in lowercase. Presence checks ignore case.</p>
+    <p>The table is used for checks only when the retrieved user ID and username match the library entry.</p>
+  </div>
+  <h2>Checks for unregistered or renamed users</h2>
+  <div class="section">
+    <p>For users who are unregistered or whose name differs from the library entry, the check still requires a guest’s current username when it is available.</p>
+    <p>If a space-separated part of a username is a single character, including a symbol, both hosts and guests require the whole name with every space replaced by an underscore.<br />
+    Examples: <code>-[M o c h a]-</code> → <code>-[m_o_c_h_a]-</code>, <code>- sensei -</code> → <code>-_sensei_-</code>.</p>
+    <p>For other names containing spaces, the underscored form is optional. Example: <code>Example Name</code> → <code>example_name</code>.</p>
+  </div>
+  <div class="notes">
+    <div class="notes-title">Manual verification</div>
+    Please manually verify other optional tags, including former usernames. This library is an aid for checking tags.
+  </div>
+  <script>
+    (() => {
+      const input = document.getElementById('username-search');
+      const rows = [...document.querySelectorAll('#library-table tbody tr')];
+      const empty = document.getElementById('no-results');
+      const update = () => {
+        const query = input.value.trim().toLowerCase();
+        let visible = 0;
+        for (const row of rows) {
+          row.hidden = !row.dataset.username.includes(query);
+          if (!row.hidden) visible++;
+        }
+        empty.hidden = visible !== 0;
+      };
+      input.addEventListener('input', update);
+      document.getElementById('user-search').hidden = false;
+      update();
+    })();
+  </script>
+</body>
+</html>

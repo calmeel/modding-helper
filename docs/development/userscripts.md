@@ -21,6 +21,7 @@ an immediately invoked function. Add new fragments to that list as needed;
 - `checks/metadata/gderTagCheck.js`: shared library matching and required/optional Tag checks.
 - `userscripts/src/ui/gderTags.js`: the circular status icon, table popup, and page lifecycle.
 - `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.
+- `docs/gderTagLibrary.html` and `docs/gderTagLibrary.en.html`: Japanese and English public tag libraries linked from the checker dialog; generated alongside the rules by `npm run generate:gder-tags`.
 - `userscripts/src/ui/button.js`: beatmapset button and import action.
 - `userscripts/src/main.js`: startup and page navigation handling.
 

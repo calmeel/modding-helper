@@ -2,10 +2,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { readSheet } = require('read-excel-file/node');
+const { renderGderTagLibrary } = require('./render-gder-tag-library.cjs');
 
 const dataDirectory = __dirname;
 const defaultInput = path.join(dataDirectory, 'GDer_tag.xlsx');
 const defaultOutput = path.join(dataDirectory, 'gderTagRules.js');
+const defaultHtmlOutput = path.resolve(dataDirectory, '../../../docs/gderTagLibrary.html');
+const defaultEnglishHtmlOutput = path.resolve(dataDirectory, '../../../docs/gderTagLibrary.en.html');
 // Only these columns become runtime rules. Reference, maybe and
 // Tags (should delete) are workbook notes and are never emitted.
 const columns = {
@@ -122,16 +125,20 @@ function renderRules(rules) {
   return script;
 }
 
-async function generate({ input = defaultInput, output = defaultOutput, check = false } = {}) {
+async function generate({ input = defaultInput, output = defaultOutput,
+  htmlOutput = defaultHtmlOutput, englishHtmlOutput = defaultEnglishHtmlOutput, check = false } = {}) {
   const rows = await readSheet(input, { sheet: 'GDer', trim: false, worker: false });
   const { rules, warnings } = buildRules(rows);
-  const script = renderRules(rules);
+  const artifacts = [[output, renderRules(rules)], [htmlOutput, renderGderTagLibrary(rules)],
+    [englishHtmlOutput, renderGderTagLibrary(rules, 'en')]];
   if (check) {
-    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8').replace(/\r\n/g, '\n') !== script) {
-      throw new Error('GDer tag rules are out of date. Run npm run generate:gder-tags.');
+    for (const [file, content] of artifacts) {
+      if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== content) {
+        throw new Error(`GDer tag rules or library HTML are out of date (${path.basename(file)}). Run npm run generate:gder-tags.`);
+      }
     }
   } else {
-    fs.writeFileSync(output, script);
+    for (const [file, content] of artifacts) fs.writeFileSync(file, content);
   }
   return { rules, warnings };
 }

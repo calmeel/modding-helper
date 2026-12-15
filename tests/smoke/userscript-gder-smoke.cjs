@@ -35,7 +35,10 @@ const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name',
   ] };
 let browser, socket, commandId = 0;
 const pending = new Map(), errors = [];
-const server = http.createServer((request, response) => response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html));
+const server = http.createServer((request, response) => response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+  .end(request.url === '/docs/gderTagLibrary.html' || request.url === '/docs/gderTagLibrary.en.html'
+    ? fs.readFileSync(path.join(root, request.url), 'utf8')
+    : request.url?.endsWith('?lang=en') ? html.replace('lang="ja"', 'lang="en"') : html));
 const command = (method, params = {}) => new Promise((resolve, reject) => {
   const id = ++commandId; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params }));
 });
@@ -104,6 +107,10 @@ async function run() {
   assert.equal(await evaluate(`${button}.querySelector('svg circle').getAttribute('r')`), '9');
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.open`), true);
+  assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.html"]').textContent`), 'こちら');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), '検出可能なGDer tagのライブラリーはこちら');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').previousElementSibling.id`), 'modding-helper-gder-section');
+  assert.equal(await evaluate(`getComputedStyle(${dialog}.querySelector('.mh-gder-library')).fontSize`), '12px');
   assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),
     ['種類', 'ユーザー名', '追加必須', '追加可能']);
   assert.equal(await evaluate(`${dialog}.querySelectorAll('tbody tr').length`), 4);
@@ -163,8 +170,55 @@ async function run() {
   assert.ok((await evaluate(`__requests`)).every(url => /^https:\/\/osu\.ppy\.sh\/beatmapsets\/\d+$/.test(url)));
   await evaluate(`history.pushState({}, '', '/home'); window.dispatchEvent(new PopStateEvent('popstate')); true`);
   assert.equal(await evaluate(`${dialog} === null && ${button} === null`), true);
+  await command('Emulation.setDeviceMetricsOverride', { width: 1150, height: 850, deviceScaleFactor: 1, mobile: false });
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/docs/gderTagLibrary.html` });
+  await until(`document.readyState === 'complete' && !!document.getElementById('library-table')`, 'library page');
+  const total = await evaluate(`document.querySelectorAll('#library-table tbody tr').length`);
+  assert.ok(total > 0);
+  assert.equal(await evaluate(`document.querySelectorAll('#library-table tbody tr a').length`), total);
+  assert.equal(await evaluate(`document.querySelector('#user-search').hidden`), false);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('#library-table thead th')].map(th => th.textContent)`), ['ユーザー名', 'タグ']);
+  assert.equal(await evaluate(`!!document.querySelector('#library-table caption, #search-count, label[for="username-search"]')`), false);
+  assert.equal(await evaluate(`document.getElementById('username-search').placeholder`), 'ユーザー名で検索');
+  assert.ok(await evaluate(`[...document.querySelectorAll('#library-table tbody tr')].every(row => row.querySelectorAll('td').length === 1)`));
+  assert.ok(await evaluate(`[...document.querySelectorAll('#library-table .rule-tag')].every(chip => !chip.textContent.includes(' '))`));
+  assert.ok(await evaluate(`[...document.querySelectorAll('#library-table tbody th a')].every(a => getComputedStyle(a).textDecorationLine === 'none')`));
+  assert.equal(await evaluate(`!!document.querySelector('a[href*="tagChecklist"]')`), false);
+  fs.writeFileSync(path.join(output, 'library-desktop.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await evaluate(`document.getElementById('username-search').value = 'lEnKoN'; document.getElementById('username-search').dispatchEvent(new Event('input')); true`);
+  assert.ok(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length > 0 && [...document.querySelectorAll('#library-table tbody tr:not([hidden])')].every(row => row.textContent.toLowerCase().includes('lenkon'))`));
+  await evaluate(`document.getElementById('username-search').value = 'no_such_username_999999999'; document.getElementById('username-search').dispatchEvent(new Event('input')); true`);
+  assert.equal(await evaluate(`document.getElementById('no-results').hidden`), false);
+  await evaluate(`document.getElementById('username-search').value = ''; document.getElementById('username-search').dispatchEvent(new Event('input')); true`);
+  assert.equal(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length`), total);
+  await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true);
+  assert.equal(await evaluate(`document.querySelector('.table-scroll').scrollWidth > document.querySelector('.table-scroll').clientWidth`), true);
+  fs.writeFileSync(path.join(output, 'library-mobile.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await command('Emulation.setScriptExecutionDisabled', { value: true });
+  await command('Page.reload');
+  await until(`document.readyState === 'complete' && !!document.getElementById('library-table')`, 'static library');
+  assert.equal(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length`), total);
+  assert.equal(await evaluate(`document.getElementById('user-search').hidden`), true);
+  await command('Emulation.setScriptExecutionDisabled', { value: false });
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/docs/gderTagLibrary.en.html` });
+  await until(`document.readyState === 'complete' && !!document.getElementById('library-table')`, 'English library');
+  assert.equal(await evaluate(`document.documentElement.lang`), 'en');
+  assert.equal(await evaluate(`document.getElementById('username-search').placeholder`), 'Search by username');
+  assert.equal(await evaluate(`document.querySelectorAll('#library-table tbody tr').length`), total);
+  await evaluate(`document.getElementById('username-search').value = 'lEnKoN'; document.getElementById('username-search').dispatchEvent(new Event('input')); true`);
+  assert.ok(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length > 0`));
+  await command('Emulation.setDeviceMetricsOverride', { width: 1150, height: 850, deviceScaleFactor: 1, mobile: false });
+  fs.writeFileSync(path.join(output, 'library-english.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/beatmapsets/22?lang=en` });
+  await until(`document.readyState === 'complete' && !!document.getElementById('mapper-row')`, 'English userscript fixture');
+  await evaluate(`window.GM_listValues = () => []; window.fetch = async () => ({ ok: true, text: async () => '<script id="json-beatmapset" type="application/json">' + JSON.stringify(${JSON.stringify({ ...initial, id: 22 })}) + '</script>' }); ${script}\ntrue`);
+  await settled('error');
+  await evaluate(`${button}.click(); true`);
+  assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.en.html"]').textContent`), 'here');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), 'The library of detectable GDer tags is available here.');
   assert.deepEqual(errors, []);
-  console.log('PASS GDer: all modes, identity verification, circular SVG states, table/colors, optional repeats, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests');
+  console.log('PASS GDer: all modes, identity verification, circular SVG states, table/colors, optional repeats, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; library links, search, mobile scrolling, and static HTML');
 }
 const deadline = setTimeout(() => { console.error('GDer smoke timed out'); browser?.kill(); process.exit(1); }, 90000);
 run().catch(async error => {

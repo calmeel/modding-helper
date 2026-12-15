@@ -7,14 +7,37 @@ Edit `checks/metadata/data/GDer_tag.xlsx`, then run from the repository root:
 
 ```sh
 npm run generate:gder-tags
+npm run build:userscript
 npm run check:gder-tags
+npm run check:userscript
 ```
 
 Install development dependencies with `npm ci` first. The generator uses
 `read-excel-file` in Node.js; Excel and Python are not required. It reads the
 workbook without modifying it. Commit the workbook and the generated
-`checks/metadata/data/gderTagRules.js` together. `--check` does not write files
-and reports missing or outdated output. `npm test` also checks output freshness.
+`checks/metadata/data/gderTagRules.js`, `docs/gderTagLibrary.html`, and
+`docs/gderTagLibrary.en.html` together.
+`generate:gder-tags` produces all three files from the same validated workbook data.
+`check:gder-tags` does not write files and reports either missing or outdated output.
+`npm test` also checks output freshness.
+
+## Public library page
+
+`checks/metadata/data/render-gder-tag-library.cjs` renders the validated rules as
+`docs/gderTagLibrary.html` and its English counterpart `docs/gderTagLibrary.en.html`.
+Edit the renderer to change the pages, then regenerate.
+The static page lists all registered users in workbook order with profile links
+and a combined Tags column containing guest-only and shared required/optional tags.
+Tags are lowercase chips separated at ASCII spaces, with duplicate tags listed once.
+Usernames retain their spelling. Empty fields remain blank. Administrative notes and difficulty prefixes are
+not published. Excel-derived text is HTML-escaped, including search attributes.
+
+The page uses the dark styling of `docs/tagChecklist.html`. A client-side search
+filters usernames without case sensitivity. All
+records are readable without JavaScript, and wide tables scroll on small screens.
+The userscript dialog links to the published page at
+`https://calmeel.github.io/modding-helper/docs/gderTagLibrary.html` for Japanese
+and `https://calmeel.github.io/modding-helper/docs/gderTagLibrary.en.html` for English.
 
 ## Workbook format
 
