@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.10
+// @version      0.1.11
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
-// @description  Check mapper Tags across all modes and open taiko difficulties in Modding Helper.
+// @description  Check genre, language, and mapper Tags across all modes and open taiko difficulties in Modding Helper.
 // @match        https://osu.ppy.sh/*
 // @match        https://calmeel.github.io/modding-helper/*
 // @grant        GM_getValue
@@ -12060,6 +12060,116 @@
     return evaluateGderTags([...people.values()], set.tags, rules);
   }
 
+  // Website setting IDs are stable; display names come from the page JSON.
+  const GENRE_LANGUAGE_TAG_RULES = {
+    genre: {
+      unspecifiedId: 1,
+      otherId: 6,
+      settings: {
+        2: ["game"], 3: ["anime"], 4: ["rock"], 5: ["pop"],
+        7: ["novelty"], 9: ["hip", "hop"], 10: ["electronic"],
+        11: ["metal"], 12: ["classical"], 13: ["folk"], 14: ["jazz"],
+      },
+      additional: [],
+    },
+    language: {
+      unspecifiedId: 1,
+      otherId: 14,
+      settings: {
+        2: ["english"], 3: ["japanese"], 4: ["chinese"], 5: ["instrumental"],
+        6: ["korean"], 7: ["french"], 8: ["german"], 9: ["swedish"],
+        10: ["spanish"], 11: ["italian"], 12: ["russian"], 13: ["polish"],
+      },
+      additional: [
+        ["conlang"], ["hindi"], ["arabic"], ["portuguese"], ["turkish"],
+        ["vietnamese"], ["persian"], ["indonesian"], ["ukrainian"], ["romanian"],
+        ["dutch"], ["thai"], ["greek"], ["somali"], ["malay"], ["hungarian"],
+        ["czech"], ["norwegian"], ["finnish"], ["danish"], ["latvian"],
+        ["lithuanian"], ["estonian"], ["punjabi"], ["bengali"],
+      ],
+    },
+  };
+
+  // Pure evaluation of website settings and whitespace-delimited mapper tags.
+  function checkGenreLanguageTags(set, rules = GENRE_LANGUAGE_TAG_RULES) {
+    const tagsAvailable = typeof set?.tags === "string";
+    const tags = new Set(tagsAvailable ? set.tags.toLowerCase().split(/\s+/u).filter(Boolean) : []);
+    const results = ["genre", "language"].map(kind => {
+      const rule = rules[kind];
+      const setting = set?.[kind];
+      const id = set?.[`${kind}_id`] ?? setting?.id;
+      const known = Number.isSafeInteger(id) &&
+        (Object.hasOwn(rule.settings, id) || id === rule.unspecifiedId || id === rule.otherId);
+      const settingName = typeof setting?.name === "string" && setting.name.trim() ? setting.name : null;
+      const candidates = known && Object.hasOwn(rule.settings, id) ? rule.settings[id] : [];
+      const detected = [...Object.values(rule.settings), ...rule.additional]
+        .filter(group => group.every(tag => tags.has(tag)));
+      const suggested = candidates.map(tag => ({ tag, present: tagsAvailable ? tags.has(tag) : null }));
+      const added = detected.filter(group => !group.every(tag => candidates.includes(tag)))
+        .map(group => group.join(" "));
+      const unspecified = id === rule.unspecifiedId;
+      const other = id === rule.otherId;
+      const noTags = tagsAvailable && detected.length === 0;
+      const needsOtherTag = other && noTags;
+      const unavailable = !known || !settingName || !tagsAvailable;
+      const missingSuggested = tagsAvailable && suggested.some(item => !item.present);
+      const level = unspecified || noTags ? "error"
+        : unavailable || missingSuggested ? "warn" : "ok";
+      return { kind, settingId: id, settingName, suggested, added, unspecified,
+        other, noTags, needsOtherTag, unavailable, missingSuggested, level };
+    });
+    return { results, tags,
+      level: results.some(row => row.level === "error") ? "error"
+        : results.some(row => row.level === "warn") ? "warn" : "ok" };
+  }
+
+  function renderGenreLanguageTags(dialog, report, element) {
+    const title = element("h3", label("ジャンル&言語タグ", "Genre & Language tag"));
+    title.id = "modding-helper-genre-language-section";
+    dialog.append(title);
+    const scroll = element("div", undefined, "mh-gder-scroll");
+    const table = element("table");
+    table.id = "modding-helper-genre-language-table";
+    table.setAttribute("aria-labelledby", title.id);
+    const thead = element("thead");
+    const headings = element("tr");
+    for (const text of [label("種類", "Type"), label("osu!webでの設定", "osu!web setting"),
+      label("追加可能なタグ", "Optional Tags"), label("追加済みのタグ", "Added Tags")]) {
+      const th = element("th", text); th.setAttribute("scope", "col"); headings.append(th);
+    }
+    thead.append(headings); table.append(thead);
+    const tbody = element("tbody");
+    for (const result of report.results) {
+      const row = element("tr"); row.dataset.level = result.level;
+      const kind = element("th", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"));
+      kind.setAttribute("scope", "row");
+      const setting = element("td", result.settingName || label("取得できませんでした", "Unavailable"));
+      if (result.unspecified) setting.append(element("small", label("設定する必要があります", "A setting is required"), "mh-gder-error"));
+      if (result.unavailable) setting.append(element("small", label("設定またはタグの情報を取得できませんでした。手動で確認してください。",
+        "Setting or Tags information is unavailable. Please verify manually."), "mh-gder-warn"));
+      const optional = element("td");
+      for (const item of result.suggested) {
+        if (optional.childNodes.length) optional.append(document.createTextNode(" "));
+        const token = element("span", item.tag, item.present === true ? "mh-gder-present" : "mh-gder-warn");
+        token.title = item.present === true ? label("追加済み", "Present")
+          : item.present === false ? label("追加可能", "Optional") : label("手動確認してください。", "Please verify manually.");
+        optional.append(token);
+      }
+      if (result.needsOtherTag) optional.append(element("small", result.kind === "genre"
+        ? label("最低1つのジャンルタグを、タグに含める必要があります", "Include at least one genre tag in Tags")
+        : label("最低1つの言語タグを、タグに含める必要があります", "Include at least one language tag in Tags"), "mh-gder-warn"));
+      if (!optional.childNodes.length) optional.append(element("span", "-", "mh-gder-empty"));
+      const added = element("td");
+      for (const text of result.added) added.append(element("div", text, "mh-gder-present"));
+      if (result.noTags) added.append(element("small", result.kind === "genre"
+        ? label("ジャンルタグを検出できませんでした", "No genre tags detected")
+        : label("言語タグを検出できませんでした", "No language tags detected"), "mh-gder-error"));
+      if (!added.childNodes.length) added.append(element("span", "-", "mh-gder-empty"));
+      row.append(kind, setting, optional, added); tbody.append(row);
+    }
+    table.append(tbody); scroll.append(table); dialog.append(scroll);
+  }
+
   let gderUi = null;
 
   function findGderTagsHeading() {
@@ -12185,7 +12295,8 @@
     if (!match) { disposeGderUi(); return; }
     const heading = findGderTagsHeading();
     if (!heading) { disposeGderUi(); return; }
-    const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")]
+    const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
+      ...document.querySelectorAll(".beatmapset-info__row--half")]
       .map(link => link.textContent).join("\n");
     if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
       if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
@@ -12220,10 +12331,11 @@
     try {
       const set = await fetchBeatmapset(state.setId);
       if (!gderIsCurrent(state) || request !== state.request) return;
-      state.report = checkGderTags(set); state.error = null;
+      state.report = checkGderTags(set);
+      state.genreLanguageReport = checkGenreLanguageTags(set); state.error = null;
     } catch (error) {
       if (!gderIsCurrent(state) || request !== state.request) return;
-      state.report = null; state.error = error.message;
+      state.report = null; state.genreLanguageReport = null; state.error = error.message;
     } finally {
       if (gderIsCurrent(state) && request === state.request) {
         state.loading = false;
@@ -12232,7 +12344,14 @@
         if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
         if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
         if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
-        setGderButtonState(state, report?.level || "warn", details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+        const genreLanguage = state.genreLanguageReport;
+        if (genreLanguage?.results.some(row => row.unspecified)) details.push(label("ジャンル・言語の設定が必要", "Genre or language setting required"));
+        if (genreLanguage?.results.some(row => row.noTags)) details.push(label("ジャンル・言語タグを検出できませんでした", "Genre or language tags not detected"));
+        if (genreLanguage?.results.some(row => row.missingSuggested)) details.push(label("ジャンル・言語の追加可能タグが未追加", "Optional genre or language Tags missing"));
+        if (genreLanguage?.results.some(row => row.unavailable)) details.push(label("ジャンル・言語は手動確認が必要", "Genre or language needs manual verification"));
+        const levels = [report?.level || "warn", genreLanguage?.level || "warn"];
+        const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
+        setGderButtonState(state, level, details.join(" / ") || label("タグは揃っています", "All Tags are present"));
         state.button.setAttribute("aria-busy", "false");
         renderGderDialog(state);
       }
@@ -12272,17 +12391,18 @@
     close.type = "button"; close.addEventListener("click", () => dialog.close());
     head.append(close); dialog.append(head);
     const status = element("p");
-    if (state.loading) status.textContent = label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…");
+    if (state.loading) status.textContent = label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…");
     else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
     else status.append(
       element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
       document.createTextNode(" ／ "),
-      element("span", label("赤：必須タグ不足", "Red: required Tags missing"), "mh-gder-error"),
+      element("span", label("赤：設定が必要、ジャンル・言語タグ未検出、または必須タグ不足", "Red: setting required, no genre/language tags detected, or required Tags missing"), "mh-gder-error"),
       document.createTextNode(" ／ "),
       element("span", label("黄：追加可能タグが未追加、または手動確認が必要", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
     status.setAttribute("role", "status"); dialog.append(status);
     if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
     if (state.loading || !report) return;
+    if (state.genreLanguageReport) renderGenreLanguageTags(dialog, state.genreLanguageReport, element);
     const sectionTitle = element("h3", label("GDerタグ", "GDer tag"));
     sectionTitle.id = "modding-helper-gder-section";
     dialog.append(sectionTitle);
@@ -12444,7 +12564,7 @@
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; mount(); mountGderTags(); });
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
   const mountPage = () => { mount(); mountGderTags(); };
   window.addEventListener("popstate", mountPage);
   document.addEventListener("turbo:load", mountPage);

@@ -123,7 +123,8 @@ function mountGderTags() {
   if (!match) { disposeGderUi(); return; }
   const heading = findGderTagsHeading();
   if (!heading) { disposeGderUi(); return; }
-  const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")]
+  const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
+    ...document.querySelectorAll(".beatmapset-info__row--half")]
     .map(link => link.textContent).join("\n");
   if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
     if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
@@ -158,10 +159,11 @@ async function refreshGderTags(state) {
   try {
     const set = await fetchBeatmapset(state.setId);
     if (!gderIsCurrent(state) || request !== state.request) return;
-    state.report = checkGderTags(set); state.error = null;
+    state.report = checkGderTags(set);
+    state.genreLanguageReport = checkGenreLanguageTags(set); state.error = null;
   } catch (error) {
     if (!gderIsCurrent(state) || request !== state.request) return;
-    state.report = null; state.error = error.message;
+    state.report = null; state.genreLanguageReport = null; state.error = error.message;
   } finally {
     if (gderIsCurrent(state) && request === state.request) {
       state.loading = false;
@@ -170,7 +172,14 @@ async function refreshGderTags(state) {
       if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
       if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
       if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
-      setGderButtonState(state, report?.level || "warn", details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+      const genreLanguage = state.genreLanguageReport;
+      if (genreLanguage?.results.some(row => row.unspecified)) details.push(label("ジャンル・言語の設定が必要", "Genre or language setting required"));
+      if (genreLanguage?.results.some(row => row.noTags)) details.push(label("ジャンル・言語タグを検出できませんでした", "Genre or language tags not detected"));
+      if (genreLanguage?.results.some(row => row.missingSuggested)) details.push(label("ジャンル・言語の追加可能タグが未追加", "Optional genre or language Tags missing"));
+      if (genreLanguage?.results.some(row => row.unavailable)) details.push(label("ジャンル・言語は手動確認が必要", "Genre or language needs manual verification"));
+      const levels = [report?.level || "warn", genreLanguage?.level || "warn"];
+      const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
+      setGderButtonState(state, level, details.join(" / ") || label("タグは揃っています", "All Tags are present"));
       state.button.setAttribute("aria-busy", "false");
       renderGderDialog(state);
     }
@@ -210,17 +219,18 @@ function renderGderDialog(state) {
   close.type = "button"; close.addEventListener("click", () => dialog.close());
   head.append(close); dialog.append(head);
   const status = element("p");
-  if (state.loading) status.textContent = label("全モードの制作者とタグを確認中…", "Checking mappers and Tags across all modes…");
+  if (state.loading) status.textContent = label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…");
   else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
   else status.append(
     element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
     document.createTextNode(" ／ "),
-    element("span", label("赤：必須タグ不足", "Red: required Tags missing"), "mh-gder-error"),
+    element("span", label("赤：設定が必要、ジャンル・言語タグ未検出、または必須タグ不足", "Red: setting required, no genre/language tags detected, or required Tags missing"), "mh-gder-error"),
     document.createTextNode(" ／ "),
     element("span", label("黄：追加可能タグが未追加、または手動確認が必要", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
   status.setAttribute("role", "status"); dialog.append(status);
   if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
   if (state.loading || !report) return;
+  if (state.genreLanguageReport) renderGenreLanguageTags(dialog, state.genreLanguageReport, element);
   const sectionTitle = element("h3", label("GDerタグ", "GDer tag"));
   sectionTitle.id = "modding-helper-gder-section";
   dialog.append(sectionTitle);

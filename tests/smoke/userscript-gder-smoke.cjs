@@ -27,7 +27,9 @@ const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta n
   ${mapperRow}</div><script id="json-beatmapset" type="application/json">{"id":999}</script></body></html>`;
 const host = { id: 13894938, username: '- Lenkon' };
 const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name',
-  tags: '-_lenkon ][', beatmaps: [
+  genre_id: 10, genre: { id: 10, name: 'エレクトロニック' },
+  language_id: 3, language: { id: 3, name: '日本語' },
+  tags: '-_lenkon ][ electronic japanese', beatmaps: [
     { id: 100, mode: 'osu', version: "Charlotte's Insane", owners: [{ id: 3686901, username: 'Charlotte' }] },
     { id: 101, mode: 'taiko', version: "Roger's Oni", owners: [{ id: 1538223, username: 'Roger' }] },
     { id: 102, mode: 'fruits', version: 'Collab', owners: [host, { id: 1538223, username: 'Roger' }] },
@@ -56,6 +58,8 @@ async function until(expression, description) {
 }
 const button = `document.getElementById('modding-helper-gder-button')`;
 const dialog = `document.getElementById('modding-helper-gder-dialog')`;
+const gderTable = `${dialog}.querySelector('table[aria-labelledby="modding-helper-gder-section"]')`;
+const genreTable = `document.getElementById('modding-helper-genre-language-table')`;
 async function settled(level) {
   await until(`${button}?.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === '${level}'`, level);
 }
@@ -107,17 +111,24 @@ async function run() {
   assert.equal(await evaluate(`${button}.querySelector('svg circle').getAttribute('r')`), '9');
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.open`), true);
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
+    ['種類', 'osu!webでの設定', '追加可能なタグ', '追加済みのタグ']);
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody th')].map(n => n.textContent)`), ['ジャンル', '言語']);
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['エレクトロニック', '日本語']);
+  assert.equal(await evaluate(`${genreTable}.querySelector('tbody .mh-gder-present').textContent`), 'electronic');
+  assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody .mh-gder-present')).color`), 'rgb(255, 255, 255)');
+  assert.equal(await evaluate(`${dialog}.querySelectorAll('h3')[0].id`), 'modding-helper-genre-language-section');
   assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.html"]').textContent`), 'こちら');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), '検出可能なGDerタグのライブラリーはこちら');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').previousElementSibling.id`), 'modding-helper-gder-section');
   assert.equal(await evaluate(`getComputedStyle(${dialog}.querySelector('.mh-gder-library')).fontSize`), '12px');
-  assert.deepEqual(await evaluate(`[...${dialog}.querySelectorAll('th')].map(n => n.textContent)`),
-    ['種類', 'ユーザー名', '追加必須', '追加可能']);
-  assert.equal(await evaluate(`${dialog}.querySelectorAll('tbody tr').length`), 4);
-  assert.equal(await evaluate(`${dialog}.querySelector('tbody a').href`), 'https://osu.ppy.sh/users/13894938');
+  assert.deepEqual(await evaluate(`[...${gderTable}.querySelectorAll('th')].map(n => n.textContent)`),
+    ['種類', 'ユーザー名', '追加必須のタグ', '追加可能なタグ']);
+  assert.equal(await evaluate(`${gderTable}.querySelectorAll('tbody tr').length`), 4);
+  assert.equal(await evaluate(`${gderTable}.querySelector('tbody a').href`), 'https://osu.ppy.sh/users/13894938');
   assert.equal(await evaluate(`${dialog}.querySelectorAll('img').length`), 0);
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].lastElementChild.textContent`), '][ -gh- ][ ][_-gh-_][');
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][2].lastElementChild.querySelectorAll('.mh-gder-present').length`), 2);
+  assert.equal(await evaluate(`${gderTable}.querySelector('a[href$="/users/1538223"]').closest('tr').lastElementChild.textContent`), '][ -gh- ][ ][_-gh-_][');
+  assert.equal(await evaluate(`${gderTable}.querySelector('a[href$="/users/1538223"]').closest('tr').lastElementChild.querySelectorAll('.mh-gder-present').length`), 2);
   fs.writeFileSync(path.join(output, 'popup-desktop.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate(`${dialog}.getBoundingClientRect().width <= 390`), true);
@@ -125,30 +136,58 @@ async function run() {
   await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await until(`!${dialog}.open && document.activeElement === ${button}`, 'Escape and return focus');
-  await evaluate(`${button}.click(); __set.beatmaps.pop(); __set.tags = '-_lenkon charlotte roger'; true`);
+  await evaluate(`${button}.click(); __set.beatmaps.pop(); __set.tags = '-_lenkon charlotte roger electronic japanese'; true`);
   await refresh('warn');
   await evaluate(`__set.tags += ' lenkon ][ -gh- ][_-gh-_]['; true`);
   await refresh('ok');
-  assert.equal(await evaluate(`${dialog}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  assert.equal(await evaluate(`${gderTable}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  await evaluate(`__set.genre_id = 9; __set.genre.name = 'ヒップホップ'; __set.tags += ' hop'; true`);
+  await refresh('warn');
+  assert.equal(await evaluate(`${genreTable}.querySelector('.mh-gder-warn').textContent`), 'hip');
+  assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('.mh-gder-warn')).color`), 'rgb(255, 211, 107)');
+  assert.equal(await evaluate(`${genreTable}.querySelector('tbody tr').cells[3].textContent`), 'electronic');
+  assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-error').length`), 0);
+  // Editing a visible genre/language setting refreshes both reports without a tag edit.
+  const settingRequests = await evaluate('__requests.length');
+  await evaluate(`__set.genre_id = 6; __set.genre.name = 'その他'; __set.language_id = 14; __set.language.name = 'その他';
+    __set.tags = __set.tags.replace('japanese', 'conlang');
+    document.querySelector('.beatmapset-info__row--half h3').firstChild.data = 'その他'; true`);
+  await until(`__requests.length > ${settingRequests} && ${button}.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === 'ok'`, 'setting edit refresh');
+  assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-warn').length`), 0);
+  assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].textContent`), 'conlang');
+  await evaluate(`__set.tags = '-_lenkon charlotte roger lenkon ][ -gh- ][_-gh-_][ hiphop constructed language'; true`);
+  await refresh('error');
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('.mh-gder-error')].map(n => n.textContent)`),
+    ['ジャンルタグを検出できませんでした', '言語タグを検出できませんでした']);
+  assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-warn').length`), 2);
+  assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('.mh-gder-error')).color`), 'rgb(255, 125, 145)');
+  await evaluate(`__set.genre_id = 1; __set.genre.name = '未分類'; __set.language_id = 1; __set.language.name = '未分類'; __set.tags += ' electronic conlang'; true`);
+  await refresh('error');
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('.mh-gder-error')].map(n => n.textContent)`),
+    ['設定する必要があります', '設定する必要があります']);
+  await evaluate(`__set.genre_id = 10; __set.genre = { id: 10, name: 'エレクトロニック' };
+    __set.language_id = 3; __set.language = { id: 3, name: '日本語' };
+    __set.tags = '-_lenkon charlotte roger lenkon ][ -gh- ][_-gh-_][ electronic japanese'; true`);
+  await refresh('ok');
   await evaluate(`__set.beatmaps[0].owners[0].username = 'Charlotte New'; __set.tags = __set.tags.replace('charlotte', ''); true`);
   await refresh('error');
   assert.ok(await evaluate(`${dialog}.textContent.includes('Charlotte New') && ${dialog}.textContent.includes('ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。')`));
   assert.ok(await evaluate(`!${dialog}.textContent.includes('userId:') && !${dialog}.textContent.includes('取得した名前:') && !${dialog}.textContent.includes('登録名:')`));
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].cells[2].textContent`), 'charlotte new');
-  assert.ok(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].lastElementChild.textContent.includes('charlotte_new') && [...${dialog}.querySelectorAll('tbody tr')][1].lastElementChild.querySelector('small').textContent === '旧ユーザー名などのその他の追加可能なTagは手動確認してください。'`));
+  assert.equal(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].cells[2].textContent`), 'charlotte new');
+  assert.ok(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.textContent.includes('charlotte_new') && [...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.querySelector('small').textContent === '旧ユーザー名などのその他の追加可能なTagは手動確認してください。'`));
   await evaluate(`__set.tags += ' CHARLOTTE NEW CHARLOTTE_NEW'; true`);
   await refresh('warn');
   await evaluate(`__set.beatmaps[0].owners[0] = { id: 99998, username: '- sensei -' }; true`);
   await refresh('error');
   assert.ok(await evaluate(`${dialog}.textContent.includes('ライブラリーに登録されていないユーザー名です。')`));
-  assert.equal(await evaluate(`[...${dialog}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '-_sensei_-');
+  assert.equal(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '-_sensei_-');
   await evaluate(`__set.tags += ' -_SENSEI_-'; true`);
   await refresh('warn');
   await evaluate(`window.__fail = true; true`); await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
   await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('.mh-gder-retry').click(); true`);
   await until(`typeof __release === 'function'`, 'held old-page response');
-  await evaluate(`__set.id = 21; __set.beatmaps = []; __set.tags = '-_lenkon lenkon';
+  await evaluate(`__set.id = 21; __set.beatmaps = []; __set.tags = '-_lenkon lenkon electronic japanese';
     history.pushState({}, '', '/beatmapsets/21'); window.dispatchEvent(new PopStateEvent('popstate')); true`);
   // The shared request queue completes the old request before starting the new one.
   await evaluate(`__release(); true`);
@@ -212,13 +251,17 @@ async function run() {
   fs.writeFileSync(path.join(output, 'library-english.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/beatmapsets/22?lang=en` });
   await until(`document.readyState === 'complete' && !!document.getElementById('mapper-row')`, 'English userscript fixture');
-  await evaluate(`window.GM_listValues = () => []; window.fetch = async () => ({ ok: true, text: async () => '<script id="json-beatmapset" type="application/json">' + JSON.stringify(${JSON.stringify({ ...initial, id: 22 })}) + '</script>' }); ${script}\ntrue`);
+  await evaluate(`window.GM_listValues = () => []; window.fetch = async () => ({ ok: true, text: async () => '<script id="json-beatmapset" type="application/json">' + JSON.stringify(${JSON.stringify({ ...initial, id: 22, genre: { id: 10, name: 'Electronic' }, language: { id: 3, name: 'Japanese' } })}) + '</script>' }); ${script}\ntrue`);
   await settled('error');
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.querySelector('a[href$="/docs/gderTagLibrary.en.html"]').textContent`), 'here');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-library').textContent`), 'The library of detectable GDer tags is available here.');
+  assert.equal(await evaluate(`${dialog}.querySelector('h3').textContent`), 'Genre & Language tag');
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
+    ['Type', 'osu!web setting', 'Optional Tags', 'Added Tags']);
+  assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['Electronic', 'Japanese']);
   assert.deepEqual(errors, []);
-  console.log('PASS GDer: all modes, identity verification, circular SVG states, table/colors, optional repeats, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; library links, search, mobile scrolling, and static HTML');
+  console.log('PASS Tags: genre/language rows, localized settings, colors, Other/Unspecified, excluded tags, setting edit refresh; GDer all modes, identity, SVG states, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; libraries, search, mobile scrolling, static HTML');
 }
 const deadline = setTimeout(() => { console.error('GDer smoke timed out'); browser?.kill(); process.exit(1); }, 90000);
 run().catch(async error => {

@@ -1,8 +1,7 @@
 # Modding Helper Userscript
 
 Adds a **modding helper** button to osu! beatmapset pages to open all taiko difficulties in Modding Helper in a new tab.
-Adds a circular **GDer Tag check** icon beside **Mapper tags**. Click it to open a table of the host and guest mappers, with links to their profiles.
-The dialog also links to the searchable [GDer tag library](https://calmeel.github.io/modding-helper/docs/gderTagLibrary.html), which lists registered users and their required and optional tags.
+Adds a circular **Tags check** icon beside **Mapper tags**. Click it to check genre, language and GDer tags.
 
 ## Installation
 

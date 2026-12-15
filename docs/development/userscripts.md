@@ -19,7 +19,10 @@ an immediately invoked function. Add new fragments to that list as needed;
 - `userscripts/src/requests.js`: request queue and rate limiting.
 - `userscripts/src/gderTags.js`: extracts host and guest identities from the page JSON.
 - `checks/metadata/gderTagCheck.js`: shared library matching and required/optional Tag checks.
-- `userscripts/src/ui/gderTags.js`: the circular status icon, table popup, and page lifecycle.
+- `checks/metadata/data/genreLanguageTagRules.js`: website setting IDs, optional genre/language tags, and additional detectable language tags.
+- `checks/metadata/genreLanguageTagCheck.js`: genre/language tag evaluation, independent of the DOM.
+- `userscripts/src/ui/genreLanguageTags.js`: genre/language table rendered above GDer tags in the same dialog.
+- `userscripts/src/ui/gderTags.js`: the combined circular status icon, table popup, and page lifecycle. Both checks share one page fetch; mapper tag and genre/language display changes trigger a refresh.
 - `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.
 - `docs/gderTagLibrary.html` and `docs/gderTagLibrary.en.html`: Japanese and English public tag libraries linked from the checker dialog; generated alongside the rules by `npm run generate:gder-tags`.
 - `userscripts/src/ui/button.js`: beatmapset button and import action.

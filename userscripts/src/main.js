@@ -4,7 +4,7 @@ new MutationObserver(() => {
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; mount(); mountGderTags(); });
-}).observe(document.body, { childList: true, subtree: true });
+}).observe(document.body, { childList: true, characterData: true, subtree: true });
 const mountPage = () => { mount(); mountGderTags(); };
 window.addEventListener("popstate", mountPage);
 document.addEventListener("turbo:load", mountPage);
