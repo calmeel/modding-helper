@@ -1152,6 +1152,35 @@
       }
     },
     {
+      "userId": 30537391,
+      "username": "amaino3",
+      "diffNamePrefixes": [
+        "amaino's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "amaino3",
+          "tags": [
+            "amaino3"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
       "userId": 10415491,
       "username": "Amasugi",
       "diffNamePrefixes": [
@@ -6240,6 +6269,39 @@
       }
     },
     {
+      "userId": 156215,
+      "username": "Mapper 31",
+      "diffNamePrefixes": [
+        "31's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "mapper 31",
+          "tags": [
+            "mapper",
+            "31"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "mapper_31 samiljul",
+          "tags": [
+            "mapper_31",
+            "samiljul"
+          ]
+        }
+      }
+    },
+    {
       "userId": 7183087,
       "username": "mareep",
       "diffNamePrefixes": [
@@ -6754,6 +6816,35 @@
       }
     },
     {
+      "userId": 128993,
+      "username": "MMzz",
+      "diffNamePrefixes": [
+        "MM's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "mmzz",
+          "tags": [
+            "mmzz"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
       "userId": 14708449,
       "username": "Molybdenum",
       "diffNamePrefixes": [
@@ -7122,6 +7213,35 @@
           "text": "west01",
           "tags": [
             "west01"
+          ]
+        }
+      }
+    },
+    {
+      "userId": 7231722,
+      "username": "nananass",
+      "diffNamePrefixes": [],
+      "guestOnly": {
+        "required": {
+          "text": "nananass",
+          "tags": [
+            "nananass"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "nass",
+          "tags": [
+            "nass"
           ]
         }
       }
@@ -7664,6 +7784,37 @@
       }
     },
     {
+      "userId": 36102,
+      "username": "Nyan",
+      "diffNamePrefixes": [
+        "Nyan's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "nyan",
+          "tags": [
+            "nyan"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "ddrddr125",
+          "tags": [
+            "ddrddr125"
+          ]
+        }
+      }
+    },
+    {
       "userId": 6866480,
       "username": "nyanmi-1828",
       "diffNamePrefixes": [
@@ -8140,9 +8291,10 @@
           "tags": []
         },
         "optional": {
-          "text": "poxteychiz",
+          "text": "poxteychiz potechi",
           "tags": [
-            "poxteychiz"
+            "poxteychiz",
+            "potechi"
           ]
         }
       }
@@ -8500,6 +8652,35 @@
           "tags": [
             "aaron91937"
           ]
+        }
+      }
+    },
+    {
+      "userId": 2337821,
+      "username": "rezi888",
+      "diffNamePrefixes": [
+        "rezi's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "rezi888",
+          "tags": [
+            "rezi888"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
         }
       }
     },
@@ -9244,6 +9425,37 @@
         "optional": {
           "text": "",
           "tags": []
+        }
+      }
+    },
+    {
+      "userId": 15272997,
+      "username": "SimplySynthy",
+      "diffNamePrefixes": [
+        "Synthia's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "simplysynthy",
+          "tags": [
+            "simplysynthy"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "callmelyra",
+          "tags": [
+            "callmelyra"
+          ]
         }
       }
     },
