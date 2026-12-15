@@ -1,3 +1,28 @@
+// osu-web's metadata links encode the current setting as g/l, regardless of locale.
+function mountGenreLanguageSettings() {
+  const className = "mh-unspecified-setting";
+  const onBeatmapset = /^\/beatmapsets\/\d+\/?$/.test(location.pathname);
+  const links = document.querySelectorAll(
+    `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`);
+  for (const link of links) {
+    let unspecified = false;
+    if (onBeatmapset && link.closest(".beatmapset-info__half-entry")) {
+      try {
+        const url = new URL(link.href, location.href);
+        unspecified = url.origin === location.origin && url.pathname === "/beatmapsets" &&
+          [["g", "genre"], ["l", "language"]].some(([parameter, kind]) =>
+            url.searchParams.get(parameter) === String(GENRE_LANGUAGE_TAG_RULES[kind].unspecifiedId));
+      } catch { /* Ignore malformed links. */ }
+    }
+    link.classList.toggle(className, unspecified);
+  }
+  if (!onBeatmapset || document.getElementById("modding-helper-genre-language-style")) return;
+  const style = document.createElement("style");
+  style.id = "modding-helper-genre-language-style";
+  style.textContent = `.beatmapset-info__row--half a.beatmapset-info__link.${className} { color:#ff7d91; }`;
+  document.head.append(style);
+}
+
 function renderGenreLanguageTags(dialog, report, element) {
   const title = element("h3", label("ジャンル&言語タグ", "Genre & Language tag"));
   title.id = "modding-helper-genre-language-section";

@@ -119,6 +119,7 @@ function disposeGderUi() {
 }
 
 function mountGderTags() {
+  mountGenreLanguageSettings();
   const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
   if (!match) { disposeGderUi(); return; }
   const heading = findGderTagsHeading();
