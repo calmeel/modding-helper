@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.13
+// @version      0.1.14
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check genre, language, and mapper Tags across all modes and open taiko difficulties in Modding Helper.
@@ -12143,9 +12143,10 @@
     const tbody = element("tbody");
     for (const result of report.results) {
       const row = element("tr"); row.dataset.level = result.level;
-      const kind = element("td", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"), "mh-gder-role");
+      const kind = element("th", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"), "mh-gder-role");
+      kind.setAttribute("scope", "row");
       const setting = element("td", result.settingName || label("取得できませんでした", "Unavailable"));
-      if (result.unspecified) setting.append(element("small", label("設定する必要があります", "A setting is required"), "mh-gder-error"));
+      if (result.unspecified) setting.className = "mh-gder-error";
       if (result.unavailable) setting.append(element("small", label("設定またはタグの情報を取得できませんでした。手動で確認してください。",
         "Setting or Tags information is unavailable. Please verify manually."), "mh-gder-warn"));
       const optional = element("td");
@@ -12428,7 +12429,8 @@
     for (const result of orderedResults) {
       const row = element("tr"); row.dataset.level = result.level;
       if (!shownRoles.has(result.role)) {
-        const roleCell = element("td", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest"), "mh-gder-role");
+        const roleCell = element("th", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest"), "mh-gder-role");
+        roleCell.setAttribute("scope", "row");
         roleCell.rowSpan = orderedResults.filter(person => person.role === result.role).length;
         row.append(roleCell);
         shownRoles.add(result.role);
