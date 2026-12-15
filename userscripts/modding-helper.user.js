@@ -12204,7 +12204,11 @@
       const th = element("th", text); th.setAttribute("scope", "col"); tr.append(th);
     }
     thead.append(tr); table.append(thead); const tbody = element("tbody");
-    const orderedResults = ["host", "guest"].flatMap(role => report.results.filter(result => result.role === role));
+    const orderedResults = [
+      ...report.results.filter(result => result.role === "host"),
+      ...report.results.filter(result => result.role === "guest")
+        .sort((a, b) => a.username.localeCompare(b.username, "en", { sensitivity: "base" })),
+    ];
     const shownRoles = new Set();
     for (const result of orderedResults) {
       const row = element("tr"); row.dataset.level = result.level;
