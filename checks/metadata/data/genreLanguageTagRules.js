@@ -9,6 +9,7 @@ const GENRE_LANGUAGE_TAG_RULES = {
       11: ["metal"], 12: ["classical"], 13: ["folk"], 14: ["jazz"],
     },
     additional: [],
+    extraSuggestions: { 2: ["video"] },
   },
   language: {
     unspecifiedId: 1,

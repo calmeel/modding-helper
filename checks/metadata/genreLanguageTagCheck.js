@@ -12,7 +12,8 @@ function checkGenreLanguageTags(set, rules = GENRE_LANGUAGE_TAG_RULES) {
     const candidates = known && Object.hasOwn(rule.settings, id) ? rule.settings[id] : [];
     const detected = [...Object.values(rule.settings), ...rule.additional]
       .filter(group => group.every(tag => tags.has(tag)));
-    const suggested = candidates.map(tag => ({ tag, present: tagsAvailable ? tags.has(tag) : null }));
+    const extraSuggestions = known ? rule.extraSuggestions?.[id] || [] : [];
+    const suggested = [...extraSuggestions, ...candidates].map(tag => ({ tag, present: tagsAvailable ? tags.has(tag) : null }));
     const added = detected.filter(group => !group.every(tag => candidates.includes(tag)))
       .map(group => group.join(" "));
     const unspecified = id === rule.unspecifiedId;

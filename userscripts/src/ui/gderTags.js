@@ -50,13 +50,13 @@ function installGderStyles() {
     #modding-helper-gder-button[aria-busy="true"] { display:none; }
     #modding-helper-gder-dialog { box-sizing:border-box; width:min(960px,calc(100vw - 32px));
       max-height:85vh; padding:24px; border:1px solid #ffffff26; border-radius:12px;
-      background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
+      background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:13px; line-height:1.6; }
     #modding-helper-gder-dialog::backdrop { background:#10151acc; }
     #modding-helper-gder-dialog .mh-gder-head { position:relative; display:flex; align-items:center; gap:12px; margin-bottom:12px; padding-right:38px; }
     #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
-    #modding-helper-gder-dialog h2 { margin:0; font-size:20px; color:#fff; white-space:nowrap; }
-    #modding-helper-gder-dialog .mh-gder-notice { font-size:12px; color:#b0bec7; }
-    #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:16px; color:#fff; }
+    #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
+    #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
+    #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
     #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
       border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
     #modding-helper-gder-dialog button:disabled { opacity:.5; cursor:wait; }
@@ -73,7 +73,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
     #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
     #modding-helper-gder-dialog a { color:#a4def5; }
-    #modding-helper-gder-dialog small { display:block; font-size:12px; color:#b0bec7; }
+    #modding-helper-gder-dialog small { display:block; font-size:11px; color:#b0bec7; }
     #modding-helper-gder-dialog .mh-gder-library { margin:-6px 0 10px; }
     #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
     #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
@@ -199,13 +199,14 @@ function renderGderDialog(state) {
   const titleGroup = element("div", undefined, "mh-gder-title");
   const title = element("h2", label("タグチェック", "Tags check"));
   title.id = "modding-helper-gder-title";
-  const notice = element("span", undefined, "mh-gder-notice");
-  notice.append(document.createTextNode(label("（試験的に導入しています。不具合報告は", "(Experimental. Please report issues to ")));
-  const author = element("a", "Vanity8");
-  author.href = "https://osu.ppy.sh/users/12029122";
-  author.target = "_blank"; author.rel = "noopener noreferrer";
-  notice.append(author, document.createTextNode(label("まで！）", "!)")));
-  titleGroup.append(title, notice);
+  const legend = element("span", undefined, "mh-gder-legend");
+  legend.append(
+    element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
+    document.createTextNode(" ／ "),
+    element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
+    document.createTextNode(" ／ "),
+    element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
+  titleGroup.append(title, legend);
   head.append(titleGroup);
   if (state.error && !state.loading) {
     const refresh = element("button", label("再確認", "Refresh"), "mh-gder-retry");
@@ -218,16 +219,12 @@ function renderGderDialog(state) {
   close.title = label("閉じる", "Close");
   close.type = "button"; close.addEventListener("click", () => dialog.close());
   head.append(close); dialog.append(head);
-  const status = element("p");
-  if (state.loading) status.textContent = label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…");
-  else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
-  else status.append(
-    element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
-    document.createTextNode(" ／ "),
-    element("span", label("赤：設定が必要、ジャンル・言語タグ未検出、または必須タグ不足", "Red: setting required, no genre/language tags detected, or required Tags missing"), "mh-gder-error"),
-    document.createTextNode(" ／ "),
-    element("span", label("黄：追加可能タグが未追加、または手動確認が必要", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
-  status.setAttribute("role", "status"); dialog.append(status);
+  if (state.loading || state.error) {
+    const status = element("p", state.loading
+      ? label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…")
+      : label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error);
+    status.setAttribute("role", "status"); dialog.append(status);
+  }
   if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
   if (state.loading || !report) return;
   if (state.genreLanguageReport) renderGenreLanguageTags(dialog, state.genreLanguageReport, element);
@@ -258,7 +255,8 @@ function renderGderDialog(state) {
   for (const result of orderedResults) {
     const row = element("tr"); row.dataset.level = result.level;
     if (!shownRoles.has(result.role)) {
-      const roleCell = element("td", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest"), "mh-gder-role");
+      const roleCell = element("th", result.role === "host" ? label("ホスト", "Host") : label("ゲスト", "Guest"), "mh-gder-role");
+      roleCell.setAttribute("scope", "row");
       roleCell.rowSpan = orderedResults.filter(person => person.role === result.role).length;
       row.append(roleCell);
       shownRoles.add(result.role);

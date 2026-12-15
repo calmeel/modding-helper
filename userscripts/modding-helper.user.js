@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.11
+// @version      0.1.13
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check genre, language, and mapper Tags across all modes and open taiko difficulties in Modding Helper.
@@ -12071,6 +12071,7 @@
         11: ["metal"], 12: ["classical"], 13: ["folk"], 14: ["jazz"],
       },
       additional: [],
+      extraSuggestions: { 2: ["video"] },
     },
     language: {
       unspecifiedId: 1,
@@ -12104,7 +12105,8 @@
       const candidates = known && Object.hasOwn(rule.settings, id) ? rule.settings[id] : [];
       const detected = [...Object.values(rule.settings), ...rule.additional]
         .filter(group => group.every(tag => tags.has(tag)));
-      const suggested = candidates.map(tag => ({ tag, present: tagsAvailable ? tags.has(tag) : null }));
+      const extraSuggestions = known ? rule.extraSuggestions?.[id] || [] : [];
+      const suggested = [...extraSuggestions, ...candidates].map(tag => ({ tag, present: tagsAvailable ? tags.has(tag) : null }));
       const added = detected.filter(group => !group.every(tag => candidates.includes(tag)))
         .map(group => group.join(" "));
       const unspecified = id === rule.unspecifiedId;
@@ -12141,8 +12143,7 @@
     const tbody = element("tbody");
     for (const result of report.results) {
       const row = element("tr"); row.dataset.level = result.level;
-      const kind = element("th", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"));
-      kind.setAttribute("scope", "row");
+      const kind = element("td", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"), "mh-gder-role");
       const setting = element("td", result.settingName || label("取得できませんでした", "Unavailable"));
       if (result.unspecified) setting.append(element("small", label("設定する必要があります", "A setting is required"), "mh-gder-error"));
       if (result.unavailable) setting.append(element("small", label("設定またはタグの情報を取得できませんでした。手動で確認してください。",
@@ -12160,7 +12161,7 @@
         : label("最低1つの言語タグを、タグに含める必要があります", "Include at least one language tag in Tags"), "mh-gder-warn"));
       if (!optional.childNodes.length) optional.append(element("span", "-", "mh-gder-empty"));
       const added = element("td");
-      for (const text of result.added) added.append(element("div", text, "mh-gder-present"));
+      if (result.added.length) added.append(element("span", result.added.join(" "), "mh-gder-present"));
       if (result.noTags) added.append(element("small", result.kind === "genre"
         ? label("ジャンルタグを検出できませんでした", "No genre tags detected")
         : label("言語タグを検出できませんでした", "No language tags detected"), "mh-gder-error"));
@@ -12222,13 +12223,13 @@
       #modding-helper-gder-button[aria-busy="true"] { display:none; }
       #modding-helper-gder-dialog { box-sizing:border-box; width:min(960px,calc(100vw - 32px));
         max-height:85vh; padding:24px; border:1px solid #ffffff26; border-radius:12px;
-        background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:14px; line-height:1.6; }
+        background:#272e33; color:#fff; box-shadow:0 20px 80px #0009; font:inherit; font-size:13px; line-height:1.6; }
       #modding-helper-gder-dialog::backdrop { background:#10151acc; }
       #modding-helper-gder-dialog .mh-gder-head { position:relative; display:flex; align-items:center; gap:12px; margin-bottom:12px; padding-right:38px; }
       #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
-      #modding-helper-gder-dialog h2 { margin:0; font-size:20px; color:#fff; white-space:nowrap; }
-      #modding-helper-gder-dialog .mh-gder-notice { font-size:12px; color:#b0bec7; }
-      #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:16px; color:#fff; }
+      #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
+      #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
+      #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
       #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
         border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
       #modding-helper-gder-dialog button:disabled { opacity:.5; cursor:wait; }
@@ -12245,7 +12246,7 @@
       #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
       #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
       #modding-helper-gder-dialog a { color:#a4def5; }
-      #modding-helper-gder-dialog small { display:block; font-size:12px; color:#b0bec7; }
+      #modding-helper-gder-dialog small { display:block; font-size:11px; color:#b0bec7; }
       #modding-helper-gder-dialog .mh-gder-library { margin:-6px 0 10px; }
       #modding-helper-gder-dialog .mh-gder-error { color:#ff7d91; }
       #modding-helper-gder-dialog .mh-gder-warn { color:#ffd36b; }
@@ -12371,13 +12372,14 @@
     const titleGroup = element("div", undefined, "mh-gder-title");
     const title = element("h2", label("タグチェック", "Tags check"));
     title.id = "modding-helper-gder-title";
-    const notice = element("span", undefined, "mh-gder-notice");
-    notice.append(document.createTextNode(label("（試験的に導入しています。不具合報告は", "(Experimental. Please report issues to ")));
-    const author = element("a", "Vanity8");
-    author.href = "https://osu.ppy.sh/users/12029122";
-    author.target = "_blank"; author.rel = "noopener noreferrer";
-    notice.append(author, document.createTextNode(label("まで！）", "!)")));
-    titleGroup.append(title, notice);
+    const legend = element("span", undefined, "mh-gder-legend");
+    legend.append(
+      element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
+      document.createTextNode(" ／ "),
+      element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
+      document.createTextNode(" ／ "),
+      element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
+    titleGroup.append(title, legend);
     head.append(titleGroup);
     if (state.error && !state.loading) {
       const refresh = element("button", label("再確認", "Refresh"), "mh-gder-retry");
@@ -12390,16 +12392,12 @@
     close.title = label("閉じる", "Close");
     close.type = "button"; close.addEventListener("click", () => dialog.close());
     head.append(close); dialog.append(head);
-    const status = element("p");
-    if (state.loading) status.textContent = label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…");
-    else if (state.error) status.textContent = label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error;
-    else status.append(
-      element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
-      document.createTextNode(" ／ "),
-      element("span", label("赤：設定が必要、ジャンル・言語タグ未検出、または必須タグ不足", "Red: setting required, no genre/language tags detected, or required Tags missing"), "mh-gder-error"),
-      document.createTextNode(" ／ "),
-      element("span", label("黄：追加可能タグが未追加、または手動確認が必要", "Yellow: optional Tags missing or manual verification"), "mh-gder-warn"));
-    status.setAttribute("role", "status"); dialog.append(status);
+    if (state.loading || state.error) {
+      const status = element("p", state.loading
+        ? label("ジャンル・言語と全モードの制作者・タグを確認中…", "Checking genre, language, mappers and Tags across all modes…")
+        : label("手動で確認してください。取得失敗: ", "Please verify manually. Could not fetch data: ") + state.error);
+      status.setAttribute("role", "status"); dialog.append(status);
+    }
     if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
     if (state.loading || !report) return;
     if (state.genreLanguageReport) renderGenreLanguageTags(dialog, state.genreLanguageReport, element);

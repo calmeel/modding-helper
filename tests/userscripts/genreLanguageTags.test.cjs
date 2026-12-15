@@ -37,8 +37,24 @@ test('a different recognized tag satisfies existence while a missing setting sug
 });
 
 test('game alone is sufficient; video alone is not a genre tag', () => {
-  assert.equal(check({ genre_id: 2, genre: { id: 2, name: 'ゲーム' }, tags: 'game japanese' }).level, 'ok');
+  assert.equal(check({ genre_id: 2, genre: { id: 2, name: 'ゲーム' }, tags: 'game japanese' }).results[0].noTags, false);
   assert.equal(check({ genre_id: 2, tags: 'video japanese' }).results[0].noTags, true);
+});
+
+test('Video Game always suggests video; its absence warns without changing genre detection', () => {
+  const complete = check({ genre_id: 2, tags: 'VIDEO game japanese' }).results[0];
+  assert.equal(complete.level, 'ok');
+  assert.deepEqual(list(complete.suggested), [{ tag: 'video', present: true }, { tag: 'game', present: true }]);
+  assert.deepEqual(list(complete.added), []);
+  const gameOnly = check({ genre_id: 2, tags: 'game japanese' }).results[0];
+  assert.deepEqual(list(gameOnly.suggested), [{ tag: 'video', present: false }, { tag: 'game', present: true }]);
+  assert.equal(gameOnly.missingSuggested, true);
+  assert.equal(gameOnly.noTags, false);
+  assert.equal(gameOnly.level, 'warn');
+  const videoOnly = check({ genre_id: 2, tags: 'video japanese' }).results[0];
+  assert.equal(videoOnly.noTags, true);
+  assert.equal(videoOnly.suggested[0].present, true);
+  assert.equal(check({ tags: 'video electronic japanese' }).results[0].suggested.length, 1);
 });
 
 test('hip and hop are both needed, even when separated; hiphop is excluded', () => {
@@ -104,7 +120,7 @@ test('missing data and unknown IDs require manual verification rather than inven
 });
 
 test('standard setting IDs select their corresponding tags', () => {
-  const genres = { 2: 'game', 3: 'anime', 4: 'rock', 5: 'pop', 7: 'novelty', 9: 'hip hop',
+  const genres = { 2: 'video game', 3: 'anime', 4: 'rock', 5: 'pop', 7: 'novelty', 9: 'hip hop',
     10: 'electronic', 11: 'metal', 12: 'classical', 13: 'folk', 14: 'jazz' };
   const languages = { 2: 'english', 3: 'japanese', 4: 'chinese', 5: 'instrumental', 6: 'korean',
     7: 'french', 8: 'german', 9: 'swedish', 10: 'spanish', 11: 'italian', 12: 'russian', 13: 'polish' };

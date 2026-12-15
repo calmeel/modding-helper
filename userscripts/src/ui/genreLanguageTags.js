@@ -16,10 +16,10 @@ function renderGenreLanguageTags(dialog, report, element) {
   const tbody = element("tbody");
   for (const result of report.results) {
     const row = element("tr"); row.dataset.level = result.level;
-    const kind = element("th", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"));
+    const kind = element("th", result.kind === "genre" ? label("ジャンル", "Genre") : label("言語", "Language"), "mh-gder-role");
     kind.setAttribute("scope", "row");
     const setting = element("td", result.settingName || label("取得できませんでした", "Unavailable"));
-    if (result.unspecified) setting.append(element("small", label("設定する必要があります", "A setting is required"), "mh-gder-error"));
+    if (result.unspecified) setting.className = "mh-gder-error";
     if (result.unavailable) setting.append(element("small", label("設定またはタグの情報を取得できませんでした。手動で確認してください。",
       "Setting or Tags information is unavailable. Please verify manually."), "mh-gder-warn"));
     const optional = element("td");
@@ -35,7 +35,7 @@ function renderGenreLanguageTags(dialog, report, element) {
       : label("最低1つの言語タグを、タグに含める必要があります", "Include at least one language tag in Tags"), "mh-gder-warn"));
     if (!optional.childNodes.length) optional.append(element("span", "-", "mh-gder-empty"));
     const added = element("td");
-    for (const text of result.added) added.append(element("div", text, "mh-gder-present"));
+    if (result.added.length) added.append(element("span", result.added.join(" "), "mh-gder-present"));
     if (result.noTags) added.append(element("small", result.kind === "genre"
       ? label("ジャンルタグを検出できませんでした", "No genre tags detected")
       : label("言語タグを検出できませんでした", "No language tags detected"), "mh-gder-error"));
