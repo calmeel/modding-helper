@@ -283,8 +283,11 @@ function renderGderDialog(state) {
         cell.append(line);
       }
       if (kind === "optional" && result.reason) cell.append(element("small",
-        label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
-          "Please manually verify other optional Tags, including former usernames."), "mh-gder-warn"));
+        result.fields.optional.length
+          ? label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
+            "Please manually verify other optional Tags, including former usernames.")
+          : label("旧ユーザー名などの追加可能なTagは手動確認してください。",
+            "Please manually verify optional Tags, including former usernames."), "mh-gder-warn"));
       row.append(cell);
     }
     tbody.append(row);
