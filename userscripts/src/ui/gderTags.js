@@ -57,6 +57,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
     #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
     #modding-helper-gder-dialog .mh-gder-author { font-size:11px; color:#b0bec7; white-space:nowrap; }
+    #modding-helper-gder-dialog .mh-gder-author a { text-decoration:none; }
     #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
     #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
       border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
