@@ -201,15 +201,22 @@ async function run() {
   assert.ok(await evaluate(`${dialog}.textContent.includes('Charlotte New') && ${dialog}.textContent.includes('ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。')`));
   assert.ok(await evaluate(`!${dialog}.textContent.includes('userId:') && !${dialog}.textContent.includes('取得した名前:') && !${dialog}.textContent.includes('登録名:')`));
   assert.equal(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].cells[2].textContent`), 'charlotte new');
-  assert.ok(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.textContent.includes('charlotte_new') && [...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.querySelector('small').textContent === '旧ユーザー名などのその他の追加可能なTagは手動確認してください。'`));
+  assert.ok(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.textContent.includes('charlotte_new') && ![...${gderTable}.querySelectorAll('tbody tr')][1].lastElementChild.querySelector('small')`));
+  assert.ok(await evaluate(`${gderTable}.querySelector('a[href$="/users/3686901"]').parentElement.querySelector('small').textContent.endsWith('手動で確認してください。')`));
   await evaluate(`__set.tags += ' CHARLOTTE NEW CHARLOTTE_NEW'; true`);
   await refresh('warn');
   await evaluate(`__set.beatmaps[0].owners[0] = { id: 99998, username: '- sensei -' }; true`);
   await refresh('error');
-  assert.ok(await evaluate(`${dialog}.textContent.includes('ライブラリーに登録されていないユーザー名です。')`));
+  assert.ok(await evaluate(`${dialog}.textContent.includes('ライブラリーに登録されていないユーザー名です。手動で確認してください。')`));
   assert.equal(await evaluate(`[...${gderTable}.querySelectorAll('tbody tr')][1].cells[2].textContent`), '-_sensei_-');
   await evaluate(`__set.tags += ' -_SENSEI_-'; true`);
   await refresh('warn');
+  assert.equal(await evaluate(`${gderTable}.querySelectorAll('tbody td:last-child small').length`), 0);
+  await evaluate(`__set.beatmaps[0].owners[0] = { id: 99998, username: 'DeletedUser_99998', is_deleted: true }; true`);
+  await refresh('warn');
+  assert.equal(await evaluate(`${gderTable}.querySelector('a[href$="/users/99998"]').parentElement.querySelector('small').textContent`),
+    '削除されたアカウントです。手動で確認してください。');
+  assert.deepEqual(await evaluate(`[...${gderTable}.querySelector('a[href$="/users/99998"]').closest('tr').querySelectorAll('td')].slice(-2).map(cell => cell.textContent)`), ['-', '-']);
   await evaluate(`window.__fail = true; true`); await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
   await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('.mh-gder-retry').click(); true`);

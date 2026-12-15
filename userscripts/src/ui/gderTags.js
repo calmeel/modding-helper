@@ -273,19 +273,19 @@ function renderGderDialog(state) {
     if (result.reason) {
       const reason = result.reason === "deleted-account" ? label("削除されたアカウントです。", "This account has been deleted.")
         : result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
-        : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
+        : result.reason === "missing-name" ? label("ユーザー名を取得できません。", "Username unavailable.")
           : label("ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。", "The username differs from the library entry. It may have changed recently.");
-      nameCell.append(element("small", reason, "mh-gder-warn"));
+      nameCell.append(element("small", reason + label("手動で確認してください。", " Please verify manually."), "mh-gder-warn"));
     }
     row.append(nameCell);
     for (const kind of ["required", "optional"]) {
       const cell = element("td");
       if (result.reason === "deleted-account") {
-        cell.append(element("small", label("手動確認してください。", "Please verify manually."), "mh-gder-warn"));
+        cell.append(element("span", "-", "mh-gder-empty"));
         row.append(cell);
         continue;
       }
-      if (!result.fields[kind].length && !(kind === "optional" && result.reason)) cell.append(element("span", "-", "mh-gder-empty"));
+      if (!result.fields[kind].length) cell.append(element("span", "-", "mh-gder-empty"));
       else for (const field of result.fields[kind]) {
         const line = element("div");
         for (const part of field.text.split(/(\s+)/u)) {
@@ -300,12 +300,6 @@ function renderGderDialog(state) {
         }
         cell.append(line);
       }
-      if (kind === "optional" && result.reason) cell.append(element("small",
-        result.fields.optional.length
-          ? label("旧ユーザー名などのその他の追加可能なTagは手動確認してください。",
-            "Please manually verify other optional Tags, including former usernames.")
-          : label("旧ユーザー名などの追加可能なTagは手動確認してください。",
-            "Please manually verify optional Tags, including former usernames."), "mh-gder-warn"));
       row.append(cell);
     }
     tbody.append(row);
