@@ -235,7 +235,7 @@ function renderGderDialog(state) {
   const table = element("table"); const thead = element("thead"); const tr = element("tr");
   table.setAttribute("aria-labelledby", sectionTitle.id);
   for (const text of [label("種類", "Role"), label("ユーザー名", "Username"),
-    label("追加必須", "Required"), label("追加可能", "Optional")]) {
+    label("追加必須のタグ", "Required Tags"), label("追加可能なタグ", "Optional Tags")]) {
     const th = element("th", text); th.setAttribute("scope", "col"); tr.append(th);
   }
   thead.append(tr); table.append(thead); const tbody = element("tbody");
