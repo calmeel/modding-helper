@@ -163,6 +163,19 @@ function clearMapInfo() {
   deliver('osu-timing-info', null);
 }
 
+function resolveBeatmapPath(filePath) {
+  if (fs.existsSync(filePath)) return filePath;
+
+  // osu! 内部にだけフォルダ名末尾の半角スペースが残る場合がある。
+  // 元のパスを優先し、補正先の譜面が実在する場合だけ採用する。
+  const folder = path.dirname(filePath);
+  const folderName = path.basename(folder);
+  const trimmedFolderName = folderName.replace(/ +$/, '');
+  if (!trimmedFolderName || trimmedFolderName === folderName) return filePath;
+  const candidate = path.join(path.dirname(folder), trimmedFolderName, path.basename(filePath));
+  return fs.existsSync(candidate) ? candidate : filePath;
+}
+
 function handleLine(line) {
   const trimmed = line.trim();
   if (!trimmed) return;
@@ -176,9 +189,11 @@ function handleLine(line) {
   }
 
   // 旧形式との互換性: 裸の .osu パスを beatmap として扱う
-  if (trimmed.endsWith('.osu') && trimmed !== lastSentPath) {
-    lastSentPath = trimmed;
-    sendMapInfo(trimmed);
+  if (trimmed.endsWith('.osu')) {
+    const filePath = resolveBeatmapPath(trimmed);
+    if (filePath === lastSentPath) return;
+    lastSentPath = filePath;
+    sendMapInfo(filePath);
     return;
   }
 

@@ -20,11 +20,15 @@ SliderMultiplier:1.8
 1700,-50,9,1,0,40,0,0
 `;
 
-function fixture({ missingScript = false, packaged = false } = {}) {
+function fixture({ missingScript = false, packaged = false, files = new Map() } = {}) {
   const calls = [], children = [], messages = [], timers = [];
   const io = {
     ...fs,
+    existsSync(file) {
+      return files.has(file) || fs.existsSync(file);
+    },
     readFileSync(file, encoding) {
+      if (files.has(file)) return files.get(file);
       return file === beatmapPath ? beatmap : fs.readFileSync(file, encoding);
     },
     accessSync(file, mode) {
@@ -98,6 +102,37 @@ test('real watcher parses fragmented reader output and computes BPM, SV, volume 
   f.feed('TIME:1250:1\n');
   assert.equal(f.messages.length, count, 'identical updates are deduplicated');
   f.watcher.stop();
+});
+
+test('reader folder trailing spaces resolve to an existing map for metadata and mapset loading', () => {
+  const folder = path.join(directory, '2609033 Jane Remover (NUMBER');
+  const actualPath = path.join(folder, "Jane Remover [SEIABELLA'S ONI].osu");
+  const reportedPath = path.join(folder + ' ', path.basename(actualPath));
+  const f = fixture({ files: new Map([[actualPath, beatmap]]) });
+  f.watcher.start(f.win);
+  f.feed(reportedPath + '\nTIME:1250:1\n');
+  assert.equal(f.watcher.getCurrentOsuPath(), actualPath, 'mapset loading uses the resolved path');
+  assert.equal(f.last('osu-map-info').title, 'Watcher test');
+  assert.equal(f.last('osu-timing-info').bpm, 120);
+  const count = f.messages.length;
+  f.feed(reportedPath + '\n' + actualPath + '\n');
+  assert.equal(f.messages.length, count, 'equivalent paths do not resend metadata');
+  f.watcher.resendMapInfo();
+  assert.equal(f.last('osu-map-info').diffFileName, path.basename(actualPath));
+  f.watcher.stop();
+});
+
+test('existing reported paths take priority and missing fallback paths are not adopted', () => {
+  const folder = path.join(directory, 'Folder');
+  const actualPath = path.join(folder, 'Map.osu');
+  const reportedPath = path.join(folder + ' ', 'Map.osu');
+  for (const files of [new Map([[actualPath, beatmap], [reportedPath, beatmap]]), new Map()]) {
+    const f = fixture({ files });
+    f.watcher.start(f.win);
+    f.feed(reportedPath + '\n');
+    assert.equal(f.watcher.getCurrentOsuPath(), reportedPath);
+    f.watcher.stop();
+  }
 });
 
 test('meter follows red lines, uses the first red before its offset, and ignores green lines', () => {
