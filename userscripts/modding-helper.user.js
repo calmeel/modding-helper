@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.1.14
+// @version      0.1.15
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check genre, language, and mapper Tags across all modes and open taiko difficulties in Modding Helper.
@@ -12125,6 +12125,31 @@
         : results.some(row => row.level === "warn") ? "warn" : "ok" };
   }
 
+  // osu-web's metadata links encode the current setting as g/l, regardless of locale.
+  function mountGenreLanguageSettings() {
+    const className = "mh-unspecified-setting";
+    const onBeatmapset = /^\/beatmapsets\/\d+\/?$/.test(location.pathname);
+    const links = document.querySelectorAll(
+      `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`);
+    for (const link of links) {
+      let unspecified = false;
+      if (onBeatmapset && link.closest(".beatmapset-info__half-entry")) {
+        try {
+          const url = new URL(link.href, location.href);
+          unspecified = url.origin === location.origin && url.pathname === "/beatmapsets" &&
+            [["g", "genre"], ["l", "language"]].some(([parameter, kind]) =>
+              url.searchParams.get(parameter) === String(GENRE_LANGUAGE_TAG_RULES[kind].unspecifiedId));
+        } catch { /* Ignore malformed links. */ }
+      }
+      link.classList.toggle(className, unspecified);
+    }
+    if (!onBeatmapset || document.getElementById("modding-helper-genre-language-style")) return;
+    const style = document.createElement("style");
+    style.id = "modding-helper-genre-language-style";
+    style.textContent = `.beatmapset-info__row--half a.beatmapset-info__link.${className} { color:#ff7d91; }`;
+    document.head.append(style);
+  }
+
   function renderGenreLanguageTags(dialog, report, element) {
     const title = element("h3", label("ジャンル&言語タグ", "Genre & Language tag"));
     title.id = "modding-helper-genre-language-section";
@@ -12136,7 +12161,7 @@
     const thead = element("thead");
     const headings = element("tr");
     for (const text of [label("種類", "Type"), label("osu!webでの設定", "osu!web setting"),
-      label("追加可能なタグ", "Optional Tags"), label("追加済みのタグ", "Added Tags")]) {
+      label("追加可能なタグ", "Optional Tags"), label("その他の追加済みのタグ", "Other Added Tags")]) {
       const th = element("th", text); th.setAttribute("scope", "col"); headings.append(th);
     }
     thead.append(headings); table.append(thead);
@@ -12164,8 +12189,8 @@
       const added = element("td");
       if (result.added.length) added.append(element("span", result.added.join(" "), "mh-gder-present"));
       if (result.noTags) added.append(element("small", result.kind === "genre"
-        ? label("ジャンルタグを検出できませんでした", "No genre tags detected")
-        : label("言語タグを検出できませんでした", "No language tags detected"), "mh-gder-error"));
+        ? label("ジャンルタグを検出できませんでした。1つ以上のジャンルタグを追加する必要があります。", "No genre tags detected. Add at least one genre tag.")
+        : label("言語タグを検出できませんでした。1つ以上の言語タグを追加する必要があります。", "No language tags detected. Add at least one language tag."), "mh-gder-error"));
       if (!added.childNodes.length) added.append(element("span", "-", "mh-gder-empty"));
       row.append(kind, setting, optional, added); tbody.append(row);
     }
@@ -12230,6 +12255,7 @@
       #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
       #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
       #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
+      #modding-helper-gder-dialog .mh-gder-author { font-size:11px; color:#b0bec7; white-space:nowrap; }
       #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
       #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
         border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
@@ -12244,7 +12270,7 @@
       #modding-helper-gder-dialog th:nth-child(2) { width:27%; }
       #modding-helper-gder-dialog .mh-gder-role { white-space:nowrap; }
       #modding-helper-gder-dialog th { background:#ffffff08; color:#d0d9df; font-weight:600; }
-      #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
+      #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:8px 12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
       #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
       #modding-helper-gder-dialog a { color:#a4def5; }
       #modding-helper-gder-dialog small { display:block; font-size:11px; color:#b0bec7; }
@@ -12293,6 +12319,7 @@
   }
 
   function mountGderTags() {
+    mountGenreLanguageSettings();
     const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
     if (!match) { disposeGderUi(); return; }
     const heading = findGderTagsHeading();
@@ -12342,18 +12369,14 @@
       if (gderIsCurrent(state) && request === state.request) {
         state.loading = false;
         const report = state.report;
-        const details = [];
-        if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
-        if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
-        if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
         const genreLanguage = state.genreLanguageReport;
-        if (genreLanguage?.results.some(row => row.unspecified)) details.push(label("ジャンル・言語の設定が必要", "Genre or language setting required"));
-        if (genreLanguage?.results.some(row => row.noTags)) details.push(label("ジャンル・言語タグを検出できませんでした", "Genre or language tags not detected"));
-        if (genreLanguage?.results.some(row => row.missingSuggested)) details.push(label("ジャンル・言語の追加可能タグが未追加", "Optional genre or language Tags missing"));
-        if (genreLanguage?.results.some(row => row.unavailable)) details.push(label("ジャンル・言語は手動確認が必要", "Genre or language needs manual verification"));
         const levels = [report?.level || "warn", genreLanguage?.level || "warn"];
         const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
-        setGderButtonState(state, level, details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+        const message = !report ? label("手動で確認してください", "Please verify manually")
+          : level === "error" ? label("修正が必要です", "Changes are required")
+            : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
+              : label("問題は見つかりませんでした", "No issues found");
+        setGderButtonState(state, level, message);
         state.button.setAttribute("aria-busy", "false");
         renderGderDialog(state);
       }
@@ -12373,6 +12396,11 @@
     const titleGroup = element("div", undefined, "mh-gder-title");
     const title = element("h2", label("タグチェック", "Tags check"));
     title.id = "modding-helper-gder-title";
+    const credit = element("span", undefined, "mh-gder-author");
+    const author = element("a", "Vanity8");
+    author.href = "https://osu.ppy.sh/users/12029122";
+    author.target = "_blank"; author.rel = "noopener noreferrer";
+    credit.append(document.createTextNode("(by "), author, document.createTextNode(")"));
     const legend = element("span", undefined, "mh-gder-legend");
     legend.append(
       element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
@@ -12380,7 +12408,7 @@
       element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
       document.createTextNode(" ／ "),
       element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
-    titleGroup.append(title, legend);
+    titleGroup.append(title, credit, legend);
     head.append(titleGroup);
     if (state.error && !state.loading) {
       const refresh = element("button", label("再確認", "Refresh"), "mh-gder-retry");
@@ -12564,7 +12592,8 @@
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; mount(); mountGderTags(); });
-  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true,
+    attributes: true, attributeFilter: ["href"] });
   const mountPage = () => { mount(); mountGderTags(); };
   window.addEventListener("popstate", mountPage);
   document.addEventListener("turbo:load", mountPage);

@@ -112,14 +112,19 @@ async function run() {
   await evaluate(`${button}.click(); true`);
   assert.equal(await evaluate(`${dialog}.open`), true);
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
-    ['種類', 'osu!webでの設定', '追加可能なタグ', '追加済みのタグ']);
+    ['種類', 'osu!webでの設定', '追加可能なタグ', 'その他の追加済みのタグ']);
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[0].textContent)`), ['ジャンル', '言語']);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody th[scope="row"]').length`), 2);
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody th')).backgroundColor === getComputedStyle(${genreTable}.querySelector('thead th')).backgroundColor`), true);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].textContent`), 'english french');
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].querySelectorAll('div').length`), 0);
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), '白：追加済み ／ 赤：追加必須 ／ 黄：追加可能');
-  assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-notice, a[href="https://osu.ppy.sh/users/12029122"]').length`), 0);
+  assert.equal(await evaluate(`${dialog}.querySelectorAll('.mh-gder-notice').length`), 0);
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-author').textContent`), '(by Vanity8)');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-author a').href`), 'https://osu.ppy.sh/users/12029122');
+  assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-author').previousElementSibling.id`), 'modding-helper-gder-title');
+  assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('tbody td')).paddingTop`), '8px');
+  assert.equal(await evaluate(`${button}.title`), '修正が必要です');
   assert.equal(await evaluate(`getComputedStyle(${dialog}).fontSize`), '13px');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['エレクトロニック', '日本語']);
   assert.equal(await evaluate(`${genreTable}.querySelector('tbody .mh-gder-present').textContent`), 'electronic');
@@ -146,8 +151,10 @@ async function run() {
   await until(`!${dialog}.open && document.activeElement === ${button}`, 'Escape and return focus');
   await evaluate(`${button}.click(); __set.beatmaps.pop(); __set.tags = '-_lenkon charlotte roger electronic japanese'; true`);
   await refresh('warn');
+  assert.equal(await evaluate(`${button}.title`), '追加可能なタグがあります');
   await evaluate(`__set.tags += ' lenkon ][ -gh- ][_-gh-_]['; true`);
   await refresh('ok');
+  assert.equal(await evaluate(`${button}.title`), '問題は見つかりませんでした');
   assert.equal(await evaluate(`${gderTable}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
   await evaluate(`__set.genre_id = 2; __set.genre.name = 'ゲーム'; __set.tags += ' VIDEO game'; true`);
   await refresh('ok');
@@ -176,7 +183,7 @@ async function run() {
   await evaluate(`__set.tags = '-_lenkon charlotte roger lenkon ][ -gh- ][_-gh-_][ hiphop constructed language'; true`);
   await refresh('error');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('.mh-gder-error')].map(n => n.textContent)`),
-    ['ジャンルタグを検出できませんでした', '言語タグを検出できませんでした']);
+    ['ジャンルタグを検出できませんでした。1つ以上のジャンルタグを追加する必要があります。', '言語タグを検出できませんでした。1つ以上の言語タグを追加する必要があります。']);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-warn').length`), 2);
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('.mh-gder-error')).color`), 'rgb(255, 125, 145)');
   await evaluate(`__set.genre_id = 1; __set.genre.name = '未分類'; __set.language_id = 1; __set.language.name = '未分類'; __set.tags += ' electronic conlang'; true`);
@@ -279,7 +286,8 @@ async function run() {
   assert.equal(await evaluate(`${dialog}.querySelector('h3').textContent`), 'Genre & Language tag');
   assert.equal(await evaluate(`${dialog}.querySelector('.mh-gder-title .mh-gder-legend').textContent`), 'White: present ／ Red: required ／ Yellow: optional');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('thead th')].map(n => n.textContent)`),
-    ['Type', 'osu!web setting', 'Optional Tags', 'Added Tags']);
+    ['Type', 'osu!web setting', 'Optional Tags', 'Other Added Tags']);
+  assert.equal(await evaluate(`${button}.title`), 'Changes are required');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['Electronic', 'Japanese']);
   assert.deepEqual(errors, []);
   console.log('PASS Tags: genre/language rows, localized settings, colors, Other/Unspecified, excluded tags, setting edit refresh; GDer all modes, identity, SVG states, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; libraries, search, mobile scrolling, static HTML');

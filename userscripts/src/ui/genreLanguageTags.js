@@ -34,7 +34,7 @@ function renderGenreLanguageTags(dialog, report, element) {
   const thead = element("thead");
   const headings = element("tr");
   for (const text of [label("種類", "Type"), label("osu!webでの設定", "osu!web setting"),
-    label("追加可能なタグ", "Optional Tags"), label("追加済みのタグ", "Added Tags")]) {
+    label("追加可能なタグ", "Optional Tags"), label("その他の追加済みのタグ", "Other Added Tags")]) {
     const th = element("th", text); th.setAttribute("scope", "col"); headings.append(th);
   }
   thead.append(headings); table.append(thead);
@@ -62,8 +62,8 @@ function renderGenreLanguageTags(dialog, report, element) {
     const added = element("td");
     if (result.added.length) added.append(element("span", result.added.join(" "), "mh-gder-present"));
     if (result.noTags) added.append(element("small", result.kind === "genre"
-      ? label("ジャンルタグを検出できませんでした", "No genre tags detected")
-      : label("言語タグを検出できませんでした", "No language tags detected"), "mh-gder-error"));
+      ? label("ジャンルタグを検出できませんでした。1つ以上のジャンルタグを追加する必要があります。", "No genre tags detected. Add at least one genre tag.")
+      : label("言語タグを検出できませんでした。1つ以上の言語タグを追加する必要があります。", "No language tags detected. Add at least one language tag."), "mh-gder-error"));
     if (!added.childNodes.length) added.append(element("span", "-", "mh-gder-empty"));
     row.append(kind, setting, optional, added); tbody.append(row);
   }

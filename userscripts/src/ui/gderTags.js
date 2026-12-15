@@ -56,6 +56,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog .mh-gder-title { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:6px 12px; min-width:0; }
     #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
     #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
+    #modding-helper-gder-dialog .mh-gder-author { font-size:11px; color:#b0bec7; white-space:nowrap; }
     #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
     #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
       border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
@@ -70,7 +71,7 @@ function installGderStyles() {
     #modding-helper-gder-dialog th:nth-child(2) { width:27%; }
     #modding-helper-gder-dialog .mh-gder-role { white-space:nowrap; }
     #modding-helper-gder-dialog th { background:#ffffff08; color:#d0d9df; font-weight:600; }
-    #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
+    #modding-helper-gder-dialog td, #modding-helper-gder-dialog th { padding:8px 12px; border-bottom:1px solid #ffffff18; vertical-align:top; }
     #modding-helper-gder-dialog td { overflow-wrap:anywhere; }
     #modding-helper-gder-dialog a { color:#a4def5; }
     #modding-helper-gder-dialog small { display:block; font-size:11px; color:#b0bec7; }
@@ -169,18 +170,14 @@ async function refreshGderTags(state) {
     if (gderIsCurrent(state) && request === state.request) {
       state.loading = false;
       const report = state.report;
-      const details = [];
-      if (report?.results.some(result => result.missingRequired.length)) details.push(label("必須タグ不足", "Required Tags missing"));
-      if (report?.results.some(result => result.missingOptional.length)) details.push(label("追加可能タグが未追加", "Optional Tags missing"));
-      if (!report || report.results.some(result => result.reason)) details.push(label("手動確認が必要", "Manual verification needed"));
       const genreLanguage = state.genreLanguageReport;
-      if (genreLanguage?.results.some(row => row.unspecified)) details.push(label("ジャンル・言語の設定が必要", "Genre or language setting required"));
-      if (genreLanguage?.results.some(row => row.noTags)) details.push(label("ジャンル・言語タグを検出できませんでした", "Genre or language tags not detected"));
-      if (genreLanguage?.results.some(row => row.missingSuggested)) details.push(label("ジャンル・言語の追加可能タグが未追加", "Optional genre or language Tags missing"));
-      if (genreLanguage?.results.some(row => row.unavailable)) details.push(label("ジャンル・言語は手動確認が必要", "Genre or language needs manual verification"));
       const levels = [report?.level || "warn", genreLanguage?.level || "warn"];
       const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
-      setGderButtonState(state, level, details.join(" / ") || label("タグは揃っています", "All Tags are present"));
+      const message = !report ? label("手動で確認してください", "Please verify manually")
+        : level === "error" ? label("修正が必要です", "Changes are required")
+          : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
+            : label("問題は見つかりませんでした", "No issues found");
+      setGderButtonState(state, level, message);
       state.button.setAttribute("aria-busy", "false");
       renderGderDialog(state);
     }
@@ -200,6 +197,11 @@ function renderGderDialog(state) {
   const titleGroup = element("div", undefined, "mh-gder-title");
   const title = element("h2", label("タグチェック", "Tags check"));
   title.id = "modding-helper-gder-title";
+  const credit = element("span", undefined, "mh-gder-author");
+  const author = element("a", "Vanity8");
+  author.href = "https://osu.ppy.sh/users/12029122";
+  author.target = "_blank"; author.rel = "noopener noreferrer";
+  credit.append(document.createTextNode("(by "), author, document.createTextNode(")"));
   const legend = element("span", undefined, "mh-gder-legend");
   legend.append(
     element("span", label("白：追加済み", "White: present"), "mh-gder-present"),
@@ -207,7 +209,7 @@ function renderGderDialog(state) {
     element("span", label("赤：追加必須", "Red: required"), "mh-gder-error"),
     document.createTextNode(" ／ "),
     element("span", label("黄：追加可能", "Yellow: optional"), "mh-gder-warn"));
-  titleGroup.append(title, legend);
+  titleGroup.append(title, credit, legend);
   head.append(titleGroup);
   if (state.error && !state.loading) {
     const refresh = element("button", label("再確認", "Refresh"), "mh-gder-retry");
