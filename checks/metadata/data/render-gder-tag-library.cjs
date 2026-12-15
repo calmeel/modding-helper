@@ -65,6 +65,7 @@ function renderGderTagLibrary(rules, language = 'ja') {
 <body>
   <h1>${title}</h1>
   <p>${t('Modding Helper の GDerタグチェックで使用する、ユーザーごとのタグ一覧です。登録ユーザー数：', 'Per-user tags used by the GDer tag check in Modding Helper. Registered users: ')}${rules.length}${t('人。', '.')}</p>
+  <p>${t('追加・修正の要望は ', 'For additions or corrections, please contact ')}<a href="https://osu.ppy.sh/users/12029122" target="_blank" rel="noopener noreferrer">Vanity8</a>${t(' の osu! PM または discord (id: vanity8) まで。', ' via osu! PM or Discord (id: vanity8).')}</p>
   <h2 id="library-heading">${t('登録ユーザーとタグ', 'Registered users and tags')}</h2>
   <div class="search" id="user-search" hidden>
     <input id="username-search" type="search" placeholder="${searchLabel}" aria-label="${searchLabel}" autocomplete="off" aria-controls="library-table" />
