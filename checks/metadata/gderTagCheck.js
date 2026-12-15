@@ -7,7 +7,7 @@ function evaluateGderTags(people, tagText, rules) {
     tags: [...new Set(text.toLowerCase().split(/\s+/u).filter(Boolean))] });
   const results = people.map(person => {
     const rule = byId.get(person.userId);
-    const reason = !rule ? "unregistered" : person.missingName ? "missing-name"
+    const reason = person.isDeleted ? "deleted-account" : !rule ? "unregistered" : person.missingName ? "missing-name"
       : person.names.some(name => name !== rule.username) ? "name-mismatch" : null;
     const fields = { required: [], optional: [] };
     if (!reason) {
@@ -17,7 +17,7 @@ function evaluateGderTags(people, tagText, rules) {
           if (group[kind].text) fields[kind].push(field(group[kind].text));
         }
       }
-    } else if (Number.isSafeInteger(person.userId) && person.userId > 0 &&
+    } else if (!person.isDeleted && Number.isSafeInteger(person.userId) && person.userId > 0 &&
         !person.missingName && person.names.length === 1) {
       const name = person.names[0];
       const parts = name.split(" ");

@@ -79,6 +79,51 @@ test('prefixes never infer a guest when web ownership identifies someone else', 
   assert.equal(report.level, 'ok');
 });
 
+test('deleted guests require manual verification without generating library or placeholder tags', () => {
+  for (const id of [2, 99]) {
+    const report = check(set({ tags: 'shared_tag sharedoptional',
+      related_users: [{ id, username: 'Guest', is_deleted: true }],
+      beatmaps: [map({ owners: [{ id, username: 'Guest' }] })] }));
+    const guest = report.results[1];
+    assert.equal(report.level, 'warn');
+    assert.equal(guest.reason, 'deleted-account');
+    assert.equal(guest.level, 'warn');
+    for (const kind of ['required', 'optional']) assert.deepEqual(array(guest.fields[kind]), []);
+    assert.deepEqual(array(guest.missingRequired), []);
+    assert.deepEqual(array(guest.missingOptional), []);
+  }
+});
+
+test('explicit deletion flags take priority over placeholder names for hosts and guests', () => {
+  const username = 'DeletedUser_2';
+  const guest = check(set({ related_users: [{ id: 2, username, is_deleted: false }],
+    beatmaps: [map({ owners: [{ id: 2, username }] })] })).results[1];
+  assert.equal(guest.isDeleted, false);
+  assert.notEqual(guest.reason, 'deleted-account');
+  assert.deepEqual(array(guest.missingRequired), ['deleteduser_2']);
+  const host = check(set({ user: { id: 1, username: 'Host', is_deleted: true }, beatmaps: [] })).results[0];
+  assert.equal(host.reason, 'deleted-account');
+  assert.equal(host.level, 'warn');
+  const relatedHost = check(set({ related_users: [{ id: 1, is_deleted: true }], beatmaps: [] })).results[0];
+  assert.equal(relatedHost.reason, 'deleted-account');
+});
+
+test('missing deletion flags fall back only to the complete DeletedUser_numeric format', () => {
+  for (const username of ['DeletedUser_19901680', 'deleteduser_12337864']) {
+    const guest = check(set({ beatmaps: [map({ owners: [{ id: 99, username }] })] })).results[1];
+    assert.equal(guest.reason, 'deleted-account');
+    assert.equal(guest.level, 'warn');
+    assert.deepEqual(array(guest.fields.required), []);
+  }
+  for (const username of ['DeletedUser_', 'DeletedUser_example', 'DeletedUser_123_extra', 'XDeletedUser_123']) {
+    const guest = check(set({ beatmaps: [map({ owners: [{ id: 99, username }] })] })).results[1];
+    assert.equal(guest.reason, 'unregistered');
+  }
+  const fallback = check(set({ related_users: [{ id: 99, username: 'DeletedUser_99' }],
+    beatmaps: [map({ owners: [], user_id: 99 })] })).results[1];
+  assert.equal(fallback.reason, 'deleted-account');
+});
+
 test('related users can resolve names when owner details are omitted; creator alone cannot', () => {
   const report = check(set({ related_users: [{ id: 2, username: 'Guest' }],
     beatmaps: [map({ owners: [], user_id: 2 })] }));

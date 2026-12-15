@@ -259,7 +259,8 @@ function renderGderDialog(state) {
     }
     nameCell.append(name);
     if (result.reason) {
-      const reason = result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
+      const reason = result.reason === "deleted-account" ? label("削除されたアカウントです。", "This account has been deleted.")
+        : result.reason === "unregistered" ? label("ライブラリーに登録されていないユーザー名です。", "This username is not registered in the library.")
         : result.reason === "missing-name" ? label("ユーザー名を取得できません", "Username unavailable")
           : label("ライブラリーに登録されたユーザー名と異なります。直近でユーザー名が変更された可能性があります。", "The username differs from the library entry. It may have changed recently.");
       nameCell.append(element("small", reason, "mh-gder-warn"));
@@ -267,6 +268,11 @@ function renderGderDialog(state) {
     row.append(nameCell);
     for (const kind of ["required", "optional"]) {
       const cell = element("td");
+      if (result.reason === "deleted-account") {
+        cell.append(element("small", label("手動確認してください。", "Please verify manually."), "mh-gder-warn"));
+        row.append(cell);
+        continue;
+      }
       if (!result.fields[kind].length && !(kind === "optional" && result.reason)) cell.append(element("span", "-", "mh-gder-empty"));
       else for (const field of result.fields[kind]) {
         const line = element("div");
