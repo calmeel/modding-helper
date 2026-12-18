@@ -3981,35 +3981,6 @@ const GDER_TAG_RULES = [
     }
   },
   {
-    "userId": 13525805,
-    "username": "Hivan111",
-    "diffNamePrefixes": [
-      "Hivan's"
-    ],
-    "guestOnly": {
-      "required": {
-        "text": "hivan111",
-        "tags": [
-          "hivan111"
-        ]
-      },
-      "optional": {
-        "text": "",
-        "tags": []
-      }
-    },
-    "hostOrGuest": {
-      "required": {
-        "text": "",
-        "tags": []
-      },
-      "optional": {
-        "text": "",
-        "tags": []
-      }
-    }
-  },
-  {
     "userId": 14102976,
     "username": "Hivie",
     "diffNamePrefixes": [
@@ -5030,6 +5001,36 @@ const GDER_TAG_RULES = [
         "text": "kawaiibass",
         "tags": [
           "kawaiibass"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    }
+  },
+  {
+    "userId": 920861,
+    "username": "-Kazu-",
+    "diffNamePrefixes": [
+      "Kazu's",
+      "Kiel's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "-kazu-",
+        "tags": [
+          "-kazu-"
         ]
       },
       "optional": {
@@ -10546,6 +10547,37 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 1603962,
+    "username": "Touche",
+    "diffNamePrefixes": [
+      "Touche's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "touche",
+        "tags": [
+          "touche"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "t_o_u_c_h_e",
+        "tags": [
+          "t_o_u_c_h_e"
+        ]
+      }
+    }
+  },
+  {
     "userId": 5146144,
     "username": "Tsukani",
     "diffNamePrefixes": [
@@ -10571,6 +10603,37 @@ const GDER_TAG_RULES = [
       "optional": {
         "text": "",
         "tags": []
+      }
+    }
+  },
+  {
+    "userId": 13525805,
+    "username": "-UCHIDAYO-",
+    "diffNamePrefixes": [
+      "Hivan's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "-uchidayo-",
+        "tags": [
+          "-uchidayo-"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "hivan111",
+        "tags": [
+          "hivan111"
+        ]
       }
     }
   },

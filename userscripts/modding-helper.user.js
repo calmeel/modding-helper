@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modding Helper — taiko mapset check
 // @namespace    https://github.com/calmeel/modding-helper
-// @version      0.2.1
+// @version      0.2.2
 // @updateURL    https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @downloadURL  https://calmeel.github.io/modding-helper/userscripts/modding-helper.user.js
 // @description  Check genre, language, mapper and FA Tags across all modes and open taiko difficulties in Modding Helper.
@@ -4108,35 +4108,6 @@
       }
     },
     {
-      "userId": 13525805,
-      "username": "Hivan111",
-      "diffNamePrefixes": [
-        "Hivan's"
-      ],
-      "guestOnly": {
-        "required": {
-          "text": "hivan111",
-          "tags": [
-            "hivan111"
-          ]
-        },
-        "optional": {
-          "text": "",
-          "tags": []
-        }
-      },
-      "hostOrGuest": {
-        "required": {
-          "text": "",
-          "tags": []
-        },
-        "optional": {
-          "text": "",
-          "tags": []
-        }
-      }
-    },
-    {
       "userId": 14102976,
       "username": "Hivie",
       "diffNamePrefixes": [
@@ -5157,6 +5128,36 @@
           "text": "kawaiibass",
           "tags": [
             "kawaiibass"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
+      "userId": 920861,
+      "username": "-Kazu-",
+      "diffNamePrefixes": [
+        "Kazu's",
+        "Kiel's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "-kazu-",
+          "tags": [
+            "-kazu-"
           ]
         },
         "optional": {
@@ -10673,6 +10674,37 @@
       }
     },
     {
+      "userId": 1603962,
+      "username": "Touche",
+      "diffNamePrefixes": [
+        "Touche's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "touche",
+          "tags": [
+            "touche"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "t_o_u_c_h_e",
+          "tags": [
+            "t_o_u_c_h_e"
+          ]
+        }
+      }
+    },
+    {
       "userId": 5146144,
       "username": "Tsukani",
       "diffNamePrefixes": [
@@ -10698,6 +10730,37 @@
         "optional": {
           "text": "",
           "tags": []
+        }
+      }
+    },
+    {
+      "userId": 13525805,
+      "username": "-UCHIDAYO-",
+      "diffNamePrefixes": [
+        "Hivan's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "-uchidayo-",
+          "tags": [
+            "-uchidayo-"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "hivan111",
+          "tags": [
+            "hivan111"
+          ]
         }
       }
     },
@@ -12327,6 +12390,7 @@
       #modding-helper-gder-dialog h2 { margin:0; font-size:18px; color:#fff; white-space:nowrap; }
       #modding-helper-gder-dialog .mh-gder-legend { font-size:12px; }
       #modding-helper-gder-dialog .mh-gder-author { font-size:11px; color:#b0bec7; white-space:nowrap; }
+      #modding-helper-gder-dialog .mh-gder-author a { text-decoration:none; }
       #modding-helper-gder-dialog h3 { margin:20px 0 10px; font-size:15px; color:#fff; }
       #modding-helper-gder-dialog button { padding:5px 12px; border:1px solid #ffffff30;
         border-radius:6px; color:#fff; background:#ffffff0d; cursor:pointer; font:inherit; flex-shrink:0; }
