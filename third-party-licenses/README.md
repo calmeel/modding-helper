@@ -38,7 +38,7 @@ lazy-val includes a clearly identified downstream MIT supplement based on its pu
 | universalify | 2.0.1 | MIT | [Full notice](npm/universalify@2.0.1.txt) |
 | util-deprecate | 1.0.2 | MIT | [Full notice](npm/util-deprecate@1.0.2.txt) |
 
-Electron **45.2.3**: [MIT license](electron/LICENSE.txt). The Windows app also includes
+Electron **45.8.2**: [MIT license](electron/LICENSE.txt). The Windows app also includes
 the runtime-supplied Chromium/component notices unchanged at
 `resources/third-party-licenses/electron/LICENSES.chromium.html`.
 

@@ -103,7 +103,7 @@
     }
   },
   "devDependencies": {
-    "electron": "^45.2.3",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.1",
     "png-to-ico": "^3.0.2",
     "read-excel-file": "9.3.25",
