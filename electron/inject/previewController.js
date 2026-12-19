@@ -1,3 +1,22 @@
+// 表示・コピー用の整数化だけを行い、再生や描画が使う内部時刻は変更しない。
+function formatElectronPreviewTime(ms, displayMode) {
+  if (!isFinite(ms)) ms = 0;
+  var negative;
+  if (displayMode === 'lazer') {
+    // TimeSpan と同じ100ns単位へ変換し、符号と絶対値を分けて整形する。
+    var ticks = Math.trunc(ms * 10000);
+    negative = ticks < 0;
+    ms = Math.trunc(Math.abs(ticks) / 10000);
+  } else {
+    ms = roundOffsetToEven(ms);
+    negative = ms < 0;
+    ms = Math.abs(ms);
+  }
+  var pad = function(n, width) { return String(n).padStart(width, '0'); };
+  return (negative ? '-' : '') + pad(Math.floor(ms / 60000), 2) + ':' +
+    pad(Math.floor((ms % 60000) / 1000), 2) + ':' + pad(ms % 1000, 3);
+}
+
 // プレビューの再生・描画・設定を連携し、入力操作はpreviewInputに委譲する。
 function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody, loadSettingsBody,
   text: electronText, playback, getSpreadTime, getPanelMode,
@@ -479,10 +498,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var a = window.__loadedAudio;
       return a && a.durationMs > 0 ? a.durationMs : 0;
     };
-    var pad = function (n, w) { n = String(Math.floor(n)); while (n.length < w) n = '0' + n; return n; };
     var fmtSpreadTime = function (ms) {
-      if (!isFinite(ms) || ms < 0) ms = 0;
-      return pad(ms / 60000, 2) + ':' + pad((ms % 60000) / 1000, 2) + ':' + pad(ms % 1000, 3);
+      return formatElectronPreviewTime(ms, options.displayMode);
     };
 
     /* タイムスタンプをクリップボードへ。
@@ -496,7 +513,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         text = fmtSpreadTime(sorted[0].time) + ' (' + nums + ') - ';
       } else {
         var t = getSpreadTime();
-        if (t == null || !isFinite(t) || t < 0) t = 0;
+        if (t == null || !isFinite(t)) t = 0;
         text = fmtSpreadTime(t) + ' - ';
       }
       if (!window.electronAPI || !window.electronAPI.copyText) return;
