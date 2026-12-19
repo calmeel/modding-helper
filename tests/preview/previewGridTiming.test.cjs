@@ -192,3 +192,16 @@ test('lazer computes the playback multiplier before selecting the previous secti
   assert.equal(seek('lazer', 2000, points, 4, 1, 1, true), 2100, 'forward boundary limit remains active');
   assert.equal(seek('stable', 2000, points, 4, 1, 1, true), 2500, 'stable still crosses the next boundary');
 });
+
+test('preview seeks accept every divisor through 192 in both display modes', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 200.25 }];
+  for (const mode of ['stable', 'lazer']) {
+    for (let divisor = 1; divisor <= 192; divisor++) {
+      const forward = seek(mode, 1000, points, divisor, 1);
+      const backward = seek(mode, 1000, points, divisor, -1);
+      assert.ok(forward > 1000, `${mode} 1/${divisor} forward: ${forward}`);
+      assert.ok(backward < 1000, `${mode} 1/${divisor} backward: ${backward}`);
+    }
+  }
+});

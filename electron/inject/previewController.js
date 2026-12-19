@@ -49,10 +49,33 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     });
 
     /* 表示状態: スナップ分割・ズーム(pxPerMs)・再生速度 */
-    var SP_SNAP_DIVS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16];
+    var SP_SNAP_GROUPS = {
+      common: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16],
+      uncommon: [10, 11, 13, 14, 15, 17, 18, 19, 20, 21, 24, 27, 28, 30, 32, 36, 48]
+    };
+    SP_SNAP_GROUPS.uncommon = SP_SNAP_GROUPS.common.concat(SP_SNAP_GROUPS.uncommon)
+      .sort(function (a, b) { return a - b; });
+    var spSnapGroupName = 'common';
+    var spSnapValues = { common: 4, uncommon: 10, all: null };
+    var SP_SNAP_DIVS = SP_SNAP_GROUPS.common;
     var SP_WHEEL_SNAP_DIVS = [1, 2, 4, 8, 16];
     var spSnap = 4;
     try { var sn = parseInt(localStorage.getItem('moddingHelperPreviewSnap'), 10); if (SP_SNAP_DIVS.indexOf(sn) >= 0) spSnap = sn; } catch (e) {}
+    spSnapValues.common = spSnap;
+    try {
+      var savedSnaps = JSON.parse(localStorage.getItem('moddingHelperPreviewSnapGroups'));
+      if (savedSnaps) {
+        Object.keys(spSnapValues).forEach(function (name) {
+          var value = savedSnaps[name];
+          if (Number.isInteger(value) && value >= 1 && value <= 192 &&
+              (name === 'all' || SP_SNAP_GROUPS[name].indexOf(value) >= 0)) spSnapValues[name] = value;
+        });
+        if (Object.prototype.hasOwnProperty.call(spSnapValues, savedSnaps.group)) spSnapGroupName = savedSnaps.group;
+      }
+    } catch (e) {}
+    if (spSnapValues.all === null && spSnapGroupName === 'all') spSnapValues.all = spSnap;
+    spSnap = spSnapValues[spSnapGroupName];
+    SP_SNAP_DIVS = SP_SNAP_GROUPS[spSnapGroupName] || [];
     var spPlaybackRate = 1;
     try { var pr = parseFloat(localStorage.getItem('moddingHelperPreviewRate')); if (pr === 0.25 || pr === 0.5 || pr === 0.75 || pr === 1 || pr === 1.5) spPlaybackRate = pr; } catch (e) {}
     /* Test: ゲーム画面表示（SV/BPM/SliderMultiplier を反映した実機同等のスクロール） */
@@ -144,22 +167,41 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     };
     /* ビートスナップ: ドラッグ / マウスホイールで変更（osu!エディタ風）。表示と同期 */
     var spSnapSlider = spBar.querySelector('#etb-spread-snap-slider');
-    if (spSnapSlider) spSnapSlider.max = String(SP_SNAP_DIVS.length - 1);
+    var spSnapGroup = spBar.querySelector('#etb-spread-snap-group');
+    var spSnapInput = spBar.querySelector('#etb-spread-snap-input');
     var updateSnapUi = function () {
       var el = document.getElementById('etb-spread-snap-val');
-      if (el) el.textContent = '1/' + spSnap;
+      if (el) el.textContent = spSnapGroupName === 'all' ? '1/' : '1/' + spSnap;
+      spSnapGroup.value = spSnapGroupName;
+      spSnapSlider.hidden = spSnapGroupName === 'all';
+      spSnapInput.hidden = spSnapGroupName !== 'all';
+      spSnapInput.value = String(spSnap);
+      spSnapInput.setCustomValidity('');
+      spSnapSlider.max = String(Math.max(0, SP_SNAP_DIVS.length - 1));
       var idx = SP_SNAP_DIVS.indexOf(spSnap);
       if (spSnapSlider && idx >= 0) spSnapSlider.value = String(idx);
+    };
+    var saveSnap = function () {
+      spSnapValues[spSnapGroupName] = spSnap;
+      try { localStorage.setItem('moddingHelperPreviewSnap', String(spSnap)); } catch (e) {}
+      try { localStorage.setItem('moddingHelperPreviewSnapGroups', JSON.stringify(Object.assign({ group: spSnapGroupName }, spSnapValues))); } catch (e) {}
     };
     var setSnapByIndex = function (i) {
       i = Math.max(0, Math.min(SP_SNAP_DIVS.length - 1, i));
       spSnap = SP_SNAP_DIVS[i];
-      try { localStorage.setItem('moddingHelperPreviewSnap', String(spSnap)); } catch (e) {}
+      saveSnap();
       updateSnapUi();
     };
     var stepSnap = function (direction) {
+      if (spSnapGroupName === 'all') {
+        spSnap = Math.max(1, Math.min(192, spSnap + direction));
+        saveSnap();
+        updateSnapUi();
+        return;
+      }
       // スライダーで選んだ特殊分割からも、回転方向の次の通常分割へ移る。
-      var candidates = direction > 0 ? SP_WHEEL_SNAP_DIVS : SP_WHEEL_SNAP_DIVS.slice().reverse();
+      var wheelDivs = spSnapGroupName === 'common' ? SP_WHEEL_SNAP_DIVS : SP_SNAP_DIVS;
+      var candidates = direction > 0 ? wheelDivs : wheelDivs.slice().reverse();
       for (var i = 0; i < candidates.length; i++) {
         if (direction > 0 ? candidates[i] > spSnap : candidates[i] < spSnap) {
           setSnapByIndex(SP_SNAP_DIVS.indexOf(candidates[i]));
@@ -168,6 +210,34 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       }
     };
     var spSnapEl = spBar.querySelector('#etb-spread-snap2');
+    spSnapGroup.addEventListener('change', function () {
+      if (spSnapGroup.value === 'all' && spSnapValues.all === null) spSnapValues.all = spSnap;
+      spSnapGroupName = spSnapGroup.value;
+      SP_SNAP_DIVS = SP_SNAP_GROUPS[spSnapGroupName] || [];
+      spSnap = spSnapValues[spSnapGroupName];
+      saveSnap();
+      updateSnapUi();
+    });
+    spSnapGroup.addEventListener('wheel', function (e) { e.stopPropagation(); });
+    spSnapInput.addEventListener('input', function () {
+      var value = Number(spSnapInput.value);
+      if (Number.isInteger(value) && value >= 1 && value <= 192) {
+        spSnapInput.setCustomValidity('');
+        spSnap = value;
+        saveSnap();
+      } else spSnapInput.setCustomValidity(electronText('electronSnapIntegerHint'));
+    });
+    spSnapInput.addEventListener('change', function () {
+      if (!spSnapInput.checkValidity()) spSnapInput.reportValidity();
+    });
+    spSnapInput.addEventListener('blur', updateSnapUi);
+    spSnapInput.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        if (spSnapInput.checkValidity()) spSnapInput.blur();
+        else spSnapInput.reportValidity();
+      }
+    });
     if (spSnapEl) spSnapEl.addEventListener('wheel', function (e) {
       if (e.deltaY !== 0) stepSnap(e.deltaY < 0 ? 1 : -1); // 上スクロール=細かく(分割大)
       e.preventDefault();

@@ -37,8 +37,17 @@ function createElectronPreviewLayout(outBody, electronText) {
       electronText('electronSnapControlHint') + '">' +
     '<span id="etb-spread-snap-text" data-i18n="electronBeatSnapDivisor">' +
       electronText('electronBeatSnapDivisor') + '</span> ' +
-    '<input type="range" class="etb-spread-snap-slider" id="etb-spread-snap-slider" min="0" step="1">' +
+    '<span class="etb-spread-snap-controls"><span class="etb-spread-snap-row">' +
+    '<input type="range" aria-labelledby="etb-spread-snap-text" class="etb-spread-snap-slider" id="etb-spread-snap-slider" min="0" step="1">' +
     '<span class="etb-spread-snap-val" id="etb-spread-snap-val">1/4</span>' +
+    '<input type="number" id="etb-spread-snap-input" aria-labelledby="etb-spread-snap-text" min="1" max="192" step="1" required hidden>' +
+    '</span><select id="etb-spread-snap-group" aria-labelledby="etb-spread-snap-text">' +
+    '<option value="common" id="etb-spread-snap-common" data-i18n="electronSnapCommon">' +
+      electronText('electronSnapCommon') + '</option>' +
+    '<option value="uncommon" id="etb-spread-snap-uncommon" data-i18n="electronSnapUncommon">' +
+      electronText('electronSnapUncommon') + '</option>' +
+    '<option value="all" id="etb-spread-snap-all" data-i18n="electronSnapAll">' +
+      electronText('electronSnapAll') + '</option></select></span>' +
     '</span>' +
     '</span>';
   spPanel.appendChild(spBar);

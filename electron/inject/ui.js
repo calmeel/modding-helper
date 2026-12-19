@@ -233,6 +233,9 @@
           var settingsBtn = document.getElementById('toggleTabSettings');
           if (settingsBtn) settingsBtn.setAttribute('aria-label', electronText('electronSettings'));
           set('etb-spread-snap-text',    'electronBeatSnapDivisor');
+          set('etb-spread-snap-common', 'electronSnapCommon');
+          set('etb-spread-snap-uncommon', 'electronSnapUncommon');
+          set('etb-spread-snap-all', 'electronSnapAll');
           set('etb-spread-sfx-text',     'electronHitSounds');
           set('etb-spread-note-info-label', 'electronNoteInfo');
           set('etb-spread-note-info-none', 'electronNoteInfoNone');

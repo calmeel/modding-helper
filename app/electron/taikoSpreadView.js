@@ -232,8 +232,11 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
     // 最初の赤線を起点に、手前の表示範囲へも同じグリッドを延長する。
     const firstT = i === 0 ? leftTime : Math.max(segStart, leftTime);
     let j = Math.ceil((firstT - segStart) / step - 1e-6);
+    // 細分割線を省略する倍率では、非表示の位置を走査しない。
+    const stride = drawMinor ? 1 : snap;
+    if (!drawMinor) j = Math.ceil(j / snap) * snap;
     let guard = 0;
-    for (; ; j++) {
+    for (; ; j += stride) {
       if (++guard > 6000) break;
       const t = segStart + j * step;
       if (t > lastT) break;
