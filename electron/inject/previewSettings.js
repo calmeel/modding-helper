@@ -158,6 +158,35 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
     judgementSection.appendChild(judgementSelect);
     previewSettingsBody.appendChild(judgementSection);
 
+    var beatIndicatorSection = document.createElement('div');
+    beatIndicatorSection.className = 'etb-sfx-settings etb-settings-row';
+    var beatIndicatorTitle = document.createElement('div');
+    beatIndicatorTitle.id = 'etb-preview-beat-indicator-title';
+    beatIndicatorTitle.className = 'etb-sfx-settings-title';
+    beatIndicatorTitle.textContent = electronText('electronBeatIndicator');
+    beatIndicatorSection.appendChild(beatIndicatorTitle);
+    var beatIndicatorSelect = document.createElement('select');
+    beatIndicatorSelect.id = 'etb-preview-beat-indicator';
+    beatIndicatorSelect.className = 'etb-settings-select';
+    beatIndicatorSelect.setAttribute('aria-labelledby', beatIndicatorTitle.id);
+    [
+      { value: 'flash', key: 'electronBeatIndicatorFlash' },
+      { value: 'dot', key: 'electronBeatIndicatorDot' }
+    ].forEach(function(opt) {
+      var item = document.createElement('option');
+      item.value = opt.value;
+      item.selected = options.beatIndicator === opt.value;
+      item.setAttribute('data-i18n', opt.key);
+      item.textContent = electronText(opt.key);
+      beatIndicatorSelect.appendChild(item);
+    });
+    beatIndicatorSelect.addEventListener('change', function() {
+      options.beatIndicator = beatIndicatorSelect.value === 'dot' ? 'dot' : 'flash';
+      try { localStorage.setItem('moddingHelperPreviewBeatIndicator', options.beatIndicator); } catch (e) {}
+    });
+    beatIndicatorSection.appendChild(beatIndicatorSelect);
+    previewSettingsBody.appendChild(beatIndicatorSection);
+
     /* Diff の表示/非表示（読み込み中の譜面に応じて動的生成） */
     var diffVisSection = document.createElement('div');
     diffVisSection.className = 'etb-sfx-settings';

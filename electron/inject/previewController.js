@@ -22,6 +22,10 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
   text: electronText, playback, getSpreadTime, getPanelMode,
   getViewMode, setViewMode, applyViewModeUi, getTagDisplayMode, setTagDisplayMode, redrawMetadata }) {
   var options = {};
+  options.beatIndicator = 'flash';
+  try {
+    if (localStorage.getItem('moddingHelperPreviewBeatIndicator') === 'dot') options.beatIndicator = 'dot';
+  } catch (e) {}
   options.displayMode = 'stable';
   try {
     if (localStorage.getItem('moddingHelperPreviewDisplayMode') === 'lazer') options.displayMode = 'lazer';
@@ -500,15 +504,32 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var updateSpreadMeterUi = function (diffs, curMs) {
       var el = document.getElementById('etb-spread-meter');
       if (!el) return;
-      var red = spreadRefRed(diffs || []);
+      // 下部タイムラインと同じ、表示中の選択レーンを参照する。
+      var diff = diffs[Math.min(spSoundLane, diffs.length - 1)];
+      var red = diff ? diff.red : null;
       var pos = window.getTaikoMeasureBeat
         ? window.getTaikoMeasureBeat(red, curMs)
         : null;
       var value = pos ? (pos.measure + ':' + pos.beat) : '--:--';
       if (el.textContent !== value) el.textContent = value;
-      var title = electronText('electronMeasureBeat');
-      if (pos) title += ' · ' + pos.meter + '/4';
-      if (el.title !== title) el.title = title;
+      var signature = document.getElementById('etb-spread-meter-signature');
+      var signatureText = pos ? pos.meter + '/4' : '--/4';
+      if (signature.textContent !== signatureText) signature.textContent = signatureText;
+      var indicators = document.getElementById('etb-spread-beat-indicators');
+      var dotMode = options.beatIndicator === 'dot';
+      indicators.classList.toggle('is-dot', dotMode);
+      var lights = indicators.children;
+      var count = pos ? Math.min(8, pos.meter) : 0;
+      // 先頭の四角は小節頭専用。上限を超える拍は2〜8番目を繰り返す。
+      var active = pos ? (pos.beat === 0 ? 0 : 1 + (pos.beat - 1) % 7) : -1;
+      // 再生位置から明るさを決めるため、停止・シーク・速度変更でも拍とずれない。
+      var flash = pos ? (dotMode ? 1 : Math.max(0, 1 - pos.beatElapsed / Math.min(400, pos.beatLength))) : 0;
+      for (var i = 0; i < lights.length; i++) {
+        lights[i].hidden = i >= count;
+        lights[i].classList.toggle('active', i === active);
+        lights[i].classList.toggle('downbeat', i === 0);
+        lights[i].style.setProperty('--beat-flash', i === active ? flash.toFixed(3) : '0');
+      }
     };
     /* ── 音楽付き再生（スペースキー。osu! には同期しない） ──
        `<audio>` ではなく「デコード済み PCM を AudioContext で鳴らす」方式にしている。
@@ -660,9 +681,9 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       var curTime = getSpreadTime();
       /* 100%の基準速度は、非表示設定に左右されない全Diffから決める。 */
       updateSpreadBaseSpeed(allDiffs);
-      updateSpreadMeterUi(allDiffs, curTime);
       /* 非表示Diffを除外（レーンは上に詰まる）。両処理・描画で同じ配列を使う */
       var diffs = getVisibleSpreadDiffs(allDiffs);
+      updateSpreadMeterUi(diffs, curTime);
       /* 効果音（音楽再生中のみ、先読みスケジュール） */
       hitSounds.schedule(diffs, {
         playing: playback.audioPlaying && !spAudio.paused,

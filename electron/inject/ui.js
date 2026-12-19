@@ -218,6 +218,7 @@
           set('etb-tagdisplay-text',      'electronTagDisplayText');
           set('etb-tagdisplay-buttons',   'electronTagDisplayButtons');
           set('etb-preview-judgement-title', 'electronJudgementLine');
+          set('etb-preview-beat-indicator-title', 'electronBeatIndicator');
           set('etb-diffvis-title',         'electronShownDiffs');
           set('etb-diffvis-none',          'electronNoBeatmapLoaded');
           set('etb-title-checklist',
@@ -233,6 +234,8 @@
           var settingsBtn = document.getElementById('toggleTabSettings');
           if (settingsBtn) settingsBtn.setAttribute('aria-label', electronText('electronSettings'));
           set('etb-spread-snap-text',    'electronBeatSnapDivisor');
+          set('etb-spread-meter-label', 'electronTimeSignature');
+          set('etb-spread-meter-position-label', 'electronMeasureBeat');
           set('etb-spread-snap-common', 'electronSnapCommon');
           set('etb-spread-snap-uncommon', 'electronSnapUncommon');
           set('etb-spread-snap-all', 'electronSnapAll');
@@ -254,7 +257,6 @@
           set('etb-sfx-offset-label',    'electronHitSoundOffset');
           if (preview && preview.refreshSoundLabels) preview.refreshSoundLabels();
 
-          setTitle('etb-spread-meter', 'electronMeasureBeat');
           setTitle('etb-spread-snap2', 'electronSnapControlHint');
           setTitle('etb-sb-time',      'electronCopyTimeHint');
           setTitle('etb-sb-progress',  'electronSeekHint');

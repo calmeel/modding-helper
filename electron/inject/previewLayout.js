@@ -31,8 +31,15 @@ function createElectronPreviewLayout(outBody, electronText) {
       electronText('electronNoteInfoSnap') + '</option></select></label>' +
     /* 右: 小節/拍 + ビートスナップ(ドラッグ/マウスホイールで変更) */
     '<span class="etb-spread-right">' +
-    '<span class="etb-spread-meter" id="etb-spread-meter" data-i18n-title="electronMeasureBeat" title="' +
-      electronText('electronMeasureBeat') + '">--:--</span>' +
+    '<span class="etb-spread-meter-panel">' +
+    '<span class="etb-spread-meter-info">' +
+    '<span><span id="etb-spread-meter-label" data-i18n="electronTimeSignature">' +
+      electronText('electronTimeSignature') + '</span> <span id="etb-spread-meter-signature">--/4</span></span>' +
+    '<span><span id="etb-spread-meter-position-label" data-i18n="electronMeasureBeat">' +
+      electronText('electronMeasureBeat') + '</span> <span id="etb-spread-meter">--:--</span></span>' +
+    '</span><span class="etb-spread-beat-indicators" id="etb-spread-beat-indicators" aria-hidden="true">' +
+    Array.from({ length: 8 }, function () { return '<span class="etb-spread-beat-light" hidden></span>'; }).join('') +
+    '</span></span>' +
     '<span class="etb-spread-snap2" id="etb-spread-snap2" data-i18n-title="electronSnapControlHint" title="' +
       electronText('electronSnapControlHint') + '">' +
     '<span id="etb-spread-snap-text" data-i18n="electronBeatSnapDivisor">' +

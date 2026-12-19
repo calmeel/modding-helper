@@ -236,6 +236,8 @@ function getTaikoMeasureBeat(red, time) {
   const beatIndex = Math.floor((time - point.time) / point.beatLength + 1e-7);
   const measure = Math.floor(beatIndex / meter);
   const beat = beatIndex - measure * meter;
-  return { measure, beat, meter };
+  return { measure, beat, meter,
+    beatElapsed: Math.max(0, time - (point.time + beatIndex * point.beatLength)),
+    beatLength: point.beatLength };
 }
 
