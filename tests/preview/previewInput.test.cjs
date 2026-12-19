@@ -302,6 +302,18 @@ test('wheel seeking supplies playback state for stable lookahead boundary select
   }
 });
 
+test('stable wheel seeking rounds a fractional audio or manual position before seeking', () => {
+  for (const playing of [false, true]) {
+    const f = fixture();
+    f.playback.manualTime = 1062.5;
+    f.audio.currentTime = 1.0625;
+    f.audio.paused = !playing;
+    f.canvas.fire('wheel', { deltaY: 1 });
+    assert.equal(f.playback.manualTime, 1125);
+    if (playing) assert.equal(f.audio.currentTime, 1.125);
+  }
+});
+
 test('double click and progress dragging align audio and clamp progress outside the bar', () => {
   const f = fixture();
   f.audio.paused = false;

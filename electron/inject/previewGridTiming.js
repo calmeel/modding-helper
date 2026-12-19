@@ -67,6 +67,8 @@ function createElectronPreviewGridTiming() {
 
   return function calculateGridSeekTime({ displayMode, currentTime, timingPoints, beatDivisor,
     direction, amount = 1, isPlaying = false }) {
+    // stable のホイール基準は整数ms。赤線検索・候補比較にも同じ偶数丸め後の時刻を使う。
+    if (displayMode !== 'lazer') currentTime = roundOffsetToEven(currentTime);
     var fallback = currentTime + direction * amount * 100;
     if (!timingPoints || !timingPoints.length || !(beatDivisor > 0) || !Number.isFinite(beatDivisor)) return fallback;
     var data = prepare(timingPoints);

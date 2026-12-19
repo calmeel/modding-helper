@@ -28,6 +28,36 @@ test('preview grid seeking distinguishes stable and lazer at timing boundaries',
   }
 });
 
+test('stable rounds the wheel reference time to even before computing either direction', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 500 }];
+  for (const playing of [false, true]) {
+    assert.equal(seek('stable', 1062.5, points, 4, 1, 1, playing), 1125);
+    assert.equal(seek('stable', 1062.5, points, 4, -1, 1, playing), 875);
+  }
+  assert.equal(seek('stable', 1187.49, points), 1250);
+  assert.equal(seek('stable', 1187.5, points), 1375, 'odd midpoint rounds up to the even integer');
+  assert.equal(seek('stable', -187.5, points), -125, 'negative midpoint also rounds to even');
+  assert.equal(seek('stable', 1000.5, []), 1100, 'fallback starts from the integer reference too');
+});
+
+test('stable uses the rounded reference for fractional boundaries and BPM lookahead', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 500 }, { time: 1100.75, beatLength: 800 }];
+  assert.equal(seek('stable', 1100.6, points), 1300, 'origin lookup uses 1101 rather than 1100.6');
+  const lookahead = [{ time: 0, beatLength: 500 }, { time: 1100, beatLength: 1000 }];
+  assert.equal(seek('stable', 1095.49, lookahead), 1250);
+  assert.equal(seek('stable', 1095.5, lookahead), 1375, 'lookahead uses the same rounded clock');
+});
+
+test('lazer continues to use its fractional clock for seeking and the no-op tolerance', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 500 }];
+  assert.equal(seek('lazer', 999.49, points), 1000, 'do not round into the 0.5ms no-op tolerance');
+  assert.equal(seek('lazer', 999.5, points), 1125);
+  assert.equal(seek('lazer', 1000.5, []), 1100.5);
+});
+
 test('stable keeps its integer grid differences while lazer retains double times', () => {
   const seek = runtime();
   const red = [{ time: 1038, beatLength: 297.029702970297 }];
