@@ -3,6 +3,31 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
   options, display, events, sounds, constants }) {
   /* 設定画面「プレビュータブ設定」カードに Diff順 / 効果音の種類・音量 を追加 */
   if (typeof previewSettingsBody !== 'undefined' && previewSettingsBody) {
+    var displayModeSection = document.createElement('div');
+    displayModeSection.className = 'etb-sfx-settings etb-settings-row';
+    var displayModeTitle = document.createElement('div');
+    displayModeTitle.id = 'etb-preview-display-mode-title';
+    displayModeTitle.className = 'etb-sfx-settings-title';
+    displayModeTitle.textContent = electronText('electronPreviewDisplayMode');
+    displayModeSection.appendChild(displayModeTitle);
+    var displayModeSelect = document.createElement('select');
+    displayModeSelect.id = 'etb-preview-display-mode';
+    displayModeSelect.className = 'etb-settings-select';
+    displayModeSelect.setAttribute('aria-labelledby', displayModeTitle.id);
+    ['stable', 'lazer'].forEach(function(mode) {
+      var item = document.createElement('option');
+      item.value = mode;
+      item.textContent = 'osu!' + mode;
+      item.selected = mode === options.displayMode;
+      displayModeSelect.appendChild(item);
+    });
+    displayModeSelect.addEventListener('change', function() {
+      options.displayMode = displayModeSelect.value === 'lazer' ? 'lazer' : 'stable';
+      try { localStorage.setItem('moddingHelperPreviewDisplayMode', options.displayMode); } catch (e) {}
+    });
+    displayModeSection.appendChild(displayModeSelect);
+    previewSettingsBody.appendChild(displayModeSection);
+
     /* Diff順（難→易 / 易→難）の切替 */
     var diffOrderSection = document.createElement('div');
     diffOrderSection.className = 'etb-sfx-settings etb-settings-row';

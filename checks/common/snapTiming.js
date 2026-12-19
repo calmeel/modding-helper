@@ -288,6 +288,11 @@ function getStableWheelSeekInteger(
     timingPointIndex
   );
   const snapLength = timingPoint.beatLength / beatSnap;
+  return getStableWheelSeekIntegerAtOffset(targetTime, referenceTime, timingOffset, snapLength);
+}
+
+// Preview seeking can reuse the candidate calculation with a cached origin.
+function getStableWheelSeekIntegerAtOffset(targetTime, referenceTime, timingOffset, snapLength) {
   const relative = targetTime - timingOffset;
   const baseIndex = relative < 0
     ? Math.trunc(relative / snapLength) - 1

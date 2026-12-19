@@ -640,6 +640,10 @@ app.whenReady().then(async () => {
   await evaluate(main, `(() => {
     document.getElementById('toggleTabSettings').click();
     document.getElementById('etb-preview-transparent-sliders-cb').click();
+    const previewDisplayMode = document.getElementById('etb-preview-display-mode');
+    if (previewDisplayMode.value !== 'stable') throw new Error('preview display mode must default to stable');
+    previewDisplayMode.value = 'lazer'; previewDisplayMode.dispatchEvent(new Event('change'));
+    if (localStorage.getItem('moddingHelperPreviewDisplayMode') !== 'lazer') throw new Error('preview display mode was not saved');
     document.getElementById('etb-preview-kiai-cb').click();
     document.getElementById('etb-preview-timing-info-cb').click();
     const judgement = document.getElementById('etb-preview-judgement');
@@ -945,6 +949,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-color-values').checked`), false);
   assert.equal(await evaluate(main, `document.getElementById('etb-notepad-upper-judgement-line').checked`), true);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-judgement').value`), 'left');
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-display-mode').value`), 'lazer');
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-fit-lanes-cb').checked`), true);
   await evaluate(main, `window.__spreadRebuildDiffList(); true`);
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-waveform-cb').checked`), false);

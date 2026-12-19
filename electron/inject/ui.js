@@ -206,6 +206,7 @@
           set('etb-title-file',            'electronBeatmapFile');
           set('etb-title-loadsettings',    'electronBeatmapLoading');
           set('etb-title-previewsettings', 'electronPreviewTab');
+          set('etb-preview-display-mode-title', 'electronPreviewDisplayMode');
           set('etb-difforder-title',       'electronDiffOrder');
           set('etb-difforder-desc',        'electronHardToEasy');
           set('etb-difforder-asc',         'electronEasyToHard');

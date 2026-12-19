@@ -1,6 +1,6 @@
 // プレビューの選択状態、ポインター操作、シークとキーボード操作を管理する。
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
-  getDiffs, getRed, getSnap, stepSnap, getPxPerMs, setZoom, getTime, setManual,
+  getDiffs, getRed, getSnap, getDisplayMode, stepSnap, getPxPerMs, setZoom, getTime, setManual,
   getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
   selectSoundLane, copyCurrentTimestamp, togglePlay, setLaneScroll, getLaneScrollRatio }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
@@ -19,16 +19,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var SP_WHEEL_GAP = 90;  // この間隔(ms)以内の連続回転で加速
   var spWheelLast = 0, spWheelAccel = 1;
   /* ホイールシーク中は効果音を鳴らさない。最後の入力から少し待って再開する。 */
-  var spreadSnapStep = function (red, t, snap, dir, steps) {
-    steps = steps || 1; // 1ノッチで動くスナップ目盛り数
-    if (!red || !red.length) return t + dir * steps * 100;
-    var seg = red[0];
-    for (var i = 0; i < red.length; i++) { if (red[i].time <= t) seg = red[i]; else break; }
-    var tick = seg.beatLength / snap;
-    if (!(tick > 0)) return t + dir * steps * 100;
-    var k = Math.round((t - seg.time) / tick);
-    return seg.time + (k + dir * steps) * tick;
-  };
+  var calculateGridSeekTime = createElectronPreviewGridTiming();
 
   var hitTesting = createElectronPreviewHitTesting(spCanvas);
   var spCanvasPos = hitTesting.point;
@@ -196,6 +187,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
 
   /* ホイール: 名前欄=レーン移動 / 通常=シーク / Ctrl=ビートスナップ変更 */
   spCanvas.addEventListener('wheel', function (e) {
+    if (e.deltaY === 0) return;
     if (isDiffNamePoint(spCanvasPos(e))) {
       var geom = spCanvas.__spreadGeom;
       if (e.deltaY !== 0 && geom.laneH > 0) {
@@ -225,7 +217,11 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var base = getTime(); if (base == null) base = 0;
     var red = getRed();
     var dir = e.deltaY > 0 ? 1 : -1; // 下回し=進む
-    var target = spreadSnapStep(red, base, getSnap(), dir, spWheelAccel);
+    var target = calculateGridSeekTime({
+      displayMode: getDisplayMode ? getDisplayMode() : 'stable',
+      currentTime: base, timingPoints: red, beatDivisor: getSnap(),
+      direction: dir, amount: spWheelAccel
+    });
     if (wasPlaying && hasAudio()) {
       /* 再生中は音源も移動先へ合わせる。getAudio().currentTime の setter が
          再生ソースを新しい位置から作り直すため、一時停止状態にはならない。 */

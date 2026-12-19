@@ -16,7 +16,7 @@ function target(extra = {}) {
     }
   }, extra);
 }
-function fixture(snap = 4) {
+function fixture(snap = 4, displayMode = 'stable') {
   const noteA = { time: 1000 }, noteB = { time: 1500 }, noteC = { time: 2000 };
   const diffs = [{ notes: [noteA, noteB] }, { notes: [noteC] }];
   const hits = [
@@ -36,12 +36,14 @@ function fixture(snap = 4) {
   const snapSteps = [], laneScrolls = [];
   let laneScrollRatio = 0;
   const scope = vm.createContext({ document, window, performance: { now: () => clock } });
-  for (const file of ['previewHitTesting.js', 'previewInput.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../checks/common/snapTiming.js'), 'utf8'), scope);
+  for (const file of ['previewHitTesting.js', 'previewGridTiming.js', 'previewInput.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../electron/inject', file), 'utf8'), scope);
   }
   const input = scope.createElectronPreviewInput({ canvas, playback,
     isActive: () => active, getDiffs: () => diffs,
     getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => snap,
+    getDisplayMode: () => displayMode,
     stepSnap: direction => snapSteps.push(direction),
     setLaneScroll: ratio => { laneScrollRatio = ratio; laneScrolls.push(ratio); },
     getLaneScrollRatio: () => laneScrollRatio,
@@ -57,6 +59,7 @@ function fixture(snap = 4) {
   };
   return { input, canvas, progress, document, window, playback, audio, noteA, noteB, noteC, click,
     setActive: value => { active = value; }, advance: ms => { clock += ms; },
+    setDisplayMode: value => { displayMode = value; },
     lane: () => lane, copies: () => copies, toggles: () => toggles,
     silences: () => silences, resets: () => resets, zoom: () => zoom, snapSteps, laneScrolls };
 }
@@ -261,9 +264,9 @@ test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl change
   assert.equal(f.silences(), 2);
 });
 
-test('wheel seeking uses fifth, seventh and ninth beat divisions', () => {
+test('lazer wheel seeking retains fractional fifth, seventh and ninth beat divisions', () => {
   for (const snap of [5, 7, 9]) {
-    const f = fixture(snap);
+    const f = fixture(snap, 'lazer');
     f.audio.paused = false;
     f.canvas.fire('wheel', { deltaY: 1 });
     assert.ok(Math.abs(f.playback.manualTime - (1000 + 500 / snap)) < 1e-9);
@@ -272,6 +275,20 @@ test('wheel seeking uses fifth, seventh and ninth beat divisions', () => {
     f.canvas.fire('wheel', { deltaY: -1 });
     assert.ok(Math.abs(f.playback.manualTime - 1000) < 1e-9);
   }
+});
+
+test('wheel seeking reads the display mode on every operation without moving on selection', () => {
+  const f = fixture(7);
+  f.canvas.fire('wheel', { deltaY: 1 });
+  assert.equal(f.playback.manualTime, 1071);
+  f.setDisplayMode('lazer');
+  assert.equal(f.playback.manualTime, 1071);
+  f.advance(100);
+  f.canvas.fire('wheel', { deltaY: 1 });
+  assert.ok(Math.abs(f.playback.manualTime - 16 * (500 / 7)) < 1e-9);
+  const before = f.playback.manualTime;
+  f.canvas.fire('wheel', { deltaY: 0 });
+  assert.equal(f.playback.manualTime, before);
 });
 
 test('double click and progress dragging align audio and clamp progress outside the bar', () => {

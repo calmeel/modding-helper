@@ -3,6 +3,10 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
   text: electronText, playback, getSpreadTime, getPanelMode,
   getViewMode, setViewMode, applyViewModeUi, getTagDisplayMode, setTagDisplayMode, redrawMetadata }) {
   var options = {};
+  options.displayMode = 'stable';
+  try {
+    if (localStorage.getItem('moddingHelperPreviewDisplayMode') === 'lazer') options.displayMode = 'lazer';
+  } catch (e) {}
   /* ── スプレッド表示タブ（exe 限定）──
      全難易度のノーツを等速(SV無視)で右→左に流し、osu! 再生に同期する。 */
   if (window.drawTaikoSpread && window.parseTaikoNotes) {
@@ -346,6 +350,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       canvas: spCanvas, playback, isActive: function () { return spPreviewOn; },
       getDiffs: function () { return getVisibleSpreadDiffs(getSpreadDiffs()); },
       getRed: function () { return spreadRefRed(getSpreadDiffs()); },
+      getDisplayMode: function () { return options.displayMode; },
       getSnap: function () { return spSnap; }, getPxPerMs: function () { return spPxPerMs; },
       stepSnap: stepSnap,
       setLaneScroll: function(ratio) { spLaneScrollRatio = ratio; },
