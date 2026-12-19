@@ -1,5 +1,23 @@
 const CONTENT_PERMISSION_RULES = [
   {
+    category: "pastDmca",
+    level: "warn",
+    fields: ["title", "titleUnicode"],
+    keywords: ["Aletheia (fake lover, fake summer)", "アレセイア"],
+    keywordArtists: {
+      "Aletheia (fake lover, fake summer)": ["Null Specification"],
+      "アレセイア": ["eufonius"]
+    },
+    title: "Past DMCA notice",
+    messageJa: "過去にDMCA申立てがあったコンテンツです。使用・アップロード前に権利状況を確認してください。",
+    messageEn: "This content has been subject to a past DMCA notice. Please verify the rights status before use or upload.",
+    links: [{
+      label: "DMCA notice (2026)",
+      labelJa: "DMCA通知（2026年）",
+      url: "https://gist.githubusercontent.com/peppy/a78704764138d5869936140b614ca348/raw/dmca_20261209.txt"
+    }]
+  },
+  {
     category: "personalBan",
     level: "warn",
     fields: ["artist", "artistUnicode", "title", "titleUnicode", "tags"],

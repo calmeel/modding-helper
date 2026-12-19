@@ -24,6 +24,37 @@ function detects(field, value, keyword, artist = "") {
   ));
 }
 
+test("TEAM Entertainment DMCA requires each song's corresponding artist", () => {
+  const url = "https://gist.githubusercontent.com/peppy/a78704764138d5869936140b614ca348/raw/dmca_20261209.txt";
+  const matches = metadata => context.runContentPermissionCheck(
+    `[Metadata]\n${metadata}\n`, "test.osu"
+  ).results.filter(item => item.links.some(link => link.url === url));
+  const songs = [["Null Specification", "Aletheia (fake lover, fake summer)"], ["eufonius", "アレセイア"]];
+  for (const [artist, title] of songs) {
+    for (const artistField of ["Artist", "ArtistUnicode"]) {
+      for (const titleField of ["Title", "TitleUnicode"]) {
+        const results = matches(`${artistField}:${artist}\n${titleField}:${title}`);
+        assert.equal(results.length, 1);
+        assert.equal(results[0].category, "pastDmca");
+        assert.equal(results[0].level, "warn");
+        assert.equal(results[0].links[0].labelJa, "DMCA通知（2026年）");
+        for (const other of ["", "Other Artist", songs.find(song => song[0] !== artist)[0]]) {
+          assert.equal(matches(`${artistField}:${other}\n${titleField}:${title}\nTags:${artist}`).length, 0);
+        }
+        assert.equal(matches(`${artistField}:${artist}\n${titleField}:Other Song`).length, 0);
+      }
+    }
+    assert.equal(matches(`Tags:${artist} - ${title}\nSource:${artist} - ${title}`).length, 0);
+  }
+  for (const [file, name] of [["contentPermissionList.html", "ティームエンタテインメント"], ["contentPermissionList.en.html", "TEAM Entertainment. Inc."]]) {
+    const html = fs.readFileSync(path.join(__dirname, "../../docs", file), "utf8");
+    const row = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].find(match => match[1].includes(name))?.[1];
+    assert.ok(row?.includes(url));
+    assert.ok(row.includes("Artist + Title"));
+    for (const [artist, title] of songs) assert.ok(row.includes(`${artist} - ${title}`));
+  }
+});
+
 test("Disallowed artist severity follows the matched metadata fields", () => {
   const keywords = ["40mP", "40㍍P", "a_hisa", "Draw the Emotional", "Enter Shikari",
     "EZFG", "Hatsuki Yura", "葉月ゆら", "kamome sano", "kozato", "NOMA"];
