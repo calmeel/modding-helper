@@ -9,7 +9,7 @@ function target(extra = {}) {
   return Object.assign({
     addEventListener(name, fn) { (handlers[name] ||= []).push(fn); },
     fire(name, values = {}) {
-      const e = { button: 0, clientX: 0, clientY: 0, prevented: false,
+      const e = { button: 0, clientX: 0, clientY: 0, currentTarget: this, prevented: false,
         preventDefault() { this.prevented = true; }, ...values };
       for (const fn of handlers[name] || []) fn(e);
       return e;
@@ -290,6 +290,42 @@ test('rapid wheel events keep a constant step in both modes, with playback corre
       }
     }
   }
+});
+
+test('bottom timeline wheel matches canvas seeking and never scrolls Diff lanes', () => {
+  for (const mode of ['stable', 'lazer']) {
+    for (const playing of [false, true]) {
+      const f = fixture(4, mode, [{ time: 0, beatLength: 100 }]);
+      const canvas = fixture(4, mode, [{ time: 0, beatLength: 100 }]);
+      for (const item of [f, canvas]) {
+        item.playback.manualTime = 3000;
+        item.audio.currentTime = 3;
+        item.audio.paused = !playing;
+        Object.assign(item.canvas.__spreadGeom, { diffLabelW: 50, viewportHeight: 100, maxLaneScroll: 200 });
+      }
+      for (const direction of [1, 1, -1]) {
+        const e = f.progress.fire('wheel', { deltaY: direction, clientX: 20, clientY: 20 });
+        canvas.canvas.fire('wheel', { deltaY: direction, clientX: 100, clientY: 20 });
+        assert.equal(e.prevented, true);
+        assert.equal(f.playback.manualTime, canvas.playback.manualTime);
+        assert.equal(f.audio.currentTime, canvas.audio.currentTime);
+        assert.equal(f.audio.paused, !playing);
+      }
+      assert.deepEqual(f.laneScrolls, []);
+      assert.equal(f.silences(), 3);
+      assert.equal(f.resets(), playing ? 3 : 0);
+    }
+  }
+});
+
+test('bottom timeline Ctrl-wheel changes snap, and zero delta does not seek', () => {
+  const f = fixture();
+  assert.equal(f.progress.fire('wheel', { deltaY: -1, ctrlKey: true }).prevented, true);
+  f.progress.fire('wheel', { deltaY: 1, ctrlKey: true });
+  f.progress.fire('wheel', { deltaY: 0 });
+  assert.deepEqual(f.snapSteps, [1, -1]);
+  assert.equal(f.playback.manualTime, 1000);
+  assert.equal(f.silences(), 0);
 });
 
 test('lazer wheel seeking retains fractional fifth, seventh and ninth beat divisions', () => {

@@ -626,15 +626,17 @@ app.whenReady().then(async () => {
       document.getElementById('etb-sb-stop').click();
     })()`);
     await until(async () => await evaluate(main, `window.__smokeSeekRange.time === 0`), 'stop before first note');
-    for (const [position, direction] of [[40010, -1], [200010, 1]]) {
+    for (const [position, direction, surface] of [[40010, -1, 'etb-spread-canvas'],
+      [200010, 1, 'etb-spread-canvas'], [40010, -1, 'etb-sb-progress-canvas'],
+      [200010, 1, 'etb-sb-progress-canvas']]) {
       await evaluate(main, `window.__smokeScrubTo(${position}); true`);
       // MouseEvent coordinates are quantized to CSS pixels by Chromium.
       await until(async () => await evaluate(main, `Math.abs(window.__smokeSeekRange.time - ${position}) <= 1 / window.__smokeSeekRange.pxPerMs + 1`), 'scrub outside note range');
       const beforeWheel = await evaluate(main, 'window.__smokeSeekRange.time');
       await evaluate(main, `(() => {
-        const canvas = document.getElementById('etb-spread-canvas'), r = canvas.getBoundingClientRect();
-        canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: ${direction}, cancelable: true,
-          clientX: r.left + canvas.__spreadGeom.playX0 + 20, clientY: r.top + 10 }));
+        const target = document.getElementById('${surface}'), r = target.getBoundingClientRect();
+        target.dispatchEvent(new WheelEvent('wheel', { deltaY: ${direction}, cancelable: true, bubbles: true,
+          clientX: r.left + (target.__spreadGeom ? target.__spreadGeom.playX0 + 20 : 1), clientY: r.top + 10 }));
       })()`);
       await until(async () => await evaluate(main, `Math.abs(window.__smokeSeekRange.time - ${beforeWheel}) > 1`), 'wheel outside note range');
       const time = await evaluate(main, 'window.__smokeSeekRange.time');
@@ -648,7 +650,7 @@ app.whenReady().then(async () => {
     document.getElementById('etb-sb-stop').click();
     delete window.__smokeScrubTo;
   })()`);
-  console.log('PASS paused preview scrubbing and wheel seeking outside the note range in both modes');
+  console.log('PASS paused preview scrubbing and wheel seeking on canvas and bottom timeline in both modes');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
   await evaluate(main, `window.__smokeRestoreWaveDraw(); window.__smokeRestoreSpec(); true`);
   console.log('PASS preview controller and note drawing');

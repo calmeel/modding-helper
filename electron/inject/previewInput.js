@@ -180,10 +180,10 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   /* 右ドラッグでコンテキストメニューが出ないように */
   spCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  /* ホイール: 名前欄=レーン移動 / 通常=シーク / Ctrl=ビートスナップ変更 */
-  spCanvas.addEventListener('wheel', function (e) {
+  /* ホイール: キャンバスの名前欄=レーン移動 / 通常=シーク / Ctrl=ビートスナップ変更 */
+  var handlePreviewWheel = function (e) {
     if (e.deltaY === 0) return;
-    if (isDiffNamePoint(spCanvasPos(e))) {
+    if (e.currentTarget === spCanvas && isDiffNamePoint(spCanvasPos(e))) {
       var geom = spCanvas.__spreadGeom;
       if (e.deltaY !== 0 && geom.laneH > 0) {
         var lanePosition = laneScrollOffset(geom) / geom.laneH;
@@ -229,7 +229,8 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       setManual(target);
     }
     e.preventDefault();
-  }, { passive: false });
+  };
+  spCanvas.addEventListener('wheel', handlePreviewWheel, { passive: false });
 
   /* ノーツをダブルクリックすると、そのノーツの開始時刻へシークする。 */
   spCanvas.addEventListener('dblclick', function (e) {
@@ -296,6 +297,8 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     playback.manualTime = target;
   };
   if (spProgWrap) {
+    // 子の描画キャンバスからバブルするイベントも、タイムライン全幅で受け取る。
+    spProgWrap.addEventListener('wheel', handlePreviewWheel, { passive: false });
     spProgWrap.addEventListener('mousedown', function (e) {
       if (e.button !== 0 && e.button !== 2) return; // 左/右ボタン
       spProgDragging = true;
