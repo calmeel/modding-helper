@@ -67,6 +67,46 @@ test('offset waveform draws both channels and updates playhead geometry after re
   assert.equal(f.canvas.height, 800);
 });
 
+test('waveform reuses completed and pending audio analysis while refreshing beatmap barlines', async () => {
+  const f = fixture();
+  let decodes = 0, builds = 0;
+  const pending = deferred();
+  f.scope.decodeOffsetWaveformAudio = () => { decodes++; return pending.promise; };
+  const createData = f.scope.createOffsetWaveformData;
+  f.scope.createOffsetWaveformData = buffer => { builds++; return createData(buffer); };
+  f.scope.buildOffsetWaveformBarlines = text => [{ time: Number(text) }];
+  const source = { ...f.source, audioBlob: {}, audioSignature: 'path,mtime,size', text: '100' };
+  const first = f.scope.renderSelectedOffsetWaveformSource(source);
+  const saved = { ...source, audioBlob: {}, text: '200' };
+  const second = f.scope.renderSelectedOffsetWaveformSource(saved);
+  pending.resolve(audioBuffer());
+  await Promise.all([first, second]);
+  const data = f.state.waveformData;
+  await f.scope.renderSelectedOffsetWaveformSource({ ...saved, text: '300' });
+  assert.equal(decodes, 1);
+  assert.equal(builds, 1);
+  assert.equal(f.state.waveformData, data);
+  assert.equal(f.state.sources[0].offsetWaveformBarlines[0].time, 500);
+  assert.equal(saved.offsetWaveformBarlines[0].time, 200);
+  await f.scope.renderSelectedOffsetWaveformSource({ ...saved, audioSignature: 'path,new-mtime,size' });
+  assert.equal(decodes, 2);
+  assert.equal(builds, 2);
+});
+
+test('waveform decode failure can be retried and missing audio drops its cache', async () => {
+  const f = fixture();
+  const source = { ...f.source, audioBlob: {}, audioSignature: 'audio', text: '' };
+  f.scope.decodeOffsetWaveformAudio = async () => { throw new Error('decode failed'); };
+  await f.scope.renderSelectedOffsetWaveformSource(source);
+  assert.equal(f.state.audioAnalysis, null);
+  f.scope.decodeOffsetWaveformAudio = async () => audioBuffer();
+  await f.scope.renderSelectedOffsetWaveformSource(source);
+  assert.ok(f.state.waveformData);
+  await f.scope.renderSelectedOffsetWaveformSource({ ...source, audioBlob: null });
+  assert.equal(f.state.audioAnalysis, null);
+  assert.equal(f.state.waveformData, null);
+});
+
 test('offset waveform right click keeps nearest-barline and 28.7ms manual correction', () => {
   const f = fixture();
   f.scope.drawOffsetWaveformChart();

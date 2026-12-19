@@ -125,16 +125,20 @@ function createFileSessionController({ state, dom, t, isChartPopout,
       window.__loadedDiffs = result.offsetSources;
       // スプレッド表示(exe)の音楽再生用に、先頭難易度の音源を Blob URL で公開
       try {
-        if (window.__loadedAudioUrl) {
-          URL.revokeObjectURL(window.__loadedAudioUrl);
-          window.__loadedAudioUrl = null;
-        }
         const wfs = (result.offsetWaveformSources || []).find(s => s && s.audioBlob);
-        if (wfs && wfs.audioBlob) {
-          window.__loadedAudioUrl = URL.createObjectURL(wfs.audioBlob);
-          window.__loadedAudio = { url: window.__loadedAudioUrl, durationMs: wfs.audioDurationMs || 0 };
-        } else {
-          window.__loadedAudio = null;
+        const signature = wfs && processOptions.audioSignatures?.[wfs.audioEntryName];
+        const keepAudio = signature && window.__loadedAudio?.signature === signature;
+        if (!keepAudio) {
+          if (window.__loadedAudioUrl) {
+            URL.revokeObjectURL(window.__loadedAudioUrl);
+            window.__loadedAudioUrl = null;
+          }
+          if (wfs && wfs.audioBlob) {
+            window.__loadedAudioUrl = URL.createObjectURL(wfs.audioBlob);
+            window.__loadedAudio = { url: window.__loadedAudioUrl, durationMs: wfs.audioDurationMs || 0, signature };
+          } else {
+            window.__loadedAudio = null;
+          }
         }
       } catch (e) {
         window.__loadedAudio = null;

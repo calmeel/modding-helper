@@ -83,6 +83,28 @@ test('an older file load cannot overwrite a newer result or display a stale erro
   }
 });
 
+test('unchanged native audio keeps its URL and changed, missing or untracked audio replaces it', async () => {
+  const f = fixture();
+  f.scope.processFile = async file => ({ ...f.result(file.name),
+    offsetWaveformSources: [{ audioEntryName: 'audio.mp3', audioBlob: {}, audioDurationMs: 1234 }] });
+  const options = { mapsetFolder: 'set', audioSignatures: { 'audio.mp3': 'path,mtime,size' } };
+  await f.controller.handleFile({ name: 'first' }, options);
+  const audio = f.scope.window.__loadedAudio;
+  await f.controller.handleFile({ name: 'saved' }, options);
+  assert.equal(f.scope.window.__loadedAudio, audio);
+  assert.deepEqual(f.revoked, []);
+  assert.equal(f.state.offsetSources[0].fileName, 'saved.osu');
+  await f.controller.handleFile({ name: 'replacement' }, {
+    ...options, audioSignatures: { 'audio.mp3': 'path,new-mtime,size' } });
+  assert.equal(f.scope.window.__loadedAudio.url, 'blob:2');
+  await f.controller.handleFile({ name: 'manual' });
+  assert.equal(f.scope.window.__loadedAudio.url, 'blob:3');
+  f.scope.processFile = async () => ({ ...f.result('missing'), offsetWaveformSources: [] });
+  await f.controller.handleFile({ name: 'missing' }, options);
+  assert.equal(f.scope.window.__loadedAudio, null);
+  assert.deepEqual(f.revoked, ['blob:1', 'blob:2', 'blob:3']);
+});
+
 test('invalidating a load while preferences are loading prevents result publication', async () => {
   const saved = deferred(), started = deferred();
   const f = fixture({ api: { loadDiffOrderPreferences: () => { started.resolve(); return saved.promise; } } });

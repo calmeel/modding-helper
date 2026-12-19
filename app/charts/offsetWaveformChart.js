@@ -11,6 +11,7 @@ const offsetWaveformChartState = {
   decodedFileName: "",
   decodeToken: 0,
   signature: "",
+  audioAnalysis: null,
   viewStart: 0,
   viewEnd: 0,
   hoverTime: null,
@@ -32,6 +33,7 @@ function renderOffsetWaveformChart(sources, dom, t) {
 
   if (!sources || !sources.length) {
     state.decodeToken++;
+    state.audioAnalysis = null;
     setOffsetWaveformEmpty(t(sources ? "noOsuFiles" : "noFileLoaded"));
     return;
   }
@@ -97,6 +99,7 @@ async function renderSelectedOffsetWaveformSource(source) {
   const token = ++state.decodeToken;
 
   if (!source.audioBlob) {
+    state.audioAnalysis = null;
     state.audioBuffer = null;
     state.waveformData = null;
     state.decodedFileName = "";
@@ -118,9 +121,10 @@ async function renderSelectedOffsetWaveformSource(source) {
   source.offsetWaveformBarlines = barlines;
   clearOffsetWaveformEstimate(source);
 
-  const signature = `${source.fileName}::${source.audioEntryName || source.audioFileName}`;
+  const audioIdentity = source.audioSignature || source.audioBlob;
+  const signature = source.audioSignature || `${source.fileName}::${source.audioEntryName || source.audioFileName}`;
 
-  if (state.signature !== signature) {
+  if (state.signature !== signature || state.audioAnalysis?.key !== audioIdentity) {
     state.signature = signature;
     state.audioBuffer = null;
     state.waveformData = null;
@@ -132,14 +136,24 @@ async function renderSelectedOffsetWaveformSource(source) {
     renderOffsetManualResult(null);
   }
 
-  setOffsetWaveformEmpty(t("offsetWaveformDecoding"));
+  if (!state.audioAnalysis || state.audioAnalysis.key !== audioIdentity) {
+    const analysis = { key: audioIdentity, promise: null, ready: false };
+    analysis.promise = decodeOffsetWaveformAudio(source.audioBlob).then(audioBuffer => {
+      const waveformData = createOffsetWaveformData(audioBuffer);
+      analysis.ready = true;
+      return { audioBuffer, waveformData };
+    });
+    state.audioAnalysis = analysis;
+  }
+  const analysis = state.audioAnalysis;
+  if (!analysis.ready) setOffsetWaveformEmpty(t("offsetWaveformDecoding"));
 
   try {
-    const audioBuffer = await decodeOffsetWaveformAudio(source.audioBlob);
+    const { audioBuffer, waveformData } = await analysis.promise;
     if (token !== state.decodeToken) return;
 
     state.audioBuffer = audioBuffer;
-    state.waveformData = createOffsetWaveformData(audioBuffer);
+    state.waveformData = waveformData;
     state.decodedFileName = source.fileName;
     if (OFFSET_WAVEFORM_ESTIMATE_DISPLAY_ENABLED) {
       source.offsetEstimate = estimateOffsetFromAudioBuffer(audioBuffer, source.text);
@@ -179,6 +193,7 @@ async function renderSelectedOffsetWaveformSource(source) {
     drawOffsetWaveformChart();
   } catch (error) {
     if (token !== state.decodeToken) return;
+    if (state.audioAnalysis === analysis) state.audioAnalysis = null;
     state.audioBuffer = null;
     state.waveformData = null;
     state.decodedFileName = "";

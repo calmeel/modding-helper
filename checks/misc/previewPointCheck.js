@@ -62,7 +62,8 @@ function analyzePreviewPointAudioBitrate(options = {}) {
   const audioBytes = options.audioBytes ?? null;
   const displayName = audioEntryName || audioFileName;
 
-  if (!displayName || !/\.mp3$/i.test(displayName) || !audioBytes?.length) {
+  if (!displayName || !/\.mp3$/i.test(displayName) ||
+      (typeof options.audioVbr !== 'boolean' && !audioBytes?.length)) {
     return {
       audioFileName,
       audioEntryName,
@@ -72,7 +73,7 @@ function analyzePreviewPointAudioBitrate(options = {}) {
     };
   }
 
-  const isVbr = detectPreviewPointMp3Vbr(audioBytes);
+  const isVbr = typeof options.audioVbr === 'boolean' ? options.audioVbr : detectPreviewPointMp3Vbr(audioBytes);
 
   return {
     audioFileName,

@@ -14,6 +14,24 @@ async function fixture(t, files) {
 }
 const beatmap = audio => `osu file format v14\r\n[General]\r\nAudioFilename: ${audio}\r\nMode:1\r\n[Metadata]\r\nTitle:Test\r\n`;
 
+test('audio identity survives beatmap saves and changes on audio replacement or removal', async t => {
+  const folder = await fixture(t, { 'a.osu': beatmap('audio.mp3'), 'audio.mp3': 'audio' });
+  const first = await readMapset(folder);
+  const stat = await fs.stat(path.join(folder, 'audio.mp3'));
+  assert.deepEqual(JSON.parse(first.audioSignatures['audio.mp3']),
+    [path.resolve(folder, 'audio.mp3'), stat.mtimeMs, stat.size]);
+  await fs.writeFile(path.join(folder, 'a.osu'), beatmap('audio.mp3') + 'changed');
+  assert.deepEqual((await readMapset(folder)).audioSignatures, first.audioSignatures);
+  await fs.utimes(path.join(folder, 'audio.mp3'), new Date(), new Date(stat.mtimeMs + 10000));
+  const touched = await readMapset(folder);
+  assert.notEqual(touched.audioSignatures['audio.mp3'], first.audioSignatures['audio.mp3']);
+  await fs.writeFile(path.join(folder, 'audio.mp3'), 'longer audio');
+  await fs.utimes(path.join(folder, 'audio.mp3'), new Date(), new Date(stat.mtimeMs + 10000));
+  assert.notEqual((await readMapset(folder)).audioSignatures['audio.mp3'], touched.audioSignatures['audio.mp3']);
+  await fs.unlink(path.join(folder, 'audio.mp3'));
+  assert.deepEqual((await readMapset(folder)).audioSignatures, {});
+});
+
 test('multiple song references skip before reading audio or building a zip', async t => {
   const folder = await fixture(t, { 'a.osu': beatmap('one.mp3'), 'b.osu': beatmap('two.ogg'), 'one.mp3': 'audio' });
   const originalRead = fs.readFile;

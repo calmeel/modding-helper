@@ -38,14 +38,22 @@ async function readMapset(folder, { knownFolder, skipMultipleAudio = true, onBea
     ({ fileName, text: buffer.toString('utf8') })));
 
   const zip = new JSZip();
+  const audioSignatures = {};
   for (const [name, buffer] of beatmaps) zip.file(name, buffer);
   for (const entry of entries) {
     if (!entry.isFile() || !/\.(mp3|ogg|wav|jpg|jpeg|png|bmp)$/i.test(entry.name)) continue;
-    try { zip.file(entry.name, await fs.readFile(path.join(folder, entry.name))); }
+    try {
+      const filePath = path.resolve(folder, entry.name);
+      const stat = await fs.stat(filePath);
+      zip.file(entry.name, await fs.readFile(filePath));
+      if (/\.(mp3|ogg|wav)$/i.test(entry.name)) {
+        audioSignatures[entry.name] = JSON.stringify([filePath, stat.mtimeMs, stat.size]);
+      }
+    }
     catch { /* Unreadable assets are skipped, as with the original loader. */ }
   }
   const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
-  return { name: path.basename(folder) + '.osz', folder, buffer };
+  return { name: path.basename(folder) + '.osz', folder, buffer, audioSignatures };
 }
 
 module.exports = { readMapset };

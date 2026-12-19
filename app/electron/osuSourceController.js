@@ -59,8 +59,8 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
   async function loadFromSongs(id) {
     if (osuSourceMode !== 'songs') return false;
     const loadId = ++osuLoadId;
+    if (songsSelectedId !== id) clearResults();
     songsSelectedId = id;
-    clearResults();
     window.__osuPanel?.renderFileMeta(null);
     showDiffOrderLoading?.();
     setOsuStatus('songsLoading', '');
@@ -69,7 +69,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
       if (loadId !== osuLoadId || osuSourceMode !== 'songs') return false;
       if (!res) throw new Error('missing-mapset');
       const file = new File([res.buffer], res.name, { type: 'application/octet-stream' });
-      const loaded = await handleFile(file, { mapsetFolder: res.folder });
+      const loaded = await handleFile(file, { mapsetFolder: res.folder, audioSignatures: res.audioSignatures });
       if (loadId !== osuLoadId || osuSourceMode !== 'songs') return false;
       finishEarlyDiffOrder?.(loaded === true);
       setOsuStatus(loaded ? '' : 'songsLoadError', loaded ? '' : 'error');
@@ -123,7 +123,7 @@ function createOsuSourceController({ t, invalidateLoads, handleFile, clearResult
     osuLastSkipped = false;
     try {
       const file = new File([res.buffer], res.name, { type: "application/octet-stream" });
-      const loaded = await handleFile(file, { mapsetFolder: res.folder });
+      const loaded = await handleFile(file, { mapsetFolder: res.folder, audioSignatures: res.audioSignatures });
       if (loadId !== osuLoadId || osuSourceMode !== "osu") return;
       finishEarlyDiffOrder?.(loaded === true);
       if (!loaded) { setOsuStatus("osuSourceNoMap", "error"); return; }

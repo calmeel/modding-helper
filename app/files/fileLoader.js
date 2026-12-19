@@ -62,6 +62,9 @@ function registerDifficultyName(fileName, text) {
   return difficultyName;
 }
 
+// Small metadata only: do not retain audio bytes or Blobs across mapset loads.
+const nativeAudioMetadataCache = new Map();
+
 async function analyzeOszFile(file, options = {}) {
   const zip = await loadOszZip(file);
 
@@ -96,6 +99,7 @@ async function analyzeOszFile(file, options = {}) {
   const audioBlobCache = new Map();
   const audioBytesCache = new Map();
   const audioDurationCache = new Map();
+  const audioVbrCache = new Map();
   const bgImageTypeCache = new Map();
 
   const allSources = [];
@@ -146,8 +150,10 @@ async function analyzeOszFile(file, options = {}) {
     const audioFileName = parseOffsetAudioFilename(text);
     const audioEntry = findOszAudioEntry(zip, entry.name, audioFileName);
     let audioBlob = null;
-    let audioBytes = null;
     let audioDurationMs = 0;
+    let audioVbr;
+    const audioSignature = audioEntry && options.audioSignatures?.[audioEntry.name];
+    const cachedMetadata = audioSignature && nativeAudioMetadataCache.get(audioSignature);
 
     if (audioEntry) {
       if (!audioBlobCache.has(audioEntry.name)) {
@@ -156,15 +162,33 @@ async function analyzeOszFile(file, options = {}) {
       audioBlob = audioBlobCache.get(audioEntry.name);
 
       if (!audioDurationCache.has(audioEntry.name)) {
-        audioDurationCache.set(audioEntry.name, await getAudioDurationMsFromBlob(audioBlob));
+        audioDurationCache.set(audioEntry.name, cachedMetadata?.durationMs > 0
+          ? cachedMetadata.durationMs : await getAudioDurationMsFromBlob(audioBlob));
       }
       audioDurationMs = audioDurationCache.get(audioEntry.name) ?? 0;
 
       if (/\.mp3$/i.test(audioEntry.name)) {
-        if (!audioBytesCache.has(audioEntry.name)) {
-          audioBytesCache.set(audioEntry.name, await audioEntry.async("uint8array"));
+        if (!audioVbrCache.has(audioEntry.name)) {
+          if (typeof cachedMetadata?.isVbr === 'boolean') {
+            audioVbrCache.set(audioEntry.name, cachedMetadata.isVbr);
+          } else {
+            if (!audioBytesCache.has(audioEntry.name)) {
+              audioBytesCache.set(audioEntry.name, await audioEntry.async("uint8array"));
+            }
+            const bytes = audioBytesCache.get(audioEntry.name);
+            audioVbrCache.set(audioEntry.name, bytes.length ? detectPreviewPointMp3Vbr(bytes) : undefined);
+          }
         }
-        audioBytes = audioBytesCache.get(audioEntry.name);
+        audioVbr = audioVbrCache.get(audioEntry.name);
+      }
+      if (audioSignature) {
+        nativeAudioMetadataCache.delete(audioSignature);
+        nativeAudioMetadataCache.set(audioSignature, {
+          durationMs: audioDurationMs > 0 ? audioDurationMs : undefined, isVbr: audioVbr
+        });
+        while (nativeAudioMetadataCache.size > 32) {
+          nativeAudioMetadataCache.delete(nativeAudioMetadataCache.keys().next().value);
+        }
       }
     }
 
@@ -174,6 +198,7 @@ async function analyzeOszFile(file, options = {}) {
       websiteImport: Boolean(options.websiteImport),
       audioFileName,
       audioEntryName: audioEntry?.name ?? "",
+      audioSignature,
       audioBlob,
       audioDurationMs
     });
@@ -208,7 +233,7 @@ async function analyzeOszFile(file, options = {}) {
       runPreviewPointCheck(text, entry.name, {
         audioFileName,
         audioEntryName: audioEntry?.name ?? "",
-        audioBytes
+        audioVbr
       })
     );
 
