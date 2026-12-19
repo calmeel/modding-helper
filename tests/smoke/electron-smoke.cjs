@@ -591,6 +591,64 @@ app.whenReady().then(async () => {
     specialTransitions: [['1/4', '1/2'], ['1/8', '1/4'], ['1/8', '1/4'],
       ['1/8', '1/4'], ['1/16', '1/8'], ['1/16', '1/8']] });
   console.log('PASS Ctrl-wheel snap direction, bounds, saved value and toolbar synchronization');
+  const seekRangeMap = beatmap.slice(0, beatmap.indexOf('[HitObjects]')) +
+    '[HitObjects]\n256,192,47280,1,0,0:0:0:0:\n256,192,190655,8,0,192030,0:0:0:0:\n';
+  await evaluate(main, `(() => {
+    window.__smokeBeforeSeekRange = window.__loadedDiffs;
+    const draw = window.drawTaikoSpread;
+    window.drawTaikoSpread = (canvas, diffs, time, options) => {
+      window.__smokeSeekRange = { time, pxPerMs: options.pxPerMs, name: diffs[0]?.fileName };
+      return draw(canvas, diffs, time, options);
+    };
+    window.__smokeRestoreSeekRange = () => {
+      window.drawTaikoSpread = draw;
+      window.__loadedDiffs = window.__smokeBeforeSeekRange;
+    };
+    window.__loadedDiffs = [{ fileName: 'seek-range.osu', text: ${JSON.stringify(seekRangeMap)} }];
+    window.__smokeScrubTo = target => {
+      const canvas = document.getElementById('etb-spread-canvas');
+      const r = canvas.getBoundingClientRect();
+      const x = r.left + canvas.__spreadGeom.playX0 + 20, y = r.top + 10;
+      const base = window.__smokeSeekRange.time;
+      canvas.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: x, clientY: y }));
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + 10, clientY: y }));
+      window.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: x + 10 + (base - target) * window.__smokeSeekRange.pxPerMs, clientY: y
+      }));
+      window.dispatchEvent(new MouseEvent('mouseup', { button: 2 }));
+    };
+  })()`);
+  await until(async () => await evaluate(main, `window.__smokeSeekRange?.name === 'seek-range.osu'`), 'seek range fixture');
+  for (const mode of ['stable', 'lazer']) {
+    await evaluate(main, `(() => {
+      const select = document.getElementById('etb-preview-display-mode');
+      select.value = '${mode}'; select.dispatchEvent(new Event('change'));
+      document.getElementById('etb-sb-stop').click();
+    })()`);
+    await until(async () => await evaluate(main, `window.__smokeSeekRange.time === 0`), 'stop before first note');
+    for (const [position, direction] of [[40010, -1], [200010, 1]]) {
+      await evaluate(main, `window.__smokeScrubTo(${position}); true`);
+      // MouseEvent coordinates are quantized to CSS pixels by Chromium.
+      await until(async () => await evaluate(main, `Math.abs(window.__smokeSeekRange.time - ${position}) <= 1 / window.__smokeSeekRange.pxPerMs + 1`), 'scrub outside note range');
+      const beforeWheel = await evaluate(main, 'window.__smokeSeekRange.time');
+      await evaluate(main, `(() => {
+        const canvas = document.getElementById('etb-spread-canvas'), r = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: ${direction}, cancelable: true,
+          clientX: r.left + canvas.__spreadGeom.playX0 + 20, clientY: r.top + 10 }));
+      })()`);
+      await until(async () => await evaluate(main, `Math.abs(window.__smokeSeekRange.time - ${beforeWheel}) > 1`), 'wheel outside note range');
+      const time = await evaluate(main, 'window.__smokeSeekRange.time');
+      assert.ok(direction < 0 ? time < beforeWheel : time > beforeWheel, mode + ': ' + time);
+    }
+  }
+  await evaluate(main, `(() => {
+    const select = document.getElementById('etb-preview-display-mode');
+    select.value = 'stable'; select.dispatchEvent(new Event('change'));
+    window.__smokeRestoreSeekRange();
+    document.getElementById('etb-sb-stop').click();
+    delete window.__smokeScrubTo;
+  })()`);
+  console.log('PASS paused preview scrubbing and wheel seeking outside the note range in both modes');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
   await evaluate(main, `window.__smokeRestoreWaveDraw(); window.__smokeRestoreSpec(); true`);
   console.log('PASS preview controller and note drawing');

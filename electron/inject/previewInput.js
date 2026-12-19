@@ -302,7 +302,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     // 連続ドラッグ中はスキン音源の余韻と先読み予約も破棄する。
     silenceSeekSounds();
     if (getAudio() && hasAudio()) { try { getAudio().currentTime = target / 1000; } catch (_) {} }
-    /* 音源長の範囲内なので、ノーツ範囲へのクランプは通さず直接指定 */
+    /* 進捗バーで選んだ、音源長に対する連続位置を直接指定 */
     playback.manualTime = target;
   };
   if (spProgWrap) {

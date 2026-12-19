@@ -363,7 +363,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       sortSpreadDiffs(spCacheDiffs);
       spVisibleDiffsDirty = true;
     });
-    var spreadTimeRange = null; // 手動シークのクランプ用 [min, max]
     var spSfxWheelSilentUntil = 0;
     var previewInput = createElectronPreviewInput({
       canvas: spCanvas, playback, isActive: function () { return spPreviewOn; },
@@ -403,7 +402,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       previewInput.clearSelection(); // 譜面が差し替わったらノーツ参照が無効になる
       spCacheDiffs = prepareElectronPreviewDiffs(raw);
       sortSpreadDiffs(spCacheDiffs);
-      spreadTimeRange = getElectronPreviewTimeRange(spCacheDiffs);
       return spCacheDiffs;
     };
     var getVisibleSpreadDiffs = function (allDiffs) {
@@ -417,7 +415,6 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     /* ── 手動シーク（osu! には同期しない） ── */
     var setSpreadManual = function (t) {
       if (!Number.isFinite(t)) return;
-      if (spreadTimeRange) t = Math.max(spreadTimeRange[0], Math.min(spreadTimeRange[1], t));
       playback.manualTime = t;
     };
     /* グリッド用の参照赤線（最初に見つかった非空のもの） */

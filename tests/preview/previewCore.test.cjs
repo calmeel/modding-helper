@@ -178,7 +178,7 @@ test('preview timing before the first red line uses its BPM and volume with defa
   assert.equal(scope.getTaikoTimingInfoAt([], 0), null);
 });
 
-test('preview data uses Version and spans notes including their end times', () => {
+test('preview data uses Version and preserves note start and end times', () => {
   const scope = load('previewDiffData.js', {
     parseElectronPreviewGridTiming: () => [],
     parseMetadataValue: text => text === 'named' ? 'Inner Oni' : '',
@@ -191,6 +191,7 @@ test('preview data uses Version and spans notes including their end times', () =
   ]);
   assert.equal(diffs[0].name, 'Inner Oni');
   assert.equal(diffs[1].name, 'Fallback.osu');
-  assert.deepEqual(Array.from(scope.getElectronPreviewTimeRange(diffs)), [-1000, 7000]);
-  assert.equal(scope.getElectronPreviewTimeRange([diffs[1]]), null);
+  assert.equal(diffs[0].notes[0].time, 1000);
+  assert.equal(diffs[0].notes[1].endTime, 5000);
+  assert.equal(diffs[1].notes.length, 0);
 });

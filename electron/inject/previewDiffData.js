@@ -64,18 +64,3 @@ function prepareElectronPreviewDiffs(raw) {
     };
   });
 }
-
-function getElectronPreviewTimeRange(diffs) {
-  /* 全難易度の時間範囲（ノーツの最初〜最後）を求めてクランプ範囲にする */
-  var minT = Infinity, maxT = -Infinity;
-  diffs.forEach(function (d) {
-    var ns = d.notes;
-    if (ns && ns.length) {
-      if (ns[0].time < minT) minT = ns[0].time;
-      var last = ns[ns.length - 1];
-      var e = last.endTime != null ? last.endTime : last.time;
-      if (e > maxT) maxT = e;
-    }
-  });
-  return minT <= maxT ? [minT - 2000, maxT + 2000] : null;
-}

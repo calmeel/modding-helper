@@ -107,7 +107,7 @@ test('Electron preview reorders its existing cache when a new order is published
   const ctx = context();
   const source = fs.readFileSync(path.join(__dirname, '../..', 'electron/inject/previewController.js'), 'utf8');
   const start = source.indexOf('var sortSpreadDiffs = function');
-  const end = source.indexOf('var spreadTimeRange', start);
+  const end = source.indexOf('var spSfxWheelSilentUntil', start);
   assert.ok(start >= 0 && end > start);
   vm.runInContext('var options = { diffDescending: true }; var spVisibleDiffsDirty = false;\n' + source.slice(start, end), ctx);
   const input = [map('Kantan'), map('Oni')];
