@@ -153,20 +153,20 @@ test('lazer boundary backtracking uses current-1 rather than just the preceding 
 
 test('playing seeks use each client distance rules and integer division for the BPM multiplier', () => {
   const seek = runtime();
-  for (const [beat, stable, lazer] of [[500, 500, 125], [250, 500, 125],
-    [200, 400, 100], [100, 300, 75], [251, 251, 62.75]]) {
+  for (const [beat, stable, lazer] of [[500, 500, 500], [250, 500, 1000],
+    [200, 400, 1000], [100, 300, 1500], [251, 251, 500]]) {
     const points = [{ time: 0, beatLength: beat }];
     assert.equal(seek('stable', 0, points, 4, 1, 1, true), stable);
-    assert.equal(seek('lazer', 0, points, 4, 1, 1, true), lazer);
+    assert.ok(Math.abs(seek('lazer', 0, points, 4, 1, 1, true) - lazer) < 1e-9);
     assert.equal(seek('stable', 0, points, 4, -1, 1, true), -stable);
-    assert.equal(seek('lazer', 0, points, 4, -1, 1, true), -lazer);
+    assert.ok(Math.abs(seek('lazer', 0, points, 4, -1, 1, true) + lazer) < 1e-9);
     assert.equal(seek('stable', 0, points), Math.trunc(beat / 4), 'stopping restores the selected divisor');
     assert.equal(seek('lazer', 0, points), beat / 4);
   }
   const fractional = [{ time: 0, beatLength: 250.9 }];
   assert.equal(seek('stable', 0, fractional, 1, 1, 1, true), 501,
     'integerize beat length before division and distance before multiplication');
-  assert.equal(seek('lazer', 0, fractional, 1, 1, 1, true), 501.8);
+  assert.ok(Math.abs(seek('lazer', 0, fractional, 1, 1, 1, true) - 1000) < 1e-9);
 });
 
 test('playing distance correction scales explicit seek amounts and preserves the snap choice', () => {
@@ -174,7 +174,7 @@ test('playing distance correction scales explicit seek amounts and preserves the
   const points = [{ time: 0, beatLength: 100 }];
   for (const amount of [1, 2, 6]) {
     assert.equal(seek('stable', 0, points, 4, 1, amount, true), 300 * amount);
-    assert.equal(seek('lazer', 0, points, 4, 1, amount, true), 75 * amount);
+    assert.equal(seek('lazer', 0, points, 4, 1, amount, true), 1500 * amount);
   }
   const standard = [{ time: 0, beatLength: 500 }];
   assert.equal(seek('stable', 1080, standard, 4, 1, 1, true), 1625,
@@ -185,12 +185,37 @@ test('playing distance correction scales explicit seek amounts and preserves the
 test('lazer computes the playback multiplier before selecting the previous section at a boundary', () => {
   const seek = runtime();
   const points = [{ time: 0, beatLength: 500 }, { time: 2100, beatLength: 100 }];
-  assert.equal(seek('lazer', 2100, points, 4, -1, 1, true), 1875,
-    'new section multiplier 3 applies to the old section beat length');
+  assert.equal(seek('lazer', 2100, points, 4, -1, 1, true), -5400,
+    'new section caller correction and multiplier apply before using the old section beat length');
   assert.equal(seek('lazer', 2100, points, 4, -1), 2000);
   assert.equal(seek('stable', 2100, points, 4, -1, 1, true), 1800);
-  assert.equal(seek('lazer', 2000, points, 4, 1, 1, true), 2100, 'forward boundary limit remains active');
+  assert.equal(seek('lazer', 2000, points, 4, 1, 1, true), 2500, 'playing seeks bypass snap and boundary correction');
   assert.equal(seek('stable', 2000, points, 4, 1, 1, true), 2500, 'stable still crosses the next boundary');
+});
+
+test('BPM142 lazer playback seeks move 500ms without snapping on Sacred Bouquet timing', () => {
+  const seek = runtime();
+  const points = seek.parse('[TimingPoints]\n-428,422.535211267606,4,1,0,100,1,0');
+  for (const divisor of [1, 4, 8, 16, 192]) {
+    for (const current of [30000, 30010.25, 30100]) {
+      for (const direction of [-1, 1]) {
+        const target = seek('lazer', current, points, divisor, direction, 1, true);
+        assert.ok(Math.abs(target - (current + direction * 500)) < 1e-9,
+          `1/${divisor}, current=${current}, direction=${direction}: ${target}`);
+      }
+    }
+  }
+  assert.ok(Math.abs(seek('lazer', 30000, points, 8, -1) - 29994.53521126763) < 1e-9,
+    'paused seeking still snaps to the preceding 1/8 grid');
+  assert.equal(seek('stable', 30000, points, 8, -1, 1, true), 29572,
+    'stable retains its existing beat-based seek');
+});
+
+test('playing lazer seeks retain fractional positions rather than applying snap or no-op correction', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 500 }];
+  assert.equal(seek('lazer', 999.49, points, 8, 1, 1, true), 1499.49);
+  assert.equal(seek('lazer', 999.5, points, 8, -1, 1, true), 499.5);
 });
 
 test('preview seeks accept every divisor through 192 in both display modes', () => {

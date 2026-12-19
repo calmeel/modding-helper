@@ -275,7 +275,7 @@ test('rapid wheel events keep a constant step in both modes, with playback corre
         f.audio.paused = !playing;
         const step = !playing ? beatLength / 4
           : mode === 'stable' ? (beatLength === 100 ? 300 : 500)
-          : beatLength === 100 ? 75 : 125;
+          : beatLength === 100 ? 1500 : 500;
         const directions = [1, 1, 1, -1, -1, 1, 1, -1];
         const gaps = [0, 50, 1, 100, 89, 0, 20, 90];
         for (let i = 0; i < directions.length; i++) {
@@ -328,13 +328,12 @@ test('bottom timeline Ctrl-wheel changes snap, and zero delta does not seek', ()
   assert.equal(f.silences(), 0);
 });
 
-test('lazer wheel seeking retains fractional fifth, seventh and ninth beat divisions', () => {
+test('paused lazer wheel seeking retains fractional fifth, seventh and ninth beat divisions', () => {
   for (const snap of [5, 7, 9]) {
     const f = fixture(snap, 'lazer');
-    f.audio.paused = false;
     f.canvas.fire('wheel', { deltaY: 1 });
     assert.ok(Math.abs(f.playback.manualTime - (1000 + 500 / snap)) < 1e-9);
-    assert.ok(Math.abs(f.audio.currentTime - f.playback.manualTime / 1000) < 1e-9);
+    assert.equal(f.audio.paused, true);
     f.advance(100);
     f.canvas.fire('wheel', { deltaY: -1 });
     assert.ok(Math.abs(f.playback.manualTime - 1000) < 1e-9);
@@ -379,7 +378,7 @@ test('stable wheel seeking rounds a fractional audio or manual position before s
 });
 
 test('playing wheel correction uses the selected client and returns to paused snap distances', () => {
-  for (const [mode, first, paused] of [['stable', 1500, 1525], ['lazer', 1275, 1300]]) {
+  for (const [mode, first, paused] of [['stable', 1500, 1525], ['lazer', 2700, 2725]]) {
     const f = fixture(4, mode, [{ time: 0, beatLength: 100 }]);
     f.playback.manualTime = 1200;
     f.audio.currentTime = 1.2;
@@ -394,6 +393,33 @@ test('playing wheel correction uses the selected client and returns to paused sn
     assert.equal(f.playback.manualTime, paused);
     assert.equal(f.audio.paused, true);
     assert.deepEqual(f.snapSteps, [], 'playback correction does not change the chosen snap');
+  }
+});
+
+test('BPM142 lazer wheel goes back 500ms on canvas and timeline while music keeps playing', () => {
+  for (const surface of ['canvas', 'progress']) {
+    const f = fixture(8, 'lazer', [{ time: -428, beatLength: 422.535211267606 }]);
+    f.playback.manualTime = 30000;
+    f.audio.duration = 120;
+    f.audio.currentTime = 30;
+    f.audio.paused = false;
+    let expected = 30000;
+    for (const direction of [-1, -1, 1]) {
+      // Simulate 100ms of playback between successive wheel events.
+      expected += 100;
+      f.playback.manualTime = expected;
+      f.audio.currentTime = expected / 1000;
+      f[surface].fire('wheel', { deltaY: direction });
+      expected += direction * 500;
+      assert.ok(Math.abs(f.playback.manualTime - expected) < 1e-9);
+      assert.ok(Math.abs(f.audio.currentTime - expected / 1000) < 1e-9);
+      assert.equal(f.audio.paused, false);
+    }
+    f.audio.pause();
+    f.playback.manualTime = 30000;
+    f[surface].fire('wheel', { deltaY: -1 });
+    assert.ok(Math.abs(f.playback.manualTime - 29994.53521126763) < 1e-9);
+    assert.deepEqual(f.snapSteps, []);
   }
 });
 

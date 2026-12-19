@@ -105,8 +105,14 @@ function createElectronPreviewGridTiming() {
     var red = data.lazer;
     if (!red.length) return fallback;
     var index = Math.max(0, pointIndex(red, currentTime));
-    // 倍率は現在の赤線から決めてから、境界上の後退先を選び直す。
-    if (isPlaying) amount *= playbackMultiplier(red[index].beatLength);
+    // Editor.seek() の呼び出し元補正を適用してから、EditorClock.seek() の倍率を掛ける。
+    // どちらも現在の赤線で決め、境界上の後退先はその後で選び直す。
+    if (isPlaying) {
+      var currentBeat = red[index].beatLength;
+      if (!(currentBeat > 0) || !Number.isFinite(currentBeat)) return fallback;
+      amount *= beatDivisor * ((60000 / currentBeat) / 120);
+      amount *= playbackMultiplier(currentBeat);
+    }
     if (direction < 0 && red[index].time === currentTime) {
       index = Math.max(0, pointIndex(red, currentTime - 1));
     }
@@ -114,8 +120,10 @@ function createElectronPreviewGridTiming() {
     var tick = point.beatLength / beatDivisor;
     if (!Number.isFinite(point.time) || !Number.isFinite(tick) || !(tick > 0)) return fallback;
 
-    // EditorClock.seek() の順序を維持する。加速量も seekAmount に含める。
+    // EditorClock.seek() と同じ演算順序で移動量を算出する。
     var seekAmount = tick * amount;
+    // 再生中のホイール操作は snapped=false。候補選択・赤線境界の制限へ進まない。
+    if (isPlaying) return currentTime + seekAmount * direction;
     var relative = currentTime + direction * seekAmount - point.time;
     var closestBeat = direction > 0
       ? Math.floor(relative / seekAmount) : Math.ceil(relative / seekAmount);
