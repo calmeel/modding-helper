@@ -470,3 +470,45 @@ test('preview shortcuts respect visibility and text input while allowing focused
   key({ key: '-' });
   assert.equal(f.zoom(), 1);
 });
+
+test('selection clears on other UI clicks but survives Space and play/pause controls', () => {
+  const f = fixture();
+  const select = () => { f.click(70, 20); assert.equal(f.input.isSelected(f.noteA), true); };
+  for (const target of [{}, { closest: () => null }, f.progress]) {
+    select();
+    f.document.fire('click', { target });
+    assert.equal(f.input.notes.length, 0);
+  }
+  select();
+  f.document.fire('keydown', { code: 'Space' });
+  assert.equal(f.toggles(), 1);
+  assert.equal(f.input.isSelected(f.noteA), true);
+  for (const id of ['etb-sb-play', 'etb-sb-pause']) {
+    const button = { id };
+    const child = { closest: selector => selector.includes('#' + id) ? button : null };
+    f.document.fire('click', { target: child });
+    assert.equal(f.input.isSelected(f.noteA), true);
+  }
+  f.document.fire('click', { target: f.canvas });
+  assert.equal(f.input.isSelected(f.noteA), true);
+  f.canvas.__spreadGeom.rowCount = 3;
+  f.click(150, 90);
+  assert.equal(f.input.notes.length, 0, 'waveform and padding clicks clear selection');
+  select();
+  f.click(150, 20, { ctrlKey: true });
+  assert.equal(f.input.notes.length, 0, 'Ctrl-clicking empty space also clears selection');
+});
+
+test('leaving preview clears selection and cancels pending drags', () => {
+  const f = fixture();
+  f.click(70, 20);
+  f.canvas.fire('mousedown', { clientX: 60, clientY: 10 });
+  f.window.fire('mousemove', { clientX: 110, clientY: 10 });
+  assert.equal(f.input.notes.length, 2);
+  f.input.deactivate();
+  assert.equal(f.input.notes.length, 0);
+  assert.equal(f.input.marquee, null);
+  f.window.fire('mousemove', { clientX: 110, clientY: 10 });
+  f.window.fire('mouseup', { clientX: 110, clientY: 10 });
+  assert.equal(f.input.notes.length, 0, 'a drag cannot restore selection after leaving the tab');
+});

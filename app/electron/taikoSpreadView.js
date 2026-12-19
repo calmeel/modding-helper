@@ -12,8 +12,8 @@ const TAIKO_COLORS = {
   swellRing: "rgba(244,246,250,0.9)", // 進捗・接近リング
   ncBar: "rgba(120,220,255,0.95)", // NCシンバルが鳴る小節線（major）
   barline: "rgba(255,255,255,0.75)", // 通常の小節線
-  selRing: "rgba(255,105,215,0.95)", // 選択中のノーツの縁（osu!エディタ風のピンク）
-  selGlow: "rgba(255,60,200,0.95)",  // その外側のモヤ
+  selFrame: "#ffcc22", // 選択ノーツ全体を囲む枠
+  selFill: "rgba(255,255,255,0.12)", // 薄い休憩時間表示と同程度の明るさ
   /* 休憩時間(break)の帯。TaikoEditor の ObjectView.java の2段階（breakColor /
      faintBreakColor）に倣う。ただし向こうより背景が暗いので、同じ不透明度では
      ほぼ見えないため、2段階の関係は保ったまま濃さを上げてある。 */
@@ -565,6 +565,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   const spreadGeom = canvas.__spreadGeom || {};
   const hits = Array.isArray(spreadGeom.hits) ? spreadGeom.hits : [];
   let hitCount = 0;
+  let selectionBounds = null;
   const svMode  = !!opts.svMode;              // true = ゲーム画面表示（SV/BPM適用）
   /* osu!px → 画面px の換算。判定点→右端の到達時間が実機と一致するように、
      「このビューの接近距離 ÷ osu!のプレイフィールド長」で縮尺を決める（ズーム非依存）。
@@ -852,19 +853,18 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         const r = (isRoll && isDen) ? radius : (note.big ? bigR : radius);
         const selected = isSelected ? !!isSelected(note) : false;
 
-        /* 選択中はピンクのモヤ（osu!エディタの選択表示に合わせる）。
-           ノーツ本体より先に描いて、はみ出した分だけが縁に残るようにする。 */
+        // 選択ノーツの頭・末尾・半径を含め、全体を囲む枠の範囲を求める。
         if (selected) {
-          ctx.save();
-          ctx.shadowColor = TAIKO_COLORS.selGlow;
-          ctx.shadowBlur = Math.max(10, r * 0.9);
-          ctx.strokeStyle = TAIKO_COLORS.selRing;
-          ctx.lineWidth = 3;
-          for (let g = 0; g < 2; g++) {   // 2度描いて濃くする
-            if (isRoll && !isGameSwell) { taikoCapsule(ctx, x, x2, yMid, r + 2); ctx.stroke(); }
-            else { ctx.beginPath(); ctx.arc(x, yMid, r + 2, 0, Math.PI * 2); ctx.stroke(); }
+          const tail = isRoll && !isGameSwell ? x2 : x;
+          const left = Math.min(x, tail) - r - 4, right = Math.max(x, tail) + r + 4;
+          const top = yMid - r - 4, bottom = yMid + r + 4;
+          if (!selectionBounds) selectionBounds = { left, right, top, bottom };
+          else {
+            selectionBounds.left = Math.min(selectionBounds.left, left);
+            selectionBounds.right = Math.max(selectionBounds.right, right);
+            selectionBounds.top = Math.min(selectionBounds.top, top);
+            selectionBounds.bottom = Math.max(selectionBounds.bottom, bottom);
           }
-          ctx.restore();
         }
 
         if (isGameSwell) {
@@ -1021,6 +1021,18 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   }
   ctx.restore();
 
+  // 選択枠はノーツより前面に表示し、難易度名の領域には描かない。
+  if (selectionBounds) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(playX0, 0, playX1 - playX0, cssH); ctx.clip();
+    ctx.strokeStyle = TAIKO_COLORS.selFrame;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(Math.round(selectionBounds.left), Math.round(selectionBounds.top),
+      Math.round(selectionBounds.right - selectionBounds.left),
+      Math.round(selectionBounds.bottom - selectionBounds.top));
+    ctx.restore();
+  }
+
   // 判定ライン（中央・全高）
   ctx.strokeStyle = "#ff5a5a"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(judgmentX, 0); ctx.lineTo(judgmentX, cssH); ctx.stroke();
@@ -1138,10 +1150,8 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   if (mq) {
     const mx = Math.min(mq.x0, mq.x1), my = Math.min(mq.y0, mq.y1);
     const mw = Math.abs(mq.x1 - mq.x0), mh = Math.abs(mq.y1 - mq.y0);
-    ctx.fillStyle = "rgba(255,105,215,0.13)";
+    ctx.fillStyle = TAIKO_COLORS.selFill;
     ctx.fillRect(mx, my, mw, mh);
-    ctx.strokeStyle = TAIKO_COLORS.selRing; ctx.lineWidth = 1;
-    ctx.strokeRect(Math.round(mx) + 0.5, Math.round(my) + 0.5, Math.round(mw), Math.round(mh));
   }
 
   /* クリック判定用のジオメトリを保存（レーン選択・ノーツ選択の両方で使う）。

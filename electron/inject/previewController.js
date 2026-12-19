@@ -748,6 +748,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       if (spPreviewOn) {
         if (!spRaf) spRaf = requestAnimationFrame(spLoop);
       } else {
+        previewInput.deactivate();
         spSpectrogram.suspend();
         spOnset.suspend();
         if (spAudio && !spAudio.paused) spAudio.pause();

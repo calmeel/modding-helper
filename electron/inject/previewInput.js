@@ -13,6 +13,13 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var spClearSelection = function () { spSelNotes = []; spSelDiff = null; };
   var spIsSelected = function (note) { return spSelNotes.indexOf(note) >= 0; };
 
+  // Canvas内の選択操作と再生・一時停止ボタン以外のクリックで解除する。
+  document.addEventListener('click', function (e) {
+    if (e.target === spCanvas) return;
+    if (e.target && e.target.closest && e.target.closest('#etb-sb-play, #etb-sb-pause')) return;
+    spClearSelection();
+  }, true);
+
   /* ホイール1イベント分のグリッド移動。再生中の補正は計算側で適用する。 */
   var calculateGridSeekTime = createElectronPreviewGridTiming();
 
@@ -77,7 +84,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var diffs = getDiffs();
     spSelDragDiff = (laneIdx >= 0 && laneIdx < diffs.length) ? diffs[laneIdx] : null;
     // 波形や余白からのドラッグで、他レーンのノーツを選択しない。
-    if (!spSelDragDiff) { spPendingSel = false; spMarquee = null; return; }
+    if (!spSelDragDiff) { spPendingSel = false; spMarquee = null; spClearSelection(); return; }
     // 選択範囲の高さは、開始したDiffレーンの上端から下端までに固定する。
     var laneTop = geom.topPad + laneIdx * geom.laneH;
     spMarquee = { x0: p.x, y0: laneTop, x1: p.x, y1: laneTop + geom.laneH };
@@ -138,7 +145,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
         var p = spCanvasPos(e);
         var geom = spCanvas.__spreadGeom;
         if (isDiffNamePoint(p) && geom.laneH > 0) {
-          if (!e.ctrlKey && !e.metaKey) spClearSelection();
+          spClearSelection();
           var idx = Math.floor((p.y - geom.topPad) / geom.laneH);
           if (idx >= 0 && idx < geom.n) selectSoundLane(idx);
         }
@@ -166,11 +173,11 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       }
       return;
     }
-    /* ノーツ以外をクリック → Ctrl でなければ選択解除。
+    /* ノーツ以外をクリック → 選択解除。
        加えて、そのレーンを効果音の対象にする（従来どおり）。
        レーンの範囲内をクリックした時だけ。クランプすると余白クリックで
        最下段が選ばれてしまうため。 */
-    if (!additive) spClearSelection();
+    spClearSelection();
     var geom = spCanvas.__spreadGeom;
     if (!geom || !geom.n) return;
     var idx = Math.floor((p.y - geom.topPad) / geom.laneH);
@@ -336,6 +343,13 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   });
   return {
     clearSelection: spClearSelection, isSelected: spIsSelected,
+    deactivate: function () {
+      spClearSelection();
+      spPendingSel = false; spSelDragging = false; spMarquee = null;
+      spSelBase = null; spSelDragDiff = null; spLaneDrag = null;
+      spPendingDown = false; spProgDragging = false; playback.dragging = false;
+      spCanvas.style.cursor = '';
+    },
     get notes() { return spSelNotes; },
     get marquee() { return spMarquee; }
   };

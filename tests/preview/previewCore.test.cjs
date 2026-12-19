@@ -29,6 +29,12 @@ test('preview hit testing respects drawing order, label area and Diff selection'
   assert.equal(hit.hitTest(49, 20), null);
   assert.deepEqual(Array.from(hit.hitsInRect(110, 30, 60, 10, diffA)), [circle]);
   assert.deepEqual(Array.from(hit.hitsInRect(0, 0, 49, 40)), []);
+  assert.deepEqual(Array.from(hit.hitsInRect(50, 10, 69.9, 30)), [], 'touching the circle edge does not select it');
+  assert.deepEqual(Array.from(hit.hitsInRect(50, 10, 70, 30)), [circle], 'reaching the head center selects it');
+  assert.deepEqual(Array.from(hit.hitsInRect(80, 30, 70, 10)), [circle], 'reverse dragging uses the same center boundary');
+  assert.deepEqual(Array.from(hit.hitsInRect(65, 10, 75, 19.9)), [], 'vertical overlap alone is insufficient');
+  assert.deepEqual(Array.from(hit.hitsInRect(80, 10, 99.9, 30, diffB)), [], 'a roll body or tail does not select its head');
+  assert.deepEqual(Array.from(hit.hitsInRect(80, 10, 100, 30, diffB)), [roll], 'roll selection uses x, not the midpoint or tail');
   delete canvas.__spreadGeom;
   assert.equal(hit.hitTest(70, 20), null);
 });
@@ -194,4 +200,37 @@ test('preview data uses Version and preserves note start and end times', () => {
   assert.equal(diffs[0].notes[0].time, 1000);
   assert.equal(diffs[0].notes[1].endTime, 5000);
   assert.equal(diffs[1].notes.length, 0);
+});
+
+test('selected notes share a yellow bounding frame while drag selection has only a pale white fill', () => {
+  const scope = vm.createContext({});
+  scope.window = scope;
+  for (const file of ['app/electron/taikoTiming.js', 'app/electron/taikoNotes.js', 'app/electron/taikoSpreadView.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
+  }
+  const frames = [], fills = [];
+  const ctx = new Proxy({
+    measureText: text => ({ width: text.length * 7 }),
+    strokeRect(...rect) { frames.push({ color: ctx.strokeStyle, rect }); },
+    fillRect(...rect) { fills.push({ color: ctx.fillStyle, rect }); }
+  }, { get: (target, key) => key in target ? target[key] : () => {} });
+  const canvas = { clientWidth: 1000, clientHeight: 300, getContext: () => ctx };
+  const notes = [{ time: 1000, kind: 'don' }, { time: 1200, endTime: 1500, kind: 'drumroll', big: true },
+    { time: 1800, kind: 'kat' }];
+  const selected = note => note !== notes[2];
+  scope.drawTaikoSpread(canvas, [{ name: 'Oni', red: [], notes }], 1000, {
+    pxPerMs: 0.5, isSelected: selected, marquee: { x0: 700, x1: 600, y0: 100, y1: 50 }
+  });
+  const hits = canvas.__spreadGeom.hits.filter(hit => selected(hit.note));
+  assert.equal(hits.length, 2);
+  const left = Math.min(...hits.map(hit => Math.min(hit.x, hit.x2) - hit.r - 4));
+  const right = Math.max(...hits.map(hit => Math.max(hit.x, hit.x2) + hit.r + 4));
+  const top = Math.min(...hits.map(hit => hit.y - hit.r - 4));
+  const bottom = Math.max(...hits.map(hit => hit.y + hit.r + 4));
+  assert.deepEqual(frames, [{ color: '#ffcc22', rect: [Math.round(left), Math.round(top), Math.round(right-left), Math.round(bottom-top)] }]);
+  assert.ok(fills.some(fill => fill.color === 'rgba(255,255,255,0.12)' &&
+    JSON.stringify(fill.rect) === JSON.stringify([600, 50, 100, 50])));
+  frames.length = 0;
+  scope.drawTaikoSpread(canvas, [{ name: 'Oni', red: [], notes }], 1000, { isSelected: () => false });
+  assert.equal(frames.length, 0);
 });

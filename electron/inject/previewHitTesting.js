@@ -26,7 +26,7 @@ function createElectronPreviewHitTesting(spCanvas) {
     }
     return null;
   };
-  /* 矩形に触れているノーツを列挙（diff 指定時はその難易度に限る） */
+  /* ヘッドの中心が矩形内にあるノーツを列挙（diff 指定時はその難易度に限る） */
   var spHitsInRect = function (x0, y0, x1, y1, diff) {
     var geom = spCanvas.__spreadGeom;
     var hits = geom && geom.hits;
@@ -39,9 +39,9 @@ function createElectronPreviewHitTesting(spCanvas) {
     for (var i = 0; i < hits.length; i++) {
       var h = hits[i];
       if (diff && h.diff !== diff) continue;
-      var nl = Math.min(h.x, h.x2) - h.r, nr = Math.max(h.x, h.x2) + h.r;
-      if (nr < lo || nl > hi) continue;            // 横が重ならない
-      if (h.y + h.r < top || h.y - h.r > bot) continue; // 縦が重ならない
+      // 円の半径や連打・風船の胴体は使わず、ヘッドの中心だけで判定する。
+      if (h.x < lo || h.x > hi) continue;
+      if (h.y < top || h.y > bot) continue;
       out.push(h);
     }
     return out;
