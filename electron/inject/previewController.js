@@ -73,6 +73,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     options.hiddenDiffs = window.__previewHiddenDiffs || Object.create(null);
     options.showWaveform = true;
     try { options.showWaveform = localStorage.getItem('moddingHelperPreviewWaveform') !== '0'; } catch (e) {}
+    options.showOnset = false;
+    try { options.showOnset = localStorage.getItem('moddingHelperPreviewOnset') === '1'; } catch (e) {}
     options.showSpectrogram = false;
     try { options.showSpectrogram = localStorage.getItem('moddingHelperPreviewSpectrogram') === '1'; } catch (e) {}
     var spVisibleDiffsRef = null;
@@ -448,6 +450,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
        既存コードをそのまま使えるよう `<audio>` 風の見た目を持たせている。 */
     var spAudio = createElectronPreviewAudio(ensureSpreadAudioCtx);
     var spWaveform = createElectronPreviewWaveform();
+    var spOnset = createElectronPreviewOnset();
     var spSpectrogramSource = getElectronSpectrogramSource();
     var spSpectrogram = createElectronPreviewSpectrogram(spSpectrogramSource);
     spAudio.volume = options.musicVolume;      // 設定した曲の音量を反映
@@ -459,6 +462,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       if (url === spAudioSrcRef) return;
       spAudioSrcRef = url;
       spWaveform.reset();
+      spOnset.reset();
       spSpectrogram.reset();
       spSpectrogramSource.sync(url);
       playback.audioPlaying = false;
@@ -602,6 +606,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         isEn = !!(le && le.classList.contains('active'));
       } catch (e) {}
       updateSpreadBottom(diffs, curTime); // 下部バー（時間/％/進捗）
+      var showOnset = options.showOnset && !spSvMode && allDiffs.length;
+      if (!showOnset) spOnset.suspend();
       var showSpectrogram = options.showSpectrogram && !spSvMode && allDiffs.length;
       if (!showSpectrogram) spSpectrogram.suspend();
       window.drawTaikoSpread(spCanvas, diffs, curTime, {
@@ -622,6 +628,9 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         marquee: previewInput.marquee,
         waveform: options.showWaveform && !spSvMode && allDiffs.length
           ? spWaveform.sync(spAudio) : null,
+        onset: showOnset ? spOnset.sync(spAudio) : null,
+        onsetLabel: electronText('electronPreviewOnset'),
+        onsetLoadingText: electronText('electronPreviewSpectrumAnalyzing'),
         waveformLabel: electronText('electronPreviewWaveform'),
         waveformLoadingText: electronText('offsetWaveformDecoding'),
         waveformMissingText: electronText('electronPreviewNoAudio'),
@@ -649,6 +658,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         if (!spRaf) spRaf = requestAnimationFrame(spLoop);
       } else {
         spSpectrogram.suspend();
+        spOnset.suspend();
         if (spAudio && !spAudio.paused) spAudio.pause();
       }
     };

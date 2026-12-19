@@ -455,6 +455,7 @@ app.whenReady().then(async () => {
     const original = window.drawTaikoSpread;
     window.drawTaikoSpread = (canvas, diffs, time, opts) => {
       window.__smokeWaveform = opts.waveform;
+      window.__smokeOnset = opts.onset;
       window.__smokePreviewSpectrumEnabled = !!opts.spectrogram;
       if (opts.spectrogram && !opts.spectrogram.__smokeWrapped) {
         const view = opts.spectrogram.view;
@@ -487,6 +488,20 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-sb-stop').click(); true`);
   await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
   fs.writeFileSync(path.join(output, 'preview-waveform.png'), (await main.webContents.capturePage()).toPNG());
+  assert.equal(await evaluate(main, `document.getElementById('etb-preview-onset-cb').checked`), false);
+  await evaluate(main, `document.getElementById('etb-preview-onset-cb').click(); true`);
+  await until(async () => await evaluate(main, `window.__smokeOnset?.status === 'ready'`), 'onset PCM analysis');
+  assert.equal(await evaluate(main, `document.getElementById('etb-spread-canvas').__spreadGeom.rowCount`), 3);
+  assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperPreviewOnset')`), '1');
+  assert.ok(await evaluate(main, `window.__smokeOnset.data.values.some(v => v > 0)`));
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-onset.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `!window.__smokeOnset && document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 1`), 'Test hides onset');
+  await evaluate(main, `document.getElementById('etb-sb-test').click(); true`);
+  await until(async () => await evaluate(main, `window.__smokeOnset?.status === 'ready'`), 'onset restored');
+  await evaluate(main, `document.getElementById('etb-preview-onset-cb').click(); true`);
+  await until(async () => await evaluate(main, `!window.__smokeOnset && document.getElementById('etb-spread-canvas').__spreadGeom.rowCount === 2`), 'onset toggled off');
   await evaluate(main, 'window.__spreadRebuildDiffList()');
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').checked`), false);
   await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').click(); true`);

@@ -198,6 +198,61 @@ test('spectrogram and waveform are independent rows outside Diff/hit geometry', 
   assert.equal(views, beforeTest);
 });
 
+test('onset row toggles independently, preserves grid and stays outside note geometry', () => {
+  const f = drawingFixture();
+  const onset = { status: 'ready', data: { values: new Float32Array([0, 1, 0]), stepMs: 250, durationMs: 750 } };
+  const spectrogram = { view: () => ({ status: 'ready', durationMs: 1000, tiles: [] }) };
+  for (const waveform of [null, f.opts.waveform]) for (const spectrum of [null, spectrogram]) {
+    f.fills.length = 0;
+    f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, waveform, onset, spectrogram: spectrum,
+      onsetLabel: '立ち上がり波形' });
+    const geom = f.canvas.__spreadGeom;
+    assert.equal(geom.rowCount, 2 + !!waveform + !!spectrum);
+    assert.equal(geom.n, 1); assert.equal(geom.hits.length, 0);
+    const fill = f.fills.find(fill => fill.color === 'rgba(255, 192, 110, 0.9)');
+    const top = geom.topPad + (1 + !!waveform) * geom.laneH;
+    assert.ok(fill.points.every(p => p[1] >= top + 3 && p[1] <= top + geom.laneH - 3));
+    assert.ok(f.labels.includes('立ち上がり波形'));
+    if (spectrum) assert.equal(geom.spectrogramTop, top + geom.laneH);
+  }
+  f.scope.drawTaikoSpread(f.canvas, [f.diff], 500, { ...f.opts, onset, spectrogram, svMode: true });
+  assert.equal(f.canvas.__spreadGeom.rowCount, 1);
+  f.paths.length = 0;
+  f.scope.drawTaikoSpread(f.canvas, [], 500, { ...f.opts, waveform: null, onset });
+  assert.equal(f.canvas.__spreadGeom.rowCount, 1);
+  assert.ok(f.paths.some(p => p.points.length === 2 && p.points[0][0] === 522.5 && p.points[1][0] === 522.5));
+});
+
+test('onset drawing applies -20ms across zoom/seek and clips shifted audio boundaries', () => {
+  const f = drawingFixture();
+  const values = new Float32Array(1001); values[500] = 1;
+  const onset = { status: 'ready', data: { values, stepMs: 1, durationMs: 1001 } };
+  for (const zoom of [0.25, 1, 2]) for (const time of [480, 500, 520]) {
+    f.fills.length = 0;
+    f.scope.drawTaikoOnsetLane(f.canvas.getContext(), onset, time, 400, zoom, 0, 800, 0, 80, f.opts);
+    const fill = f.fills.find(fill => fill.color === 'rgba(255, 192, 110, 0.9)');
+    const peak = fill.points.reduce((a, b) => a[1] < b[1] ? a : b);
+    assert.ok(Math.abs(peak[0] - (400 + (480 - time) * zoom)) <= 1);
+  }
+  for (const [time, left, right] of [[-20, 400, 800], [981, 0, 400]]) {
+    f.fills.length = 0;
+    f.scope.drawTaikoOnsetLane(f.canvas.getContext(), onset, time, 400, 1, 0, 800, 0, 80, f.opts);
+    const fill = f.fills.find(fill => fill.color === 'rgba(255, 192, 110, 0.9)');
+    assert.equal(Math.min(...fill.points.map(p => p[0])), left);
+    assert.equal(Math.max(...fill.points.map(p => p[0])), right);
+  }
+  f.fills.length = 0;
+  f.scope.drawTaikoOnsetLane(f.canvas.getContext(), onset, -421, 400, 1, 0, 800, 0, 80, f.opts);
+  f.scope.drawTaikoOnsetLane(f.canvas.getContext(), onset, 1382, 400, 1, 0, 800, 0, 80, f.opts);
+  f.scope.drawTaikoOnsetLane(f.canvas.getContext(), onset, 5000, 400, 1, 0, 800, 0, 80, f.opts);
+  assert.equal(f.fills.length, 0);
+  for (const [status, text] of [['loading', 'Analyzing'], ['empty', 'No audio'], ['error', 'Failed']]) {
+    f.scope.drawTaikoOnsetLane(f.canvas.getContext(), { status, data: null }, 0, 400, 1, 0, 800, 0, 80,
+      { onsetLoadingText: 'Analyzing', waveformMissingText: 'No audio', waveformErrorText: 'Failed' });
+    assert.ok(f.labels.includes(text));
+  }
+});
+
 test('spectrum always uses the same height as Diff and waveform lanes', () => {
   const f = drawingFixture();
   const heights = [];

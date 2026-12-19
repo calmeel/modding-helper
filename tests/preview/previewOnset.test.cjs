@@ -1,0 +1,85 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { waitFor } = require('../helpers/wait.cjs');
+function fixture() {
+  const scope = vm.createContext({ Date, setTimeout });
+  scope.window = scope;
+  for (const file of ['app/electron/spectrogram.js', 'electron/inject/previewOnset.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
+  }
+  return scope;
+}
+function buffer(sr, channels) {
+  return { sampleRate: sr, length: channels[0].length, numberOfChannels: channels.length,
+    getChannelData: i => channels[i] };
+}
+
+test('silent, short and empty PCM remain finite and silent at native sample rates', async () => {
+  const s = fixture();
+  for (const sr of [22050, 44100, 48000]) for (const length of [0, 1, sr / 2]) {
+    const data = await s.computePreviewOnset(buffer(sr, [new Float32Array(length)]), () => false);
+    assert.ok(Array.from(data.values).every(v => v === 0));
+    assert.equal(data.durationMs, length * 1000 / sr);
+    assert.ok(Math.abs(data.stepMs - 3) < 0.03);
+  }
+});
+
+test('transients retain original timestamps and opposite-phase stereo does not cancel', async () => {
+  const s = fixture();
+  for (const sr of [22050, 44100, 48000]) {
+    const samples = new Float32Array(sr);
+    samples[Math.round(sr * 0.25)] = 1;
+    samples[Math.round(sr * 0.75)] = 0.5;
+    const mono = await s.computePreviewOnset(buffer(sr, [samples]), () => false);
+    const stereo = await s.computePreviewOnset(buffer(sr, [samples, samples.map(v => -v)]), () => false);
+    assert.deepEqual(Array.from(stereo.values), Array.from(mono.values));
+    for (const time of [250, 750]) {
+      const first = Math.floor((time - 20) / mono.stepMs), last = Math.ceil((time + 20) / mono.stepMs);
+      let peak = first;
+      for (let i = first; i <= last; i++) if (mono.values[i] > mono.values[peak]) peak = i;
+      assert.ok(mono.values[peak] > 0.1);
+      assert.ok(Math.abs(peak * mono.stepMs - time) < 12, 'analysis keeps source timestamps; drawing applies the visual offset');
+    }
+    assert.ok(Array.from(mono.values).every(v => Number.isFinite(v) && v >= 0 && v <= 1));
+  }
+});
+
+test('steady tone is suppressed relative to its attack', async () => {
+  const s = fixture(), sr = 44100;
+  const samples = Float32Array.from({ length: sr }, (_, i) => i < sr / 4 ? 0 : 0.5 * Math.sin(i * 2 * Math.PI * 1000 / sr));
+  const data = await s.computePreviewOnset(buffer(sr, [samples]), () => false);
+  const sustain = Array.from(data.values.slice(Math.ceil(400 / data.stepMs), Math.floor(900 / data.stepMs)));
+  assert.ok(Math.max(...sustain) < 0.05);
+});
+
+test('analysis caches PCM and ignores replaced, cancelled and failed jobs', async () => {
+  const s = fixture(), jobs = [];
+  s.computePreviewOnset = (pcm, cancelled) => new Promise((resolve, reject) => jobs.push({ pcm, cancelled, resolve, reject }));
+  const lane = s.createElectronPreviewOnset();
+  assert.equal(lane.sync({ decodedBuffer: null, loadState: 'error' }).status, 'error');
+  const audio = { decodedBuffer: {} };
+  assert.equal(lane.sync(audio).status, 'loading');
+  lane.sync(audio); assert.equal(jobs.length, 1);
+  audio.decodedBuffer = {};
+  lane.sync(audio); assert.equal(jobs[0].cancelled(), true);
+  jobs[0].resolve({ stale: true }); jobs[1].resolve({ current: true });
+  await waitFor(() => lane.sync(audio).status === 'ready', 'analysis completion');
+  const ready = lane.sync(audio);
+  assert.equal(ready.data.current, true);
+  lane.suspend(); assert.equal(lane.sync(audio), ready);
+  lane.reset(); lane.sync(audio); lane.suspend();
+  assert.equal(jobs[2].cancelled(), true);
+  lane.sync(audio); jobs[3].reject(new Error('bad PCM'));
+  await waitFor(() => lane.sync(audio).status === 'error', 'analysis failure');
+  lane.sync(audio); assert.equal(jobs.length, 4);
+});
+
+test('real analysis yields and supports cancellation', async () => {
+  const s = fixture(); let cancelled = false;
+  const promise = s.computePreviewOnset(buffer(44100, [new Float32Array(44100 * 5)]), () => cancelled);
+  cancelled = true;
+  assert.equal(await promise, null);
+});

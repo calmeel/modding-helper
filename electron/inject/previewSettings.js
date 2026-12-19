@@ -215,6 +215,23 @@ function setupElectronPreviewSettings({ previewSettingsBody, viewSettingsBody, t
       waveformLabel.appendChild(document.createTextNode(' '));
       waveformLabel.appendChild(waveformText);
       diffVisList.appendChild(waveformLabel);
+      var onsetLabel = document.createElement('label');
+      onsetLabel.className = 'etb-sfx-opt';
+      var onsetCb = document.createElement('input');
+      onsetCb.type = 'checkbox';
+      onsetCb.id = 'etb-preview-onset-cb';
+      onsetCb.checked = options.showOnset;
+      onsetCb.addEventListener('change', function() {
+        options.showOnset = onsetCb.checked;
+        try { localStorage.setItem('moddingHelperPreviewOnset', options.showOnset ? '1' : '0'); } catch (e) {}
+      });
+      var onsetText = document.createElement('span');
+      onsetText.setAttribute('data-i18n', 'electronPreviewOnset');
+      onsetText.textContent = electronText('electronPreviewOnset');
+      onsetLabel.appendChild(onsetCb);
+      onsetLabel.appendChild(document.createTextNode(' '));
+      onsetLabel.appendChild(onsetText);
+      diffVisList.appendChild(onsetLabel);
       var spectrogramLabel = document.createElement('label');
       spectrogramLabel.className = 'etb-sfx-opt';
       var spectrogramCb = document.createElement('input');

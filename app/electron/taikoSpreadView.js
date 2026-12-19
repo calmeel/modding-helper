@@ -426,6 +426,42 @@ function drawTaikoWaveformLane(ctx, waveform, currentTime, judgmentX, pxPerMs, x
   ctx.restore();
 }
 
+function drawTaikoOnsetLane(ctx, onset, currentTime, judgmentX, pxPerMs, x0, x1, y, laneH, opts) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
+  const data = onset.data;
+  if (data && data.values.length) {
+    const offset = TAIKO_WAVEFORM_VISUAL_OFFSET_MS;
+    const left = Math.max(x0, judgmentX + (-offset - currentTime) * pxPerMs);
+    const right = Math.min(x1, judgmentX + (data.durationMs - offset - currentTime) * pxPerMs);
+    const bottom = y + laneH - 3;
+    if (right > left) {
+      ctx.beginPath(); ctx.moveTo(left, bottom);
+      for (let x = left; x <= right; x = Math.min(right, x + 1)) {
+        const position = (currentTime + offset + (x - judgmentX) / pxPerMs) / data.stepMs;
+        const index = Math.max(0, Math.min(data.values.length - 1, Math.floor(position)));
+        const fraction = Math.max(0, position - index);
+        let value = data.values[index] * (1 - fraction)
+          + (data.values[Math.min(index + 1, data.values.length - 1)]) * fraction;
+        // Preserve narrow transients when several analysis frames share a pixel.
+        const end = Math.min(data.values.length - 1, Math.floor(position + 1 / (pxPerMs * data.stepMs)));
+        for (let i = Math.ceil(position); i <= end; i++) if (i >= 0) value = Math.max(value, data.values[i]);
+        ctx.lineTo(x, bottom - value * (laneH - 6));
+        if (x === right) break;
+      }
+      ctx.lineTo(right, bottom); ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 192, 110, 0.9)'; ctx.fill();
+    }
+  } else {
+    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const text = onset.status === 'loading' ? opts.onsetLoadingText
+      : onset.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
+    ctx.fillText(text || '', (x0 + x1) / 2, y + laneH / 2, Math.max(1, x1 - x0 - 16));
+  }
+  ctx.restore();
+}
+
 function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPerMs, x0, x1, y, laneH, opts) {
   const viewStart = currentTime - (judgmentX - x0) / pxPerMs;
   const viewEnd = currentTime + (x1 - judgmentX) / pxPerMs;
@@ -536,8 +572,9 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
   const n = diffs.length;
   const waveform = !svMode && opts.waveform;
+  const onset = !svMode && opts.onset;
   const spectrogram = !svMode && opts.spectrogram;
-  const rowCount = n + (waveform ? 1 : 0) + (spectrogram ? 1 : 0);
+  const rowCount = n + (waveform ? 1 : 0) + (onset ? 1 : 0) + (spectrogram ? 1 : 0);
   if (rowCount === 0) {
     hits.length = 0;
     spreadGeom.topPad = 0;
@@ -562,7 +599,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   /* 横幅から求めた大音符の直径に余白と表示モードの倍率を掛ける。
      全レーンを収める設定ONの場合は従来の縮小を優先する。 */
   const rWant  = (OSU_TAIKO_NOTE_PX / 2) * svScale;
-  const regularRows = n + (waveform ? 1 : 0);
+  const regularRows = n + (waveform ? 1 : 0) + (onset ? 1 : 0);
   const availH = (cssH - baseTopPad - botPad) / rowCount;
   const laneHeightScale = Number.isFinite(opts.laneHeightScale) && opts.laneHeightScale > 0
     ? opts.laneHeightScale : 1;
@@ -623,6 +660,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
         playX0, playX1, topPad + n * laneH, gridY1, snap, showNcCymbal);
     }
+  }
+  if (onset) {
+    const onsetY = topPad + (n + (waveform ? 1 : 0)) * laneH;
+    drawTaikoOnsetLane(ctx, onset, playable ? currentTime : 0,
+      judgmentX, pxPerMs, playX0, playX1, onsetY, laneH, opts);
+    if (!playable) drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
+      playX0, playX1, onsetY, onsetY + laneH, snap, showNcCymbal);
   }
   if (spectrogram) {
     drawTaikoSpectrogramLane(ctx, spectrogram, playable ? currentTime : 0,
@@ -1061,6 +1105,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     const lines = taikoWrapLines(ctx, opts.waveformLabel || 'lazer waveform', diffLabelW - 16,
       Math.max(1, Math.floor((laneH - 2) / labelLineH)));
     const yMid = topPad + (n + 0.5) * laneH;
+    lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
+  }
+  if (onset) {
+    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const lines = taikoWrapLines(ctx, opts.onsetLabel || 'Onset waveform', diffLabelW - 16,
+      Math.max(1, Math.floor((laneH - 2) / labelLineH)));
+    const yMid = topPad + (n + (waveform ? 1 : 0) + 0.5) * laneH;
     lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
   }
   if (spectrogram) {
