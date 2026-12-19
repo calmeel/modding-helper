@@ -10,10 +10,12 @@ function runtime() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
   }
   const calculate = scope.createElectronPreviewGridTiming();
-  return (mode, time, red, divisor = 4, direction = 1, amount = 1) => calculate({
+  const seek = (mode, time, red, divisor = 4, direction = 1, amount = 1, isPlaying = false) => calculate({
     displayMode: mode, currentTime: time, timingPoints: red,
-    beatDivisor: divisor, direction, amount
+    beatDivisor: divisor, direction, amount, isPlaying
   });
+  seek.parse = scope.parseElectronPreviewGridTiming;
+  return seek;
 }
 
 test('preview grid seeking distinguishes stable and lazer at timing boundaries', () => {
@@ -69,4 +71,52 @@ test('hour-long maps use local timing and cache only the first origin', () => {
   first[0].time = 1000;
   assert.equal(seek('stable', 0, first), 125, 'changed timing invalidates the cached origin');
   assert.equal(seek('invalid', 1000, red), 1125);
+});
+
+test('stable uses the lookahead BPM for distance but the current section for candidates', () => {
+  const seek = runtime();
+  const red = [{ time: 0, beatLength: 500 }, { time: 1100, beatLength: 1000 }];
+  assert.equal(seek('stable', 1098, red), 1375);
+  assert.equal(seek('stable', 1095, red), 1250, 'stopped lookup excludes exactly current+5');
+  assert.equal(seek('stable', 1095, red, 4, 1, 1, true), 1375, 'forward playback update includes current+5');
+  assert.equal(seek('stable', 1100, red, 4, -1), 850, 'no previous-section substitution at the boundary');
+});
+
+test('stable independently selects the raw origin and truncated-time candidate BPM', () => {
+  const seek = runtime();
+  const points = seek.parse('[TimingPoints]\n0,500,4,1,0,100,1,0\n1100.75,800,4,1,0,100,1,0');
+  assert.equal(points[1].time, 1100.75, 'parser must not round timing offsets');
+  assert.equal(seek('stable', 1100, points), 1400, 'old origin 0 with new candidate interval 200; upper candidate wins the tie');
+  assert.equal(seek('stable', 1101, points), 1300, 'new origin applies after the fractional boundary');
+});
+
+test('a leading green line preserves the original-list position of the first red line', () => {
+  const seek = runtime();
+  const points = seek.parse('[TimingPoints]\n0,-100,4,1,0,100,0,0\n1038,297.029702970297,4,1,0,100,1,0');
+  assert.equal(points.length, 2);
+  assert.equal(points[0].uninherited, 0);
+  assert.equal(seek('stable', 0, points), 250, 'no active BPM uses a fixed one-second grid divided by the snap');
+  assert.equal(seek('stable', 100, points, 4, -1), 0);
+  assert.equal(seek('stable', 1036, points), 1075, 'lookahead can see the first red while candidate BPM still falls back to the green');
+  assert.equal(seek('stable', 53500, points), 53538, 'first red is not original index zero; do not extend its origin');
+  assert.equal(seek('stable', 53500, points.slice(1)), 53537, 'same red at original index zero is extended');
+  const redThenGreen = seek.parse('[TimingPoints]\n0,500,4,1,0,100,1,0\n1100,-100,4,1,0,100,0,0');
+  assert.equal(seek('stable', 1100, redThenGreen), 1250, 'later green lines do not become active red lines');
+});
+
+test('lazer resolves duplicate red lines during loading before seeking either side of a boundary', () => {
+  const seek = runtime();
+  const points = seek.parse('[TimingPoints]\n0,500,4,1,0,100,1,0\n' +
+    '1100,800,4,1,0,100,1,0\n1100,-100,4,1,0,100,0,0\n1100,1000,4,1,0,100,1,0\n1500,600,4,1,0,100,1,0');
+  assert.equal(seek('lazer', 1100, points), 1300, 'first red wins within the same group');
+  assert.equal(seek('lazer', 1100, points, 4, -1), 1000);
+  assert.equal(seek('lazer', 1450, points), 1500, 'next boundary uses the resolved timing list');
+  const regrouped = seek.parse('[TimingPoints]\n1100,800\n1500,600\n1100,1000');
+  assert.equal(seek('lazer', 1100, regrouped), 1350, 'a later, separate group replaces the earlier timing at that time');
+});
+
+test('lazer boundary backtracking uses current-1 rather than just the preceding array element', () => {
+  const seek = runtime();
+  const points = seek.parse('[TimingPoints]\n0,500\n1099.5,800\n1100,1000');
+  assert.equal(seek('lazer', 1100, points, 4, -1), 1000);
 });

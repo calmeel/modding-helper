@@ -47,7 +47,8 @@ test('preview caches Snap labels for note positions, including new timing sectio
   const scope = vm.createContext({});
   scope.window = scope;
   for (const file of ['checks/common/snapTiming.js', 'app/electron/taikoTiming.js',
-    'app/electron/taikoNotes.js', 'electron/inject/previewDiffData.js']) load(scope, file);
+    'app/electron/taikoNotes.js', 'electron/inject/previewGridTiming.js',
+    'electron/inject/previewDiffData.js']) load(scope, file);
   scope.parseTaikoNotes = () => [0, 60, 121, 1000, 1100, 1102].map(time => ({ time }));
   const [diff] = scope.prepareElectronPreviewDiffs([{ text: '[TimingPoints]\n' +
     '0,480,4,1,0,80,1,0\n1000,600,4,1,0,80,1,0' }]);
@@ -59,6 +60,7 @@ test('note information uses each onset including timing boundaries and red-line 
   scope.window = scope;
   load(scope, 'app/electron/taikoTiming.js');
   scope.parseTaikoNotes = () => [-1, 0, 499, 500, 1000].map(time => ({ time }));
+  load(scope, 'electron/inject/previewGridTiming.js');
   load(scope, 'electron/inject/previewDiffData.js');
   const [diff] = scope.prepareElectronPreviewDiffs([{ text: '[TimingPoints]\n' +
     '0,500,4,1,0,80,1,0\n500,-99.00990099,4,1,0,0,0,0\n1000,400,4,1,0,60,1,0' }]);

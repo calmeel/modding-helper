@@ -55,6 +55,7 @@ function prepareElectronPreviewDiffs(raw) {
       fileName: d.fileName || '',
       notes: notes,
       red: red,
+      gridTimingPoints: parseElectronPreviewGridTiming(d.text),
       dominantBpm: dominantBpm,
       barlines: barlines,
       timingInfoPoints: timingInfoPoints,

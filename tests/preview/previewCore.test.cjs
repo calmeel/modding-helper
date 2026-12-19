@@ -180,6 +180,7 @@ test('preview timing before the first red line uses its BPM and volume with defa
 
 test('preview data uses Version and spans notes including their end times', () => {
   const scope = load('previewDiffData.js', {
+    parseElectronPreviewGridTiming: () => [],
     parseMetadataValue: text => text === 'named' ? 'Inner Oni' : '',
     parseTaikoNotes: text => text === 'named'
       ? [{ time: 1000 }, { time: 2000, endTime: 5000 }] : []

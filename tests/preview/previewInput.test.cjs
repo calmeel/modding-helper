@@ -16,7 +16,7 @@ function target(extra = {}) {
     }
   }, extra);
 }
-function fixture(snap = 4, displayMode = 'stable') {
+function fixture(snap = 4, displayMode = 'stable', timingPoints = [{ time: 0, beatLength: 500 }]) {
   const noteA = { time: 1000 }, noteB = { time: 1500 }, noteC = { time: 2000 };
   const diffs = [{ notes: [noteA, noteB] }, { notes: [noteC] }];
   const hits = [
@@ -42,7 +42,7 @@ function fixture(snap = 4, displayMode = 'stable') {
   }
   const input = scope.createElectronPreviewInput({ canvas, playback,
     isActive: () => active, getDiffs: () => diffs,
-    getRed: () => [{ time: 0, beatLength: 500 }], getSnap: () => snap,
+    getTimingPoints: () => timingPoints, getSnap: () => snap,
     getDisplayMode: () => displayMode,
     stepSnap: direction => snapSteps.push(direction),
     setLaneScroll: ratio => { laneScrollRatio = ratio; laneScrolls.push(ratio); },
@@ -289,6 +289,17 @@ test('wheel seeking reads the display mode on every operation without moving on 
   const before = f.playback.manualTime;
   f.canvas.fire('wheel', { deltaY: 0 });
   assert.equal(f.playback.manualTime, before);
+});
+
+test('wheel seeking supplies playback state for stable lookahead boundary selection', () => {
+  const points = [{ time: 0, beatLength: 500 }, { time: 1100, beatLength: 1000 }];
+  for (const playing of [false, true]) {
+    const f = fixture(4, 'stable', points);
+    f.playback.manualTime = 1095;
+    f.audio.paused = !playing;
+    f.canvas.fire('wheel', { deltaY: 1 });
+    assert.equal(f.playback.manualTime, playing ? 1375 : 1250);
+  }
 });
 
 test('double click and progress dragging align audio and clamp progress outside the bar', () => {

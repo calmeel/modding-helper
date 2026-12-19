@@ -1,6 +1,6 @@
 // プレビューの選択状態、ポインター操作、シークとキーボード操作を管理する。
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
-  getDiffs, getRed, getSnap, getDisplayMode, stepSnap, getPxPerMs, setZoom, getTime, setManual,
+  getDiffs, getTimingPoints, getSnap, getDisplayMode, stepSnap, getPxPerMs, setZoom, getTime, setManual,
   getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
   selectSoundLane, copyCurrentTimestamp, togglePlay, setLaneScroll, getLaneScrollRatio }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
@@ -215,12 +215,12 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     else spWheelAccel = 1;
     spWheelLast = now;
     var base = getTime(); if (base == null) base = 0;
-    var red = getRed();
+    var timingPoints = getTimingPoints();
     var dir = e.deltaY > 0 ? 1 : -1; // 下回し=進む
     var target = calculateGridSeekTime({
       displayMode: getDisplayMode ? getDisplayMode() : 'stable',
-      currentTime: base, timingPoints: red, beatDivisor: getSnap(),
-      direction: dir, amount: spWheelAccel
+      currentTime: base, timingPoints: timingPoints, beatDivisor: getSnap(),
+      direction: dir, amount: spWheelAccel, isPlaying: wasPlaying
     });
     if (wasPlaying && hasAudio()) {
       /* 再生中は音源も移動先へ合わせる。getAudio().currentTime の setter が

@@ -349,7 +349,14 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     var previewInput = createElectronPreviewInput({
       canvas: spCanvas, playback, isActive: function () { return spPreviewOn; },
       getDiffs: function () { return getVisibleSpreadDiffs(getSpreadDiffs()); },
-      getRed: function () { return spreadRefRed(getSpreadDiffs()); },
+      getTimingPoints: function () {
+        var diffs = getSpreadDiffs(), fallback = null;
+        for (var i = 0; i < diffs.length; i++) {
+          if (!fallback && diffs[i].gridTimingPoints.length) fallback = diffs[i].gridTimingPoints;
+          if (diffs[i].red.length) return diffs[i].gridTimingPoints;
+        }
+        return fallback;
+      },
       getDisplayMode: function () { return options.displayMode; },
       getSnap: function () { return spSnap; }, getPxPerMs: function () { return spPxPerMs; },
       stepSnap: stepSnap,
