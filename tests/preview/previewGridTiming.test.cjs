@@ -32,8 +32,8 @@ test('stable rounds the wheel reference time to even before computing either dir
   const seek = runtime();
   const points = [{ time: 0, beatLength: 500 }];
   for (const playing of [false, true]) {
-    assert.equal(seek('stable', 1062.5, points, 4, 1, 1, playing), 1125);
-    assert.equal(seek('stable', 1062.5, points, 4, -1, 1, playing), 875);
+    assert.equal(seek('stable', 1062.5, points, 4, 1, 1, playing), playing ? 1500 : 1125);
+    assert.equal(seek('stable', 1062.5, points, 4, -1, 1, playing), playing ? 500 : 875);
   }
   assert.equal(seek('stable', 1187.49, points), 1250);
   assert.equal(seek('stable', 1187.5, points), 1375, 'odd midpoint rounds up to the even integer');
@@ -108,7 +108,7 @@ test('stable uses the lookahead BPM for distance but the current section for can
   const red = [{ time: 0, beatLength: 500 }, { time: 1100, beatLength: 1000 }];
   assert.equal(seek('stable', 1098, red), 1375);
   assert.equal(seek('stable', 1095, red), 1250, 'stopped lookup excludes exactly current+5');
-  assert.equal(seek('stable', 1095, red, 4, 1, 1, true), 1375, 'forward playback update includes current+5');
+  assert.equal(seek('stable', 1095, red, 4, 1, 1, true), 2125, 'forward playback update includes current+5 and uses a whole beat');
   assert.equal(seek('stable', 1100, red, 4, -1), 850, 'no previous-section substitution at the boundary');
 });
 
@@ -149,4 +149,46 @@ test('lazer boundary backtracking uses current-1 rather than just the preceding 
   const seek = runtime();
   const points = seek.parse('[TimingPoints]\n0,500\n1099.5,800\n1100,1000');
   assert.equal(seek('lazer', 1100, points, 4, -1), 1000);
+});
+
+test('playing seeks use each client distance rules and integer division for the BPM multiplier', () => {
+  const seek = runtime();
+  for (const [beat, stable, lazer] of [[500, 500, 125], [250, 500, 125],
+    [200, 400, 100], [100, 300, 75], [251, 251, 62.75]]) {
+    const points = [{ time: 0, beatLength: beat }];
+    assert.equal(seek('stable', 0, points, 4, 1, 1, true), stable);
+    assert.equal(seek('lazer', 0, points, 4, 1, 1, true), lazer);
+    assert.equal(seek('stable', 0, points, 4, -1, 1, true), -stable);
+    assert.equal(seek('lazer', 0, points, 4, -1, 1, true), -lazer);
+    assert.equal(seek('stable', 0, points), Math.trunc(beat / 4), 'stopping restores the selected divisor');
+    assert.equal(seek('lazer', 0, points), beat / 4);
+  }
+  const fractional = [{ time: 0, beatLength: 250.9 }];
+  assert.equal(seek('stable', 0, fractional, 1, 1, 1, true), 501,
+    'integerize beat length before division and distance before multiplication');
+  assert.equal(seek('lazer', 0, fractional, 1, 1, 1, true), 501.8);
+});
+
+test('playing distance correction scales explicit seek amounts and preserves the snap choice', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 100 }];
+  for (const amount of [1, 2, 6]) {
+    assert.equal(seek('stable', 0, points, 4, 1, amount, true), 300 * amount);
+    assert.equal(seek('lazer', 0, points, 4, 1, amount, true), 75 * amount);
+  }
+  const standard = [{ time: 0, beatLength: 500 }];
+  assert.equal(seek('stable', 1080, standard, 4, 1, 1, true), 1625,
+    'stable still chooses candidates on the selected 1/4 grid after a whole-beat move');
+  assert.equal(seek('stable', 1080, standard, 8, 1, 1, true), 1562);
+});
+
+test('lazer computes the playback multiplier before selecting the previous section at a boundary', () => {
+  const seek = runtime();
+  const points = [{ time: 0, beatLength: 500 }, { time: 2100, beatLength: 100 }];
+  assert.equal(seek('lazer', 2100, points, 4, -1, 1, true), 1875,
+    'new section multiplier 3 applies to the old section beat length');
+  assert.equal(seek('lazer', 2100, points, 4, -1), 2000);
+  assert.equal(seek('stable', 2100, points, 4, -1, 1, true), 1800);
+  assert.equal(seek('lazer', 2000, points, 4, 1, 1, true), 2100, 'forward boundary limit remains active');
+  assert.equal(seek('stable', 2000, points, 4, 1, 1, true), 2500, 'stable still crosses the next boundary');
 });

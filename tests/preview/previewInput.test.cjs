@@ -241,15 +241,15 @@ test('waveform clicks and left drags do not select notes or change the sound lan
   assert.equal(f.input.marquee, null);
 });
 
-test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl changes snap', () => {
+test('wheel seeks snap to beats and keep music playing; Ctrl changes snap', () => {
   const f = fixture();
   f.audio.paused = false;
   f.canvas.fire('wheel', { deltaY: 1 });
-  assert.equal(f.playback.manualTime, 1125);
-  assert.equal(f.audio.currentTime, 1.125);
+  assert.equal(f.playback.manualTime, 1500);
+  assert.equal(f.audio.currentTime, 1.5);
   f.advance(50);
   f.canvas.fire('wheel', { deltaY: 1 });
-  assert.equal(f.playback.manualTime, 1375);
+  assert.equal(f.playback.manualTime, 2000);
   assert.equal(f.audio.paused, false);
   assert.equal(f.silences(), 2);
   assert.equal(f.resets(), 2);
@@ -258,10 +258,38 @@ test('wheel seeks snap to beats, accelerate, and keep music playing; Ctrl change
   f.canvas.fire('wheel', { deltaY: 0, ctrlKey: true });
   assert.deepEqual(f.snapSteps, [1, -1]);
   assert.equal(f.zoom(), 1);
-  assert.equal(f.playback.manualTime, 1375);
-  assert.equal(f.audio.currentTime, 1.375);
+  assert.equal(f.playback.manualTime, 2000);
+  assert.equal(f.audio.currentTime, 2);
   assert.equal(f.audio.paused, false);
   assert.equal(f.silences(), 2);
+});
+
+test('rapid wheel events keep a constant step in both modes, with playback correction preserved', () => {
+  for (const mode of ['stable', 'lazer']) {
+    for (const playing of [false, true]) {
+      for (const beatLength of [500, 100]) {
+        const f = fixture(4, mode, [{ time: 0, beatLength }]);
+        let expected = 3000;
+        f.playback.manualTime = expected;
+        f.audio.currentTime = expected / 1000;
+        f.audio.paused = !playing;
+        const step = !playing ? beatLength / 4
+          : mode === 'stable' ? (beatLength === 100 ? 300 : 500)
+          : beatLength === 100 ? 75 : 125;
+        const directions = [1, 1, 1, -1, -1, 1, 1, -1];
+        const gaps = [0, 50, 1, 100, 89, 0, 20, 90];
+        for (let i = 0; i < directions.length; i++) {
+          f.advance(gaps[i]);
+          f.canvas.fire('wheel', { deltaY: directions[i] });
+          expected += directions[i] * step;
+          assert.equal(f.playback.manualTime, expected, `${mode}, playing=${playing}, beat=${beatLength}, event=${i}`);
+          assert.equal(f.audio.paused, !playing);
+          if (playing) assert.equal(f.audio.currentTime, expected / 1000);
+        }
+        assert.deepEqual(f.snapSteps, []);
+      }
+    }
+  }
 });
 
 test('lazer wheel seeking retains fractional fifth, seventh and ninth beat divisions', () => {
@@ -298,7 +326,7 @@ test('wheel seeking supplies playback state for stable lookahead boundary select
     f.playback.manualTime = 1095;
     f.audio.paused = !playing;
     f.canvas.fire('wheel', { deltaY: 1 });
-    assert.equal(f.playback.manualTime, playing ? 1375 : 1250);
+    assert.equal(f.playback.manualTime, playing ? 2125 : 1250);
   }
 });
 
@@ -309,8 +337,27 @@ test('stable wheel seeking rounds a fractional audio or manual position before s
     f.audio.currentTime = 1.0625;
     f.audio.paused = !playing;
     f.canvas.fire('wheel', { deltaY: 1 });
-    assert.equal(f.playback.manualTime, 1125);
-    if (playing) assert.equal(f.audio.currentTime, 1.125);
+    assert.equal(f.playback.manualTime, playing ? 1500 : 1125);
+    if (playing) assert.equal(f.audio.currentTime, 1.5);
+  }
+});
+
+test('playing wheel correction uses the selected client and returns to paused snap distances', () => {
+  for (const [mode, first, paused] of [['stable', 1500, 1525], ['lazer', 1275, 1300]]) {
+    const f = fixture(4, mode, [{ time: 0, beatLength: 100 }]);
+    f.playback.manualTime = 1200;
+    f.audio.currentTime = 1.2;
+    f.audio.paused = false;
+    f.canvas.fire('wheel', { deltaY: 1 });
+    assert.equal(f.playback.manualTime, first);
+    assert.equal(f.audio.currentTime, first / 1000);
+    assert.equal(f.audio.paused, false);
+    f.audio.pause();
+    f.advance(100);
+    f.canvas.fire('wheel', { deltaY: 1 });
+    assert.equal(f.playback.manualTime, paused);
+    assert.equal(f.audio.paused, true);
+    assert.deepEqual(f.snapSteps, [], 'playback correction does not change the chosen snap');
   }
 });
 

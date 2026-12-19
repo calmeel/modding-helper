@@ -23,6 +23,11 @@ function createElectronPreviewGridTiming() {
 
   function isRed(point) { return point.uninherited !== 0; }
 
+  function playbackMultiplier(beatLength) {
+    var integerBeat = Math.trunc(beatLength);
+    return integerBeat > 0 ? 1 + Math.trunc(250 / integerBeat) : 1;
+  }
+
   // 読み込んだ配列は譜面の差し替えまで不変。検索用の配列は一度だけ作る。
   function prepare(points) {
     var cached = prepared.get(points);
@@ -78,7 +83,8 @@ function createElectronPreviewGridTiming() {
       var beatPoint = reds[pointIndex(reds, currentTime, true)] || data.stableFirst;
       // 停止中の再検索は < current+5、再生中の前進更新は <= current+5。
       var distancePoint = reds[pointIndex(reds, currentTime + 5, false, !isPlaying)] || data.stableFirst;
-      var distanceTick = distancePoint.beatLength / beatDivisor;
+      // 再生中は1拍基準で移動するが、候補のスナップ分割数は選択値のまま。
+      var distanceTick = distancePoint.beatLength / (isPlaying ? 1 : beatDivisor);
       var candidateTick = beatPoint.beatLength / beatDivisor;
       // 最初の赤線より前で先頭の緑線へフォールバックすると、stableはBPMなしの移動を使う。
       if (distancePoint.uninherited === 0 && Number.isFinite(distanceTick) && distanceTick <= 0) {
@@ -90,7 +96,8 @@ function createElectronPreviewGridTiming() {
       }
       if (!(distanceTick > 0) || !Number.isFinite(distanceTick) ||
           candidateTick === 0 || !Number.isFinite(candidateTick)) return fallback;
-      var target = currentTime + direction * Math.trunc(distanceTick) * amount;
+      var distanceAmount = isPlaying ? amount * playbackMultiplier(distancePoint.beatLength) : amount;
+      var target = currentTime + direction * Math.trunc(distanceTick) * distanceAmount;
       var offset = origin === data.stableFirst ? data.firstOffset : origin.time;
       return getStableWheelSeekIntegerAtOffset(target, currentTime, offset, candidateTick);
     }
@@ -98,6 +105,8 @@ function createElectronPreviewGridTiming() {
     var red = data.lazer;
     if (!red.length) return fallback;
     var index = Math.max(0, pointIndex(red, currentTime));
+    // 倍率は現在の赤線から決めてから、境界上の後退先を選び直す。
+    if (isPlaying) amount *= playbackMultiplier(red[index].beatLength);
     if (direction < 0 && red[index].time === currentTime) {
       index = Math.max(0, pointIndex(red, currentTime - 1));
     }

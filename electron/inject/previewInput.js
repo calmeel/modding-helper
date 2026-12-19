@@ -13,12 +13,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var spClearSelection = function () { spSelNotes = []; spSelDiff = null; };
   var spIsSelected = function (note) { return spSelNotes.indexOf(note) >= 0; };
 
-  /* スナップ1目盛り分ステップ（ホイール用）。グリッドに吸着して dir 方向へ */
-  /* ホイール加速: ゆっくり回すと1目盛り、速く連続で回すと段々多く進む */
-  var SP_WHEEL_MAX = 6;   // 加速時の最大目盛り/ノッチ
-  var SP_WHEEL_GAP = 90;  // この間隔(ms)以内の連続回転で加速
-  var spWheelLast = 0, spWheelAccel = 1;
-  /* ホイールシーク中は効果音を鳴らさない。最後の入力から少し待って再開する。 */
+  /* ホイール1イベント分のグリッド移動。再生中の補正は計算側で適用する。 */
   var calculateGridSeekTime = createElectronPreviewGridTiming();
 
   var hitTesting = createElectronPreviewHitTesting(spCanvas);
@@ -209,18 +204,13 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     var wasPlaying = !!(getAudio() && !getAudio().paused);
     /* すでに先読み予約された音も止め、連続ホイール中の重なりを防ぐ。 */
     silenceSeekSounds();
-    /* 連続で速く回すほど1ノッチの移動目盛りを増やす（単発はきっちり1目盛り） */
-    var now = performance.now();
-    if (now - spWheelLast < SP_WHEEL_GAP) spWheelAccel = Math.min(spWheelAccel + 1, SP_WHEEL_MAX);
-    else spWheelAccel = 1;
-    spWheelLast = now;
     var base = getTime(); if (base == null) base = 0;
     var timingPoints = getTimingPoints();
     var dir = e.deltaY > 0 ? 1 : -1; // 下回し=進む
     var target = calculateGridSeekTime({
       displayMode: getDisplayMode ? getDisplayMode() : 'stable',
       currentTime: base, timingPoints: timingPoints, beatDivisor: getSnap(),
-      direction: dir, amount: spWheelAccel, isPlaying: wasPlaying
+      direction: dir, amount: 1, isPlaying: wasPlaying
     });
     if (wasPlaying && hasAudio()) {
       /* 再生中は音源も移動先へ合わせる。getAudio().currentTime の setter が
