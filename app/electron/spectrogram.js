@@ -8,32 +8,55 @@
 // モッディング用途の主眼は「高音がどこでカットされているか」の可視化。
 // 低品質な MP3 の再エンコード（例: 128kbps で 16kHz 以上がバッサリ落ちる）を目で見つける。
 
-// 実数配列に対する基数2の反復 FFT（in-place）。re/im は長さ N=2^k の Float32Array。
-function taikoFFT(re, im) {
-  const n = re.length;
-  // ビット反転並べ替え
+// Size-dependent permutation and double-precision twiddles are prepared once.
+// Keep the original recurrence so cached coefficients retain its rounding.
+const taikoFFTPlans = new Map();
+function createTaikoFFTPlan(n) {
+  if (!Number.isInteger(n) || n < 2 || n > 32768 || (n & (n - 1))) {
+    throw new RangeError('FFT size must be a power of two between 2 and 32768');
+  }
+  const swaps = [], stages = [];
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
-    if (i < j) {
-      const tr = re[i]; re[i] = re[j]; re[j] = tr;
-      const ti = im[i]; im[i] = im[j]; im[j] = ti;
-    }
+    if (i < j) swaps.push(i, j);
   }
   for (let len = 2; len <= n; len <<= 1) {
     const ang = -2 * Math.PI / len;
     const wr = Math.cos(ang), wi = Math.sin(ang);
-    for (let i = 0; i < n; i += len) {
-      let cr = 1, ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const a = i + k, b = i + k + len / 2;
+    const real = new Float64Array(len / 2), imaginary = new Float64Array(len / 2);
+    let cr = 1, ci = 0;
+    for (let k = 0; k < len / 2; k++) {
+      real[k] = cr; imaginary[k] = ci;
+      const ncr = cr * wr - ci * wi;
+      ci = cr * wi + ci * wr; cr = ncr;
+    }
+    stages.push({ half: len / 2, real, imaginary });
+  }
+  return { swaps: new Uint32Array(swaps), stages };
+}
+
+// In-place radix-2 FFT. Validated sizes bound the cache to 15 small plans.
+function taikoFFT(re, im) {
+  const n = re.length;
+  let plan = taikoFFTPlans.get(n);
+  if (!plan) { plan = createTaikoFFTPlan(n); taikoFFTPlans.set(n, plan); }
+  const swaps = plan.swaps;
+  for (let p = 0; p < swaps.length; p += 2) {
+    const i = swaps[p], j = swaps[p + 1];
+    const tr = re[i]; re[i] = re[j]; re[j] = tr;
+    const ti = im[i]; im[i] = im[j]; im[j] = ti;
+  }
+  for (const stage of plan.stages) {
+    const half = stage.half, real = stage.real, imaginary = stage.imaginary;
+    for (let i = 0; i < n; i += half * 2) {
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half, cr = real[k], ci = imaginary[k];
         const xr = re[b] * cr - im[b] * ci;
         const xi = re[b] * ci + im[b] * cr;
         re[b] = re[a] - xr; im[b] = im[a] - xi;
-        re[a] += xr;        im[a] += xi;
-        const ncr = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr; cr = ncr;
+        re[a] += xr; im[a] += xi;
       }
     }
   }

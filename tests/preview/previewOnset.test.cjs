@@ -57,6 +57,7 @@ test('steady tone is suppressed relative to its attack', async () => {
 
 test('analysis caches PCM and ignores replaced, cancelled and failed jobs', async () => {
   const s = fixture(), jobs = [];
+  s.createPreviewOnsetAnalysis = () => ({});
   s.computePreviewOnset = (pcm, cancelled) => new Promise((resolve, reject) => jobs.push({ pcm, cancelled, resolve, reject }));
   const lane = s.createElectronPreviewOnset();
   assert.equal(lane.sync({ decodedBuffer: null, loadState: 'error' }).status, 'error');
@@ -75,6 +76,61 @@ test('analysis caches PCM and ignores replaced, cancelled and failed jobs', asyn
   lane.sync(audio); jobs[3].reject(new Error('bad PCM'));
   await waitFor(() => lane.sync(audio).status === 'error', 'analysis failure');
   lane.sync(audio); assert.equal(jobs.length, 4);
+});
+
+test('onset output matches the previous FFT implementation exactly', async () => {
+  const s = fixture(), legacy = fixture();
+  legacy.taikoFFT = require('../helpers/referenceFFT.cjs');
+  const sr = 44100;
+  const samples = Float32Array.from({ length: sr }, (_, i) =>
+    Math.sin(i / 13) * (i % 5000 < 1000 ? 0.7 : 0.02));
+  const pcm = buffer(sr, [samples, samples.map((v, i) => v * Math.cos(i / 300))]);
+  const expected = await legacy.computePreviewOnset(pcm, () => false);
+  const actual = await s.computePreviewOnset(pcm, () => false);
+  assert.deepEqual(Array.from(actual.values), Array.from(expected.values));
+  assert.equal(actual.stepMs, expected.stepMs);
+});
+
+test('suspend retains progress, resumes once and discards checkpoints on source replacement', async () => {
+  const s = fixture(), timers = [], created = [], create = s.createPreviewOnsetAnalysis;
+  let clock = 0;
+  s.Date = { now: () => (clock += 20) }; // Yield after every complete frame.
+  s.setTimeout = resolve => timers.push(resolve);
+  s.createPreviewOnsetAnalysis = pcm => { const job = create(pcm); created.push(job); return job; };
+  const samples = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 7));
+  const pcm = buffer(44100, [samples]);
+  const expected = await fixture().computePreviewOnset(pcm, () => false);
+  const lane = s.createElectronPreviewOnset(), audio = { decodedBuffer: pcm };
+  lane.sync(audio);
+  const job = created[0];
+  assert.equal(job.frame, 1);
+  lane.suspend();
+  const spectrum = job.previous[0].slice();
+  timers.shift()(); await Promise.resolve(); await Promise.resolve();
+  assert.equal(job.frame, 1, 'suspended runner stops without advancing');
+  assert.deepEqual(job.previous[0], spectrum);
+  lane.sync(audio); lane.sync(audio);
+  assert.equal(created.length, 1, 'resume reuses the existing checkpoint');
+  assert.equal(job.frame, 2);
+  // Also resume before the cancelled runner gets its next turn.
+  lane.suspend(); lane.sync(audio);
+  assert.equal(job.frame, 3);
+  for (let i = 0; i < 30 && lane.sync(audio).status !== 'ready'; i++) {
+    while (timers.length) { timers.shift()(); await Promise.resolve(); }
+    await Promise.resolve();
+  }
+  const ready = lane.sync(audio);
+  assert.equal(ready.status, 'ready');
+  assert.deepEqual(Array.from(ready.data.values), Array.from(expected.values));
+  lane.suspend(); assert.equal(lane.sync(audio), ready);
+  audio.decodedBuffer = buffer(44100, [new Float32Array(1000)]);
+  lane.sync(audio); const replaced = created[1]; lane.suspend();
+  audio.decodedBuffer = pcm; lane.sync(audio);
+  assert.equal(created.length, 3, 'new audio discards a suspended checkpoint');
+  assert.notEqual(created[2], job);
+  lane.reset();
+  while (timers.length) { timers.shift()(); await Promise.resolve(); }
+  assert.equal(replaced.frame, 1, 'obsolete source never advances after replacement');
 });
 
 test('real analysis yields and supports cancellation', async () => {
