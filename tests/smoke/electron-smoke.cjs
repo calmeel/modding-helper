@@ -273,14 +273,14 @@ app.whenReady().then(async () => {
   for (const result of ncPositions) {
     assert.equal(result.strokes.length, result.showNcCymbal ? 1 : 0);
     if (result.showNcCymbal) {
-      assert.deepEqual(result.strokes[0].dash, []);
+      assert.deepEqual(result.strokes[0].dash, result.displayMode === 'lazer' ? [4, 3] : []);
     }
   }
   for (const svMode of [false, true]) {
     const visible = ncPositions.filter(result => result.svMode === svMode && result.showNcCymbal);
     assert.ok(visible[1].strokes[0].x > visible[0].strokes[0].x);
   }
-  console.log('PASS stable/lazer NC positions, solid off-grid markers and toggle in both preview views');
+  console.log('PASS stable/lazer NC positions, dashed off-grid markers and toggle in both preview views');
   const spinnerPreview = await evaluate(main, `(() => {
     const text = '[Difficulty]\\nSliderMultiplier:1.4\\n[TimingPoints]\\n' +
       '0,500,4,1,0,80,1,0\\n1000,-1000,4,1,0,80,0,0\\n[HitObjects]\\n256,192,20000,8,0,22000';

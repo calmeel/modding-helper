@@ -267,19 +267,19 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
   }
 }
 
-// NC位置を水色の実線で描く。等速では小節線とは独立して全位置を描く。
+// NC位置を水色で描き、小節線がない位置は破線で区別する。
 function drawTaikoNcCymbals(ctx, cymbals, currentTime, judgmentX, pxPerMs,
   x0, x1, y0, y1, svMode, svHScale) {
   if (!cymbals || !cymbals.length) return;
   ctx.save();
   ctx.strokeStyle = TAIKO_COLORS.ncBar;
   ctx.lineWidth = 2;
-  ctx.setLineDash([]);
   for (const cymbal of cymbals) {
     if (svMode && cymbal.hasBarline) continue;
     const velocity = svMode ? cymbal.vel * svHScale : pxPerMs;
     const x = judgmentX + (cymbal.time - currentTime) * velocity;
     if (x < x0 - 4 || x > x1 + 4) continue;
+    ctx.setLineDash(cymbal.hasBarline ? [] : [4, 3]);
     const px = Math.round(x);
     ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y1); ctx.stroke();
   }

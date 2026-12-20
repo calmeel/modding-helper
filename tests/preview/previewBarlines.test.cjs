@@ -193,7 +193,7 @@ test('NC markers switch mode in both views, remain visible off the snap grid, an
     assert.equal(stable.length, 1);
     assert.equal(lazer.length, 1);
     assert.deepEqual(stable[0].dash, []);
-    assert.deepEqual(lazer[0].dash, []);
+    assert.deepEqual(lazer[0].dash, [4, 3]);
     assert.ok(lazer[0].x > stable[0].x);
     assert.deepEqual(draw('lazer', false), []);
     assert.deepEqual(draw('stable'), stable);
