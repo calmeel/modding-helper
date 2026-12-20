@@ -208,9 +208,10 @@ test('selected notes share a yellow bounding frame while drag selection has only
   for (const file of ['app/electron/taikoTiming.js', 'app/electron/taikoNotes.js', 'app/electron/taikoSpreadView.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
   }
-  const frames = [], fills = [];
+  const frames = [], fills = [], strokes = [];
   const ctx = new Proxy({
     measureText: text => ({ width: text.length * 7 }),
+    stroke() { strokes.push(ctx.strokeStyle); },
     strokeRect(...rect) { frames.push({ color: ctx.strokeStyle, rect }); },
     fillRect(...rect) { fills.push({ color: ctx.fillStyle, rect }); }
   }, { get: (target, key) => key in target ? target[key] : () => {} });
@@ -223,6 +224,9 @@ test('selected notes share a yellow bounding frame while drag selection has only
   });
   const hits = canvas.__spreadGeom.hits.filter(hit => selected(hit.note));
   assert.equal(hits.length, 2);
+  // 選択した通常ノーツと連打の始点・終点だけが黄色い輪郭になる。
+  assert.equal(strokes.filter(color => color === '#ffcc22').length, 3);
+  assert.ok(strokes.includes('rgba(255,255,255,0.9)'));
   const left = Math.min(...hits.map(hit => Math.min(hit.x, hit.x2) - hit.r - 4));
   const right = Math.max(...hits.map(hit => Math.max(hit.x, hit.x2) + hit.r + 4));
   const top = Math.min(...hits.map(hit => hit.y - hit.r - 4));
@@ -231,6 +235,8 @@ test('selected notes share a yellow bounding frame while drag selection has only
   assert.ok(fills.some(fill => fill.color === 'rgba(255,255,255,0.12)' &&
     JSON.stringify(fill.rect) === JSON.stringify([600, 50, 100, 50])));
   frames.length = 0;
+  strokes.length = 0;
   scope.drawTaikoSpread(canvas, [{ name: 'Oni', red: [], notes }], 1000, { isSelected: () => false });
   assert.equal(frames.length, 0);
+  assert.equal(strokes.filter(color => color === '#ffcc22').length, 0);
 });

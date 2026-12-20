@@ -917,14 +917,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
           }
           taikoCapsule(ctx, x, x2, yMid, r);
           if (transparentRoll) {
-            ctx.strokeStyle = TAIKO_COLORS.rollOpaque;
+            ctx.strokeStyle = selected ? TAIKO_COLORS.selFrame : TAIKO_COLORS.rollOpaque;
             ctx.lineWidth = Math.max(1.5, r * 0.1);
             ctx.stroke();
           } else {
             ctx.fill();
           }
           if (isDen) {
-            ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
+            ctx.strokeStyle = selected ? TAIKO_COLORS.selFrame : "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
             taikoCapsule(ctx, x, x2, yMid, r); ctx.stroke();
           }
           ctx.restore();
@@ -960,7 +960,8 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
              どこが頭でどこが尾かひと目で分かるようにする。 */
           ctx.fillStyle = isDen ? TAIKO_COLORS.denden
             : transparentRoll ? TAIKO_COLORS.rollOpaque : TAIKO_COLORS.roll;
-          ctx.strokeStyle = transparentRoll ? "rgb(255,255,255)" : "rgba(255,255,255,0.9)";
+          ctx.strokeStyle = selected ? TAIKO_COLORS.selFrame :
+            transparentRoll ? "rgb(255,255,255)" : "rgba(255,255,255,0.9)";
           ctx.lineWidth = 2;
           // 透過時は始点だけを塗り、終点は本体の枠線をそのまま見せる。
           for (let cap = 0; cap < (transparentRoll ? 1 : 2); cap++) {
@@ -1001,7 +1002,9 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
           ctx.beginPath();
           ctx.fillStyle = note.kind === "kat" ? TAIKO_COLORS.kat : TAIKO_COLORS.don;
           ctx.arc(x, yMid, r, 0, Math.PI * 2); ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = selected ? TAIKO_COLORS.selFrame : "rgba(255,255,255,0.9)";
+          ctx.stroke();
           ctx.restore();
         }
         /* クリック判定用に、実際に描いた位置と大きさを残す
