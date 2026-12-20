@@ -91,7 +91,7 @@ function applyTaikoNoteVelocities(notes, red, green, sliderMultiplier) {
 // stable は赤線・緑線を別配列にせず、ファイル順を保持した単一の Timing Point 一覧を使う。
 // これにより、先頭が緑線の時に赤線検索の初期 index=0 が同じ緑線を指し、
 // 速度が fallback へ入る legacy 挙動も再現できる。
-const TAIKO_STABLE_VELOCITY_MULTIPLIER = 1.4;
+const TAIKO_STABLE_VELOCITY_MULTIPLIER = Math.fround(1.4);
 const TAIKO_STABLE_SCROLL_FACTOR = 0.6000000238418579;
 const TAIKO_STABLE_MAX_PREEMPT_MS = 5000;
 
@@ -114,12 +114,14 @@ function taikoStableVelocityAt(timingPoints, time, taikoSliderMultiplier) {
     const greenPoint = timingPoints[greenIndex];
     const rawGreen = greenPoint && greenPoint.beatLength;
     if (Number.isFinite(rawGreen)) {
-      const inheritedMultiplier = Math.max(10, Math.min(10000, -rawGreen)) / 100;
+      const inheritedMultiplier = rawGreen < 0
+        ? Math.fround(Math.max(10, Math.min(10000, Math.fround(-rawGreen))) / 100)
+        : 1;
       effectiveBeatLength *= inheritedMultiplier;
     }
   }
 
-  const velocity = 100000 * taikoSliderMultiplier / effectiveBeatLength;
+  const velocity = fallback * (1000 / effectiveBeatLength);
   return Number.isFinite(velocity) && velocity > 0 ? velocity : fallback;
 }
 
@@ -137,7 +139,11 @@ function applyTaikoStableSwellTimings(notes, text, sliderMultiplier) {
       Number.isFinite(point.time) &&
       Number.isFinite(point.beatLength) &&
       (point.uninherited === 0 || point.uninherited === 1)
-    )
+    ).map(point => ({
+      ...point,
+      // stableの検索はTiming Point時刻をconv.i4で比較する。
+      time: Math.trunc(parseFloat(point.raw.split(',')[0]))
+    })).sort((a, b) => a.time - b.time || a.lineNo - b.lineNo)
     : [];
   const sm = Number.isFinite(sliderMultiplier) && sliderMultiplier > 0
     ? sliderMultiplier : 1.4;

@@ -69,9 +69,9 @@ function taikoTruncate(ctx, text, maxW) {
 }
 
 // ゲーム画面表示用の風船。
-// stable と同じく、予告リングは S-P ～ S-trunc(0.6P)、本体は S-1 ～ S+200 で
-// 個別にフェードインする。終了後のフェードアウトはプレビュー独自の自然な遷移。
-function drawTaikoGameSwell(ctx, x, y, radius, laneH, note, currentTime) {
+// stableは予告リングと本体を個別にフェードイン。lazerは通常スクロール中から表示。
+// 終了後のフェードアウトはプレビュー独自の自然な遷移。
+function drawTaikoGameSwell(ctx, x, y, radius, laneH, note, currentTime, displayMode) {
   const requiredHits = Number.isFinite(note.requiredHits)
     ? Math.max(2, Math.trunc(note.requiredHits))
     : 2;
@@ -87,10 +87,11 @@ function drawTaikoGameSwell(ctx, x, y, radius, laneH, note, currentTime) {
   const warningFadeStart = start - preempt;
   const warningFadeComplete = start - Math.trunc(0.6 * preempt);
   const warningFadeDuration = warningFadeComplete - warningFadeStart;
-  const warningAlpha = warningFadeDuration > 0
+  const warningAlpha = displayMode === 'lazer' ? 1 : warningFadeDuration > 0
     ? Math.max(0, Math.min(1, (currentTime - warningFadeStart) / warningFadeDuration))
     : (currentTime >= start ? 1 : 0);
-  const bodyAlpha = Math.max(0, Math.min(1, (currentTime - (start - 1)) / 201));
+  const bodyAlpha = displayMode === 'lazer' ? 1
+    : Math.max(0, Math.min(1, (currentTime - (start - 1)) / 201));
   const fadeProgress = Math.max(0, Math.min(1, (currentTime - end) / TAIKO_SWELL_FADE_OUT_MS));
   /* smoothstep の逆。終点では不透明のまま、300msかけて両端が滑らかに減衰する。 */
   const fadeAlpha = 1 - fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
@@ -758,6 +759,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
 
     const futCut  = futureMs + marginMs;
     const pastCut = -pastMs - marginMs;
+    const upperSwells = [];
     for (let i = 0; i < n; i++) {
       const diff = diffs[i];
       const notes = diff.notes;
@@ -849,14 +851,16 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
                求め、S で判定枠へ到達した後は終了までそこに留める。
                P<L(S) の場合は、画面内へ入っていても S-P まで透明のまま。 */
             if (currentTime >= endT + TAIKO_SWELL_FADE_OUT_MS) continue;
-            const stableLifetime = Number.isFinite(note.stableSwellLifetimeMs)
-              ? Math.max(0, note.stableSwellLifetimeMs)
-              : Math.max(0, (playX1 - judgmentX) / (vel * svHScale));
-            const stablePreempt = Number.isFinite(note.stableSwellPreemptMs)
-              ? Math.max(0, note.stableSwellPreemptMs)
-              : stableLifetime;
-            const warningStart = note.time - Math.min(stablePreempt, stableLifetime);
-            if (currentTime < warningStart) continue;
+            if (displayMode !== 'lazer') {
+              const stableLifetime = Number.isFinite(note.stableSwellLifetimeMs)
+                ? Math.max(0, note.stableSwellLifetimeMs)
+                : Math.max(0, (playX1 - judgmentX) / (vel * svHScale));
+              const stablePreempt = Number.isFinite(note.stableSwellPreemptMs)
+                ? Math.max(0, note.stableSwellPreemptMs)
+                : stableLifetime;
+              const warningStart = note.time - Math.min(stablePreempt, stableLifetime);
+              if (currentTime < warningStart) continue;
+            }
             x = judgmentX + Math.max(0, dt) * vel * svHScale;
             x2 = x;
           } else {
@@ -893,7 +897,12 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         }
 
         if (isGameSwell) {
-          drawTaikoGameSwell(ctx, x, yMid, r, laneH, note, currentTime);
+          // DrawableSwell.ProxyContent(): S-100から上位レイヤー。巻き戻しも時刻で判定する。
+          if (displayMode === 'lazer' && currentTime >= note.time - 100) {
+            upperSwells.push({ note, diff, lane: i, x, y: yMid, r });
+            continue;
+          }
+          drawTaikoGameSwell(ctx, x, yMid, r, laneH, note, currentTime, displayMode);
         } else if (isRoll) {
           const transparentRoll = transparentSliders && !isDen;
           ctx.fillStyle = isDen ? TAIKO_COLORS.denden : TAIKO_COLORS.roll; // スピナーは薄いグレー
@@ -1011,6 +1020,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         hit.r = r;
         hitCount++;
       }
+    }
+    // 上位レイヤーは通常ノーツより後に描き、クリック判定も同じ順序に揃える。
+    for (const swell of upperSwells) {
+      drawTaikoGameSwell(ctx, swell.x, swell.y, swell.r, laneH, swell.note, currentTime, 'lazer');
+      let hit = hits[hitCount];
+      if (!hit) hits[hitCount] = hit = {};
+      Object.assign(hit, swell, { x2: swell.x });
+      hitCount++;
     }
     // 全ノーツ本体の後に文字を描き、隣の円による文字の塗りつぶしを防ぐ。
     if (showNoteInfo) {

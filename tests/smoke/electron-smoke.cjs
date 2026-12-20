@@ -281,6 +281,55 @@ app.whenReady().then(async () => {
     assert.ok(visible[1].strokes[0].x > visible[0].strokes[0].x);
   }
   console.log('PASS stable/lazer NC positions, solid off-grid markers and toggle in both preview views');
+  const spinnerPreview = await evaluate(main, `(() => {
+    const text = '[Difficulty]\\nSliderMultiplier:1.4\\n[TimingPoints]\\n' +
+      '0,500,4,1,0,80,1,0\\n1000,-1000,4,1,0,80,0,0\\n[HitObjects]\\n256,192,20000,8,0,22000';
+    const notes = parseTaikoNotes(text);
+    const red = parseTaikoRedTiming(text);
+    applyTaikoNoteVelocities(notes, red, parseInheritedTimingPoints(text), 1.4);
+    applyTaikoStableSwellTimings(notes, text, 1.4);
+    const diff = { name: 'Low SV spinner', notes, red };
+    const canvas = document.createElement('canvas');
+    Object.defineProperties(canvas, { clientWidth: { value: 1000 }, clientHeight: { value: 300 } });
+    const ctx = canvas.getContext('2d');
+    const fill = ctx.fill.bind(ctx);
+    let bodyAlpha = [];
+    ctx.fill = (...args) => {
+      if (ctx.fillStyle === '#d9dce2') bodyAlpha.push(ctx.globalAlpha);
+      fill(...args);
+    };
+    const sample = document.createElement('canvas'); sample.width = 2000; sample.height = 600;
+    const sampleCtx = sample.getContext('2d');
+    const results = [];
+    for (const time of [10000, 19900, 19999, 20200]) {
+      for (const mode of ['stable', 'lazer']) {
+        bodyAlpha = [];
+        drawTaikoSpread(canvas, [diff], time, { svMode: true, displayMode: mode });
+        results.push({ time, mode, count: canvas.__spreadGeom.hits.length, bodyAlpha });
+        if (time === 10000 || time === 19900) {
+          const x = mode === 'stable' ? 0 : 1000, y = time === 10000 ? 0 : 300;
+          sampleCtx.drawImage(canvas, x, y, 1000, 300);
+          sampleCtx.fillStyle = '#fff'; sampleCtx.font = '16px sans-serif';
+          sampleCtx.fillText(mode + ' / ' + (20000 - time) + ' ms before start', x + 170, y + 24);
+        }
+      }
+    }
+    return { results, preempt: notes[0].stableSwellPreemptMs,
+      lifetime: notes[0].stableSwellLifetimeMs, png: sample.toDataURL('image/png').split(',')[1] };
+  })()`);
+  assert.equal(spinnerPreview.preempt, 2551);
+  assert.equal(spinnerPreview.lifetime, 25510);
+  for (const result of spinnerPreview.results) {
+    if (result.time === 10000 && result.mode === 'stable') {
+      assert.equal(result.count, 0);
+      assert.deepEqual(result.bodyAlpha, []);
+    } else {
+      assert.equal(result.count, 1);
+      assert.deepEqual(result.bodyAlpha, [result.mode === 'stable' && result.time < 20000 ? 0 : 1]);
+    }
+  }
+  fs.writeFileSync(path.join(output, 'spinner-modes.png'), Buffer.from(spinnerPreview.png, 'base64'));
+  console.log('PASS low-SV spinner appearance and stable/lazer fades on actual Canvas');
   const glowLanes = await evaluate(main, `(() => {
     const canvas = document.createElement('canvas');
     Object.defineProperties(canvas, { clientWidth: { value: 960 }, clientHeight: { value: 440 } });
