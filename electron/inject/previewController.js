@@ -440,6 +440,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       spVisibleDiffsDirty = true;
     });
     var spSfxWheelSilentUntil = 0;
+    var timestampMenu = createElectronPreviewTimestampMenu();
     var previewInput = createElectronPreviewInput({
       canvas: spCanvas, playback, isActive: function () { return spPreviewOn; },
       getDiffs: function () { return getVisibleSpreadDiffs(getSpreadDiffs()); },
@@ -467,6 +468,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       resetHitSounds: hitSounds.reset,
       selectSoundLane: function (idx) { spSoundLane = idx; },
       copyCurrentTimestamp: function () { copyCurrentTimestamp(); },
+      showTimestampMenu: function (kind, time, notes, event) { showTimestampMenu(kind, time, notes, event); },
       togglePlay: function () { toggleSpreadPlay(); }
     });
 
@@ -597,17 +599,15 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     /* タイムスタンプをクリップボードへ。
        ノーツ選択中は osu! と同じ「01:32:493 (1,2,3) - 」形式（時刻は選択の先頭ノーツ、
        括弧内は時間順のコンボ番号）。未選択なら現在位置の「01:32:493 - 」。 */
-    var copyCurrentTimestamp = function () {
-      var text;
-      if (previewInput.notes.length) {
-        var sorted = previewInput.notes.slice().sort(function (a, b) { return a.time - b.time; });
+    var timestampText = function (time, notes) {
+      if (notes.length) {
+        var sorted = notes.slice().sort(function (a, b) { return a.time - b.time; });
         var nums = sorted.map(function (n) { return n.combo || 1; }).join(',');
-        text = fmtSpreadTime(sorted[0].time) + ' (' + nums + ') - ';
-      } else {
-        var t = getSpreadTime();
-        if (t == null || !isFinite(t)) t = 0;
-        text = fmtSpreadTime(t) + ' - ';
+        return fmtSpreadTime(sorted[0].time) + ' (' + nums + ')';
       }
+      return fmtSpreadTime(Number.isFinite(time) ? time : 0);
+    };
+    var copyTimestampText = function (text) {
       if (!window.electronAPI || !window.electronAPI.copyText) return;
       window.electronAPI.copyText(text);
       var el = document.getElementById('etb-sb-time');
@@ -615,6 +615,22 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         el.classList.add('copied');
         setTimeout(function () { el.classList.remove('copied'); }, 700);
       }
+    };
+    var copyCurrentTimestamp = function () {
+      copyTimestampText(timestampText(getSpreadTime(), previewInput.notes) + ' - ');
+    };
+    var showTimestampMenu = function (kind, time, notes, event) {
+      var text = timestampText(time, notes);
+      var key = kind === 'selection' ? 'electronPreviewOpenSelected' :
+        kind === 'current' ? 'electronPreviewOpenCurrent' : 'electronPreviewOpenPosition';
+      timestampMenu.show({
+        x: event.clientX, y: event.clientY,
+        anchorRect: kind === 'current' ? document.getElementById('etb-sb-time').getBoundingClientRect() : null,
+        preview: kind === 'current' ? '' : text + ' - ',
+        openLabel: electronText(key), copyLabel: electronText('electronPreviewCopyTimestamp'),
+        onOpen: function () { window.location.href = 'osu://edit/' + text; },
+        onCopy: function () { copyTimestampText(text + ' - '); }
+      });
     };
     /* プレイタイムのダブルクリックでコピー */
     var sbTimeEl = document.getElementById('etb-sb-time');
@@ -750,6 +766,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         if (!spRaf) spRaf = requestAnimationFrame(spLoop);
       } else {
         previewInput.deactivate();
+        timestampMenu.close();
         spSpectrogram.suspend();
         spOnset.suspend();
         if (spAudio && !spAudio.paused) spAudio.pause();

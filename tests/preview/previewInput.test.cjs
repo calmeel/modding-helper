@@ -27,7 +27,9 @@ function fixture(snap = 4, displayMode = 'stable', timingPoints = [{ time: 0, be
   const canvas = target({ style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
     __spreadGeom: { hits, playX0: 50, topPad: 0, laneH: 40, n: 2 } });
   const progress = target({ getBoundingClientRect: () => ({ left: 10, width: 100 }) });
-  const document = target({ getElementById: () => progress });
+  const time = target();
+  const menus = [];
+  const document = target({ getElementById: id => id === 'etb-sb-time' ? time : progress });
   const window = target();
   const playback = { manualTime: 1000, lastTime: 1000, dragging: false };
   const audio = { paused: true, currentTime: 1, duration: 10,
@@ -51,18 +53,54 @@ function fixture(snap = 4, displayMode = 'stable', timingPoints = [{ time: 0, be
     getTime: () => playback.manualTime, setManual: value => { playback.manualTime = value; },
     getAudio: () => audio, hasAudio: () => true, getDuration: () => 10000,
     silenceSeekSounds: () => silences++, resetHitSounds: () => resets++,
-    selectSoundLane: value => { lane = value; }, copyCurrentTimestamp: () => copies++, togglePlay: () => toggles++
+    selectSoundLane: value => { lane = value; }, copyCurrentTimestamp: () => copies++, togglePlay: () => toggles++,
+    showTimestampMenu: (kind, time, notes) => menus.push({ kind, time, notes: Array.from(notes) })
   });
   const click = (x, y, keys = {}) => {
     canvas.fire('mousedown', { clientX: x, clientY: y, ...keys });
     window.fire('mouseup', { clientX: x, clientY: y, ...keys });
   };
-  return { input, canvas, progress, document, window, playback, audio, noteA, noteB, noteC, click,
+  return { input, canvas, progress, time, menus, document, window, playback, audio, noteA, noteB, noteC, click,
     setActive: value => { active = value; }, advance: ms => { clock += ms; },
     setDisplayMode: value => { displayMode = value; },
     lane: () => lane, copies: () => copies, toggles: () => toggles,
     silences: () => silences, resets: () => resets, zoom: () => zoom, snapSteps, laneScrolls };
 }
+
+test('context menus use selected notes only when clicked, otherwise the timeline coordinate', () => {
+  const f = fixture();
+  Object.assign(f.canvas.__spreadGeom, { currentTime: 1000, judgmentX: 80 });
+  f.click(70, 20);
+  f.click(100, 20, { ctrlKey: true });
+  f.canvas.fire('contextmenu', { clientX: 70, clientY: 20 });
+  assert.deepEqual(f.menus.pop(), { kind: 'selection', time: null, notes: [f.noteA, f.noteB] });
+  for (const [x, y] of [[70, 60], [150, 20]]) {
+    f.canvas.fire('contextmenu', { clientX: x, clientY: y });
+    assert.deepEqual(f.menus.pop(), { kind: 'position', time: 1000 + x - 80, notes: [] });
+  }
+  assert.equal(f.input.notes.length, 2);
+  f.time.fire('contextmenu');
+  f.playback.manualTime = 2000;
+  assert.deepEqual(f.menus.pop(), { kind: 'current', time: 1000, notes: [] });
+  f.canvas.fire('contextmenu', { clientX: 20, clientY: 20 });
+  assert.equal(f.menus.length, 0);
+});
+
+test('right clicks on progress open a menu without seeking; right drags suppress menus', () => {
+  const f = fixture();
+  f.progress.fire('mousedown', { button: 2, clientX: 60 });
+  f.window.fire('mouseup', { button: 2, clientX: 60 });
+  f.progress.fire('contextmenu', { clientX: 60 });
+  assert.deepEqual(f.menus.pop(), { kind: 'position', time: 5000, notes: [] });
+  assert.equal(f.playback.manualTime, 1000);
+  for (const surface of [f.progress, f.canvas]) {
+    surface.fire('mousedown', { button: 2, clientX: 60, clientY: 20 });
+    f.window.fire('mousemove', { clientX: 80, clientY: 20 });
+    f.window.fire('mouseup', { button: 2, clientX: 80, clientY: 20 });
+    surface.fire('contextmenu', { clientX: 80, clientY: 20 });
+    assert.equal(f.menus.length, 0);
+  }
+});
 
 test('preview clicks toggle additive notes and replace selections across difficulties', () => {
   const f = fixture();
@@ -431,7 +469,9 @@ test('double click and progress dragging align audio and clamp progress outside 
   assert.equal(f.audio.currentTime, 1.5);
   assert.equal(f.silences(), 1);
   f.progress.fire('mousedown', { button: 2, clientX: 60 });
-  assert.equal(f.playback.manualTime, 5000);
+  assert.equal(f.playback.manualTime, 1500);
+  f.window.fire('mousemove', { clientX: 65 });
+  assert.equal(f.playback.manualTime, 5500);
   f.window.fire('mousemove', { clientX: 200 });
   assert.equal(f.playback.manualTime, 10000);
   assert.equal(f.audio.currentTime, 10);

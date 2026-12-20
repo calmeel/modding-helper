@@ -1212,5 +1212,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   spreadGeom.spectrogramTop = spectrumY;
   spreadGeom.hits = hits;
   spreadGeom.playX0 = playX0;
+  spreadGeom.currentTime = currentTime;
+  spreadGeom.judgmentX = judgmentX;
   canvas.__spreadGeom = spreadGeom;
 }

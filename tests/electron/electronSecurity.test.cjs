@@ -19,7 +19,8 @@ test('external links allow web URLs and osu editor timestamps without creating w
   for (const url of ['file:///C:/untrusted.exe', 'javascript:alert(1)', 'ms-settings:', 'bad url',
     'osu://install/123', 'osu://edit/not-a-time', 'osu://edit/00:60:000',
     'osu://edit/00:01:000?command=other', 'osu://edit/00:01:000#other',
-    'osu://user@edit/00:01:000']) {
+    'osu://user@edit/00:01:000', 'osu://edit/00:01:000%20(1,other)',
+    'osu://edit/00:01:000%20(0)', 'osu://edit/00:01:000%20(1)/other']) {
     assert.equal(handlers.open({ url }).action, 'deny');
   }
   assert.deepEqual(opened, []);
@@ -32,7 +33,8 @@ test('external links allow web URLs and osu editor timestamps without creating w
   handlers['will-navigate'](event, 'file:///C:/other.html');
   assert.equal(prevented, true);
   assert.equal(opened.length, 1);
-  for (const url of ['osu://edit/00:01:000', 'osu://edit/123:59:999', 'osu://edit/00:00:0.5']) {
+  for (const url of ['osu://edit/00:01:000', 'osu://edit/123:59:999', 'osu://edit/00:00:0.5',
+    'osu://edit/00:01:000%20(1)', 'osu://edit/00:01:000%20(1,2,3)']) {
     prevented = false;
     handlers['will-navigate'](event, url);
     assert.equal(prevented, true);

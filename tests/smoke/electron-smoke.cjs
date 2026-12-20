@@ -580,6 +580,47 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-sb-stop').click(); true`);
   await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
   fs.writeFileSync(path.join(output, 'preview-waveform.png'), (await main.webContents.capturePage()).toPNG());
+  const menuPreview = await evaluate(main, `(() => {
+    const canvas = document.getElementById('etb-spread-canvas');
+    const r = canvas.getBoundingClientRect(), hit = canvas.__spreadGeom.hits[0];
+    const point = { clientX: r.left + hit.x, clientY: r.top + hit.y, bubbles: true, cancelable: true };
+    canvas.dispatchEvent(new MouseEvent('mousedown', point));
+    window.dispatchEvent(new MouseEvent('mouseup', point));
+    canvas.dispatchEvent(new MouseEvent('contextmenu', point));
+    const menu = document.querySelector('.etb-preview-timestamp-menu');
+    window.__smokeTimestampPreview = menu.querySelector('.etb-preview-timestamp-preview').textContent;
+    return { text: window.__smokeTimestampPreview, icons: menu.querySelectorAll('svg').length,
+      radius: getComputedStyle(menu).borderRadius, background: getComputedStyle(menu).backgroundColor };
+  })()`);
+  assert.match(menuPreview.text, /^\d+:\d+:\d+ \([\d,]+\) - $/);
+  assert.equal(menuPreview.icons, 2);
+  assert.equal(menuPreview.radius, '4px');
+  assert.equal(menuPreview.background, 'rgb(42, 42, 51)');
+  await evaluate(main, `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  fs.writeFileSync(path.join(output, 'preview-timestamp-menu.png'), (await main.webContents.capturePage()).toPNG());
+  await evaluate(main, `document.querySelectorAll('.etb-preview-timestamp-menu button')[1].click(); true`);
+  await until(() => copiedText === menuPreview.text, 'menu copies exact timestamp preview');
+  assert.equal(await evaluate(main, `!!document.querySelector('.etb-preview-timestamp-menu')`), false);
+  await evaluate(main, `(() => {
+    const el = document.getElementById('etb-sb-time'), r = el.getBoundingClientRect();
+    el.dispatchEvent(new MouseEvent('contextmenu', { clientX: r.left, clientY: r.top, bubbles: true, cancelable: true }));
+  })()`);
+  assert.equal(await evaluate(main, `!!document.querySelector('.etb-preview-timestamp-preview')`), false);
+  assert.ok(await evaluate(main, `(() => {
+    const r = document.querySelector('.etb-preview-timestamp-menu').getBoundingClientRect();
+    const time = document.getElementById('etb-sb-time').getBoundingClientRect();
+    return r.left === time.left && r.bottom <= time.top - 8 &&
+      r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  })()`));
+  await evaluate(main, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`);
+  assert.equal(await evaluate(main, `!!document.querySelector('.etb-preview-timestamp-menu')`), false);
+  await evaluate(main, `(() => {
+    const el = document.getElementById('etb-sb-time');
+    el.click(); el.click();
+    el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+  })()`);
+  await until(() => copiedText === '00:00:000 - ', 'time double click still copies');
+  console.log('PASS themed timestamp menu, SVG icons, exact preview copying, edge placement and time double click');
   assert.equal(await evaluate(main, `document.getElementById('etb-preview-onset-cb').checked`), false);
   await evaluate(main, `document.getElementById('etb-preview-onset-cb').click(); true`);
   await until(async () => await evaluate(main, `window.__smokeOnset?.status === 'ready'`), 'onset PCM analysis');

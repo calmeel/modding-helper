@@ -2,7 +2,7 @@
 function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   getDiffs, getTimingPoints, getSnap, getDisplayMode, stepSnap, getPxPerMs, setZoom, getTime, setManual,
   getAudio, hasAudio, getDuration, silenceSeekSounds, resetHitSounds,
-  selectSoundLane, copyCurrentTimestamp, togglePlay, setLaneScroll, getLaneScrollRatio }) {
+  selectSoundLane, copyCurrentTimestamp, showTimestampMenu, togglePlay, setLaneScroll, getLaneScrollRatio }) {
   /* ── ノーツ選択（Ctrl+C のタイムスタンプ用） ──
      選択は 1 難易度内に限定する（osu! のタイムスタンプが 1 譜面を指すため）。
      ノーツはオブジェクト参照で保持する。譜面を読み直すと配列ごと作り直され、
@@ -12,10 +12,12 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var spMarquee  = null; // ドラッグ中の選択範囲 {x0,y0,x1,y1}（CSS px）
   var spClearSelection = function () { spSelNotes = []; spSelDiff = null; };
   var spIsSelected = function (note) { return spSelNotes.indexOf(note) >= 0; };
+  var spRightDragged = false;
 
   // Canvas内の選択操作と再生・一時停止ボタン以外のクリックで解除する。
   document.addEventListener('click', function (e) {
     if (e.target === spCanvas) return;
+    if (e.target && e.target.closest && e.target.closest('.etb-preview-timestamp-menu')) return;
     if (e.target && e.target.closest && e.target.closest('#etb-sb-play, #etb-sb-pause')) return;
     spClearSelection();
   }, true);
@@ -69,6 +71,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       return;
     }
     if (e.button === 2) {              // 名前欄以外の右 = スクラブ
+      spRightDragged = false;
       spPendingDown = true;
       spDownX = e.clientX; spDownY = e.clientY; spDragLastX = e.clientX;
       e.preventDefault();
@@ -107,6 +110,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       if (!playback.dragging) {
         if (Math.abs(e.clientX - spDownX) + Math.abs(e.clientY - spDownY) < SP_DRAG_THRESH) return;
         playback.dragging = true;
+        spRightDragged = true;
         if (getAudio() && !getAudio().paused) getAudio().pause(); // スクラブ開始で音楽停止
         var base0 = getTime(); if (base0 == null) base0 = 0;
         setManual(base0);
@@ -185,7 +189,24 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     selectSoundLane(idx);
   });
   /* 右ドラッグでコンテキストメニューが出ないように */
-  spCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  spCanvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (spRightDragged || playback.dragging || !showTimestampMenu) return;
+    var p = spCanvasPos(e), geom = spCanvas.__spreadGeom;
+    if (!geom || p.x < geom.playX0 || isDiffNamePoint(p)) return;
+    var hit = spHitTest(p.x, p.y);
+    if (hit && spIsSelected(hit.note)) {
+      showTimestampMenu('selection', null, spSelNotes.slice(), e);
+    } else if (Number.isFinite(geom.currentTime) && Number.isFinite(geom.judgmentX)) {
+      showTimestampMenu('position', Math.max(0, geom.currentTime + (p.x - geom.judgmentX) / getPxPerMs()), [], e);
+    }
+  });
+
+  var timeEl = document.getElementById('etb-sb-time');
+  if (timeEl) timeEl.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (showTimestampMenu) showTimestampMenu('current', getTime(), [], e);
+  });
 
   /* ホイール: キャンバスの名前欄=レーン移動 / 通常=シーク / Ctrl=ビートスナップ変更 */
   var handlePreviewWheel = function (e) {
@@ -290,13 +311,17 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
   var spProgWrap = document.getElementById('etb-sb-progress');
   /* 進捗バー: クリック / 左右ボタンでのドラッグ（押しながら左右）でシーク */
   var spProgDragging = false;
-  var seekProgressAt = function (clientX) {
+  var spProgRightPending = false, spProgRightX = 0, spProgRightDragged = false;
+  var progressTimeAt = function (clientX) {
     var dur = getDuration();
-    if (!(dur > 0) || !spProgWrap) return;
+    if (!(dur > 0) || !spProgWrap) return null;
     var r = spProgWrap.getBoundingClientRect();
-    if (r.width <= 0) return;
-    var frac = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    var target = frac * dur;
+    if (r.width <= 0) return null;
+    return Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * dur;
+  };
+  var seekProgressAt = function (clientX) {
+    var target = progressTimeAt(clientX);
+    if (target == null) return;
     // 連続ドラッグ中はスキン音源の余韻と先読み予約も破棄する。
     silenceSeekSounds();
     if (getAudio() && hasAudio()) { try { getAudio().currentTime = target / 1000; } catch (_) {} }
@@ -308,17 +333,30 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     spProgWrap.addEventListener('wheel', handlePreviewWheel, { passive: false });
     spProgWrap.addEventListener('mousedown', function (e) {
       if (e.button !== 0 && e.button !== 2) return; // 左/右ボタン
+      if (e.button === 2) {
+        spProgRightPending = true; spProgRightX = e.clientX; spProgRightDragged = false;
+        e.preventDefault();
+        return;
+      }
       spProgDragging = true;
       seekProgressAt(e.clientX);
       e.preventDefault();
     });
     /* 右ドラッグ中にコンテキストメニューが出ないように */
-    spProgWrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    spProgWrap.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      var time = progressTimeAt(e.clientX);
+      if (!spProgRightDragged && time != null && showTimestampMenu) showTimestampMenu('position', time, [], e);
+    });
     window.addEventListener('mousemove', function (e) {
+      if (spProgRightPending) {
+        if (Math.abs(e.clientX - spProgRightX) < SP_DRAG_THRESH) return;
+        spProgRightPending = false; spProgRightDragged = true; spProgDragging = true;
+      }
       if (!spProgDragging) return;
       seekProgressAt(e.clientX); // バー外へ出ても端にクランプして追従
     });
-    window.addEventListener('mouseup', function () { spProgDragging = false; });
+    window.addEventListener('mouseup', function () { spProgDragging = false; spProgRightPending = false; });
   }
   /* スペースキーで再生/一時停止（スプレッド表示中）。
      直前に触ったチェックボックス/ボタンにフォーカスが残っていても、
@@ -348,6 +386,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
       spPendingSel = false; spSelDragging = false; spMarquee = null;
       spSelBase = null; spSelDragDiff = null; spLaneDrag = null;
       spPendingDown = false; spProgDragging = false; playback.dragging = false;
+      spProgRightPending = false;
       spCanvas.style.cursor = '';
     },
     get notes() { return spSelNotes; },
