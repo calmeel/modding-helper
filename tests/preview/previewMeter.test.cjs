@@ -36,16 +36,24 @@ function fixture() {
   return { update, lights, options };
 }
 const diff = meter => ({ red: [{ time: 1000, beatLength: 500, meter }] });
-test('dot mode keeps only the current beat lit without fading and can switch back to flash', () => {
+test('dot mode fades like flash mode and switching modes preserves brightness', () => {
   const { update, lights, options } = fixture();
   options.beatIndicator = 'dot';
   const diffs = [diff(4)];
-  update(diffs, 1400);
+  update(diffs, 1000);
   assert.equal(Number(lights[0].properties['--beat-flash']), 1);
-  update(diffs, 1900);
+  update(diffs, 1200);
+  assert.equal(Number(lights[0].properties['--beat-flash']), 0.5);
+  update(diffs, 1400);
+  assert.equal(Number(lights[0].properties['--beat-flash']), 0);
+  update(diffs, 1500);
   assert.equal(Number(lights[0].properties['--beat-flash']), 0);
   assert.equal(Number(lights[1].properties['--beat-flash']), 1);
+  update(diffs, 1700);
+  assert.equal(Number(lights[1].properties['--beat-flash']), 0.5);
   options.beatIndicator = 'flash';
+  update(diffs, 1700);
+  assert.equal(Number(lights[1].properties['--beat-flash']), 0.5);
   update(diffs, 1900);
   assert.equal(Number(lights[1].properties['--beat-flash']), 0);
 });

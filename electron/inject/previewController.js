@@ -523,7 +523,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       // 先頭の四角は小節頭専用。上限を超える拍は2〜8番目を繰り返す。
       var active = pos ? (pos.beat === 0 ? 0 : 1 + (pos.beat - 1) % 7) : -1;
       // 再生位置から明るさを決めるため、停止・シーク・速度変更でも拍とずれない。
-      var flash = pos ? (dotMode ? 1 : Math.max(0, 1 - pos.beatElapsed / Math.min(400, pos.beatLength))) : 0;
+      var flash = pos ? Math.max(0, 1 - pos.beatElapsed / Math.min(400, pos.beatLength)) : 0;
       for (var i = 0; i < lights.length; i++) {
         lights[i].hidden = i >= count;
         lights[i].classList.toggle('active', i === active);
