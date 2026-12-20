@@ -104,6 +104,15 @@ test('waveform alone retains snap grid including BPM changes and leaves audio bo
   assert.equal(f.fills.some(fill => fill.color === 'rgba(120, 215, 255, 0.9)'), false);
 });
 
+test('NC highlighting tolerates all Diffs hidden while audio lanes keep their grid', () => {
+  const f = drawingFixture();
+  for (const displayMode of ['stable', 'lazer']) {
+    assert.doesNotThrow(() => f.scope.drawTaikoSpread(f.canvas, [], 500,
+      { ...f.opts, showNcCymbal: true, displayMode }));
+    assert.ok(f.canvas.__spreadGeom.rowCount >= 1);
+  }
+});
+
 test('snap grid extends the first red backwards with matching divisions, colors and meter', () => {
   const f = drawingFixture();
   const ctx = f.canvas.getContext();

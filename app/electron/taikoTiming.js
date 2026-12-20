@@ -157,36 +157,106 @@ function applyTaikoStableSwellTimings(notes, text, sliderMultiplier) {
   }
 }
 
-// osu!stable と同じ手順で小節線を生成し、速度も付与する。
+// クライアントごとの小節線を生成し、速度も付与する。
 // 生成時刻は共通の barlineTiming.js に任せることで、負時刻開始、
 // 赤線境界、反復加算誤差、conv.i4 相当の整数化、omit first barline を再現する。
 // NCシンバルが鳴る間隔（小節数）。meter に関係なく4小節ごと。
 const NC_CYMBAL_MEASURES = 4;
+const TAIKO_NC_TIME_EPSILON = 1e-7;
+
+// 連続再生でのNC finish位置。小節線の反復加算とは独立した拍番号から求める。
+// stable: osu!.exe 06001B8E。lazer: ModNightcore / BeatSyncedContainer。
+// https://github.com/ppy/osu/blob/master/osu.Game/Rulesets/Mods/ModNightcore.cs
+// https://github.com/ppy/osu/blob/master/osu.Game/Graphics/Containers/BeatSyncedContainer.cs
+function buildTaikoNcCymbals(redLines, startTime, endTime, displayMode) {
+  const events = [];
+  const lazer = displayMode === 'lazer';
+  let lastBeat = -1;
+  for (let i = 0; i < redLines.length; i++) {
+    const red = redLines[i];
+    let halfBeat = red.beatLength / 2;
+    if (!Number.isFinite(halfBeat) || halfBeat <= 0) continue;
+    // lazerのBeatSyncedContainerは50ms未満の同期間隔を倍にする。
+    if (lazer) while (halfBeat < 50) halfBeat *= 2;
+    const segmentLength = red.meter * 2 * NC_CYMBAL_MEASURES;
+    const period = halfBeat * segmentLength;
+    if (!Number.isFinite(period) || period <= 0) continue;
+    const start = Math.max(startTime, red.time);
+    const next = redLines[i + 1];
+    const end = next ? Math.min(next.time, endTime) : endTime;
+    if (end <= start) continue;
+    const shift = lazer && red.omitFirstBarline ? 1 : 0;
+    let cycle = Math.max(0, Math.ceil((start - red.time - shift * halfBeat) / period));
+    for (let iterations = 0; iterations < 200000 && events.length < 200000; iterations++, cycle++) {
+      const beatIndex = cycle * segmentLength;
+      const time = red.time + (beatIndex + shift) * halfBeat;
+      if (time >= end) break;
+      if (time < start) continue;
+      // 赤線切替直前と同じ番号なら、両クライアントとも再生を省く。
+      if (time === start && beatIndex === lastBeat) continue;
+      if (beatIndex === 0 && red.omitFirstBarline) continue;
+      events.push({ time, sectionIndex: i, hasBarline: false });
+    }
+    // finish以外の半拍もlastBeatを更新する。lazerの負番号は再生処理に入らない。
+    const finalBeat = Math.ceil((end - red.time) / halfBeat) - 1 - shift;
+    if (!lazer || finalBeat >= 0) lastBeat = finalBeat;
+    if (events.length >= 200000) break;
+  }
+  return events;
+}
 
 function buildTaikoBarlines(text, red, green, sliderMultiplier) {
+  return buildTaikoBarlinesByMode(text, red, green, sliderMultiplier).stable;
+}
+
+function buildTaikoBarlinesByMode(text, red, green, sliderMultiplier) {
   if (
     typeof buildBarlineTimelines !== "function" ||
     typeof text !== "string"
   ) {
-    return [];
+    return { stable: [], lazer: [], ncCymbalsByMode: { stable: [], lazer: [] } };
   }
 
   const timeline = buildBarlineTimelines(text);
-  const bars = timeline.stable.events
-    .map(event => ({
-      time: event.time,
-      rawTime: event.rawTime,
-      sectionIndex: event.sectionIndex,
-      major:
-        event.candidateIndex % NC_CYMBAL_MEASURES === 0
-    }))
-    .sort((a, b) =>
-      a.time - b.time ||
-      a.sectionIndex - b.sectionIndex
-    );
+  const startTime = Math.min(0, timeline.firstHitObjectTime);
+  const endTime = timeline.lastHitObjectEndTime + 1;
+  const lastRed = timeline.redLines.at(-1);
+  const ncCymbalsByMode = {};
+  function prepare(events, mode) {
+    const cymbals = buildTaikoNcCymbals(timeline.redLines, startTime,
+      mode === 'lazer' && lastRed ? endTime + getBarlineMeasureLength(lastRed) : endTime, mode);
+    ncCymbalsByMode[mode] = cymbals;
+    const bars = events
+      .map(event => ({
+        time: event.time,
+        rawTime: event.rawTime,
+        sectionIndex: event.sectionIndex,
+        major: false
+      }))
+      .sort((a, b) =>
+        a.time - b.time ||
+        a.sectionIndex - b.sectionIndex
+      );
 
-  applyTaikoNoteVelocities(bars, red, green, sliderMultiplier); // .vel を付与
-  return bars;
+    let ncIndex = 0;
+    for (const bar of [...bars].sort((a, b) => a.rawTime - b.rawTime)) {
+      while (ncIndex < cymbals.length && cymbals[ncIndex].time < bar.rawTime - TAIKO_NC_TIME_EPSILON) ncIndex++;
+      const cymbal = cymbals[ncIndex];
+      if (cymbal && Math.abs(cymbal.time - bar.rawTime) <= TAIKO_NC_TIME_EPSILON) {
+        bar.major = true;
+        cymbal.hasBarline = true;
+      }
+    }
+
+    applyTaikoNoteVelocities(bars, red, green, sliderMultiplier); // .vel を付与
+    applyTaikoNoteVelocities(cymbals, red, green, sliderMultiplier);
+    return bars;
+  }
+  return {
+    stable: prepare(timeline.stable.events, 'stable'),
+    lazer: prepare(timeline.lazer.events, 'lazer'),
+    ncCymbalsByMode
+  };
 }
 
 // 進捗バー用のマーカーを .osu から抽出する。

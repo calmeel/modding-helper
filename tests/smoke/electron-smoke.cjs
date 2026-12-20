@@ -238,6 +238,49 @@ app.whenReady().then(async () => {
     return canvas.toDataURL('image/png').split(',')[1];
   })()`);
   fs.writeFileSync(path.join(output, 'kiai-glow.png'), Buffer.from(glowSample, 'base64'));
+  const ncPositions = await evaluate(main, `(() => {
+    const text = '[TimingPoints]\\n0,500,4,1,0,80,1,8\\n[HitObjects]\\n256,192,20000,1,0';
+    const red = parseTaikoRedTiming(text);
+    const data = buildTaikoBarlinesByMode(text, red, [], 1.4);
+    const diff = { name: 'NC', red, notes: [{ time: 20000, kind: 'don', vel: 0.49 }],
+      barlinesByMode: data, ncCymbalsByMode: data.ncCymbalsByMode };
+    const canvas = document.createElement('canvas');
+    Object.defineProperties(canvas, { clientWidth: { value: 1200 }, clientHeight: { value: 300 } });
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = TAIKO_COLORS.ncBar;
+    const color = ctx.strokeStyle;
+    const originalStroke = ctx.stroke.bind(ctx);
+    const originalMoveTo = ctx.moveTo.bind(ctx);
+    let x, strokes = [];
+    ctx.moveTo = (nextX, y) => { x = nextX; originalMoveTo(nextX, y); };
+    ctx.stroke = () => {
+      if (ctx.strokeStyle === color) strokes.push({ x, dash: ctx.getLineDash() });
+      originalStroke();
+    };
+    const results = [];
+    for (const svMode of [false, true]) {
+      for (const displayMode of ['stable', 'lazer']) {
+        for (const showNcCymbal of [true, false]) {
+          strokes = [];
+          drawTaikoSpread(canvas, [diff], 8000,
+            { svMode, displayMode, showNcCymbal, snap: 1, pxPerMs: 0.3 });
+          results.push({ svMode, displayMode, showNcCymbal, strokes });
+        }
+      }
+    }
+    return results;
+  })()`);
+  for (const result of ncPositions) {
+    assert.equal(result.strokes.length, result.showNcCymbal ? 1 : 0);
+    if (result.showNcCymbal) {
+      assert.deepEqual(result.strokes[0].dash, []);
+    }
+  }
+  for (const svMode of [false, true]) {
+    const visible = ncPositions.filter(result => result.svMode === svMode && result.showNcCymbal);
+    assert.ok(visible[1].strokes[0].x > visible[0].strokes[0].x);
+  }
+  console.log('PASS stable/lazer NC positions, solid off-grid markers and toggle in both preview views');
   const glowLanes = await evaluate(main, `(() => {
     const canvas = document.createElement('canvas');
     Object.defineProperties(canvas, { clientWidth: { value: 960 }, clientHeight: { value: 440 } });

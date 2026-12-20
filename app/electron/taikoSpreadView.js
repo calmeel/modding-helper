@@ -10,7 +10,7 @@ const TAIKO_COLORS = {
   swellFill: "#d9dce2",           // ゲーム画面表示のスピナー本体（白寄りのライトグレー）
   swellCore: "#747983",           // 中央の残り打数を載せるグレー
   swellRing: "rgba(244,246,250,0.9)", // 進捗・接近リング
-  ncBar: "rgba(120,220,255,0.95)", // NCシンバルが鳴る小節線（major）
+  ncBar: "rgba(120,220,255,0.95)", // NCシンバル位置
   barline: "rgba(255,255,255,0.75)", // 通常の小節線
   selFrame: "#ffcc22", // 選択ノーツ全体を囲む枠
   selFill: "rgba(255,255,255,0.12)", // 薄い休憩時間表示と同程度の明るさ
@@ -210,7 +210,7 @@ function taikoTickColor(beatPos, snap) {
 }
 
 // 全レーン貫通のスナップグリッド
-function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1, snap, showNcCymbal) {
+function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1, snap) {
   if (!red || !red.length) return;
   const leftTime  = currentTime - (judgmentX - x0) / pxPerMs;
   const rightTime = currentTime + (x1 - judgmentX) / pxPerMs;
@@ -247,13 +247,7 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
 
       let color, w;
       if (isMeasure) {
-        const measureIndex = Math.floor(beatsFromStart / meter);
-        const major =
-          showNcCymbal &&
-          measureIndex % NC_CYMBAL_MEASURES === 0;
-        color = major
-          ? TAIKO_COLORS.ncBar
-          : TAIKO_COLORS.barline;
+        color = TAIKO_COLORS.barline;
         w = 2;
       } else if (isBeat) {
         if (!drawBeat) continue;
@@ -270,6 +264,25 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
       ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
     }
   }
+}
+
+// NC位置を水色の実線で描く。等速では小節線とは独立して全位置を描く。
+function drawTaikoNcCymbals(ctx, cymbals, currentTime, judgmentX, pxPerMs,
+  x0, x1, y0, y1, svMode, svHScale) {
+  if (!cymbals || !cymbals.length) return;
+  ctx.save();
+  ctx.strokeStyle = TAIKO_COLORS.ncBar;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([]);
+  for (const cymbal of cymbals) {
+    if (svMode && cymbal.hasBarline) continue;
+    const velocity = svMode ? cymbal.vel * svHScale : pxPerMs;
+    const x = judgmentX + (cymbal.time - currentTime) * velocity;
+    if (x < x0 - 4 || x > x1 + 4) continue;
+    const px = Math.round(x);
+    ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y1); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // 昇順のノーツから time 以下の最後の要素の「次」を返す。
@@ -555,7 +568,8 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   const snap = Number.isFinite(opts.snap) && opts.snap > 0 ? opts.snap : 4;
   const soundLane = Number.isFinite(opts.soundLane) ? opts.soundLane : -1; // 効果音を鳴らすレーン
   const isSelected = typeof opts.isSelected === "function" ? opts.isSelected : null; // 選択中判定
-  const showNcCymbal = !!opts.showNcCymbal;   // NCシンバル位置(major小節線)の強調
+  const showNcCymbal = !!opts.showNcCymbal;   // NCシンバル位置の強調
+  const displayMode = opts.displayMode === 'lazer' ? 'lazer' : 'stable';
   const highlightKiai = opts.highlightKiai !== false; // Kiai背景・判定枠の炎
   const transparentSliders = !!opts.transparentSliders;
   const noteInfoMode = ['combo', 'volume', 'sv', 'snap'].includes(opts.noteInfo) ? opts.noteInfo : 'none';
@@ -662,7 +676,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       judgmentX, pxPerMs, playX0, playX1, topPad + n * laneH, laneH, opts);
     if (!playable) {
       drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
-        playX0, playX1, topPad + n * laneH, gridY1, snap, showNcCymbal);
+        playX0, playX1, topPad + n * laneH, gridY1, snap);
     }
   }
   if (onset) {
@@ -670,14 +684,14 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     drawTaikoOnsetLane(ctx, onset, playable ? currentTime : 0,
       judgmentX, pxPerMs, playX0, playX1, onsetY, laneH, opts);
     if (!playable) drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
-      playX0, playX1, onsetY, onsetY + laneH, snap, showNcCymbal);
+      playX0, playX1, onsetY, onsetY + laneH, snap);
   }
   if (spectrogram) {
     drawTaikoSpectrogramLane(ctx, spectrogram, playable ? currentTime : 0,
       judgmentX, pxPerMs, playX0, playX1, spectrumY, spectrumH, opts);
     if (!playable) {
       drawTaikoGrid(ctx, opts.gridRed, 0, judgmentX, pxPerMs,
-        playX0, playX1, spectrumY, gridY1, snap, showNcCymbal);
+        playX0, playX1, spectrumY, gridY1, snap);
     }
   }
 
@@ -729,9 +743,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         playX1,
         topPad,
         gridY1,
-        snap,
-        showNcCymbal
+        snap
       );
+      if (showNcCymbal && gridY1 > topPad + n * laneH) {
+        const refDiff = diffs.find(diff => diff.red === refRed) || diffs[0];
+        drawTaikoNcCymbals(ctx, refDiff && refDiff.ncCymbalsByMode && refDiff.ncCymbalsByMode[displayMode],
+          currentTime, judgmentX, pxPerMs, playX0, playX1, topPad + n * laneH, gridY1, false, 1);
+      }
     }
 
     const futureMs = (playX1 - judgmentX) / pxPerMs;
@@ -756,9 +774,12 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         diff._maxRollMs = m;
       }
       /* ゲーム画面表示: 小節線（ノーツと同じSV速度で流れる） */
-      if (svMode && diff.barlines && diff.barlines.length) {
-        for (let b = 0; b < diff.barlines.length; b++) {
-          const bar = diff.barlines[b];
+      const barlines = diff.barlinesByMode
+        ? diff.barlinesByMode[displayMode]
+        : diff.barlines;
+      if (svMode && barlines && barlines.length) {
+        for (let b = 0; b < barlines.length; b++) {
+          const bar = barlines[b];
           const bv = (bar.vel != null && Number.isFinite(bar.vel) && bar.vel > 0) ? bar.vel : 0.3;
           const bx = judgmentX + (bar.time - currentTime) * bv * svHScale;
           if (bx < playX0 - 4 || bx > playX1 + 4) continue;
@@ -769,6 +790,10 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
           const px = Math.round(bx);
           ctx.beginPath(); ctx.moveTo(px, yTop); ctx.lineTo(px, yTop + laneH); ctx.stroke();
         }
+      }
+      if (showNcCymbal) {
+        drawTaikoNcCymbals(ctx, diff.ncCymbalsByMode && diff.ncCymbalsByMode[displayMode],
+          currentTime, judgmentX, pxPerMs, playX0, playX1, yTop, yTop + laneH, svMode, svHScale);
       }
       /* ゲーム画面表示: 判定枠（受け口）。ノーツより先に描いて背面にする */
       if (svMode) {

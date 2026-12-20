@@ -167,6 +167,7 @@ if (typeof window !== "undefined") {
   window.applyTaikoNoteVelocities = applyTaikoNoteVelocities;
   window.applyTaikoStableSwellTimings = applyTaikoStableSwellTimings;
   window.buildTaikoBarlines = buildTaikoBarlines;
+  window.buildTaikoBarlinesByMode = buildTaikoBarlinesByMode;
   window.drawTaikoProgressBar = drawTaikoProgressBar;
   window.drawTaikoSpread = drawTaikoSpread;
   window.createTaikoHitSynth = createTaikoHitSynth;

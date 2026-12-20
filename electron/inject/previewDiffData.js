@@ -40,10 +40,10 @@ function prepareElectronPreviewDiffs(raw) {
     var dominantBpm = window.getTaikoDominantBpm
       ? window.getTaikoDominantBpm(red, lastNoteEnd)
       : null;
-    /* 小節線も1回だけ生成（osu!stable の生成処理を再現） */
-    var barlines = [];
-    if (window.buildTaikoBarlines && notes.length) {
-      barlines = window.buildTaikoBarlines(
+    /* 両モードの小節線を読み込み時に生成し、切替時は再利用する。 */
+    var barlinesByMode = { stable: [], lazer: [] };
+    if (window.buildTaikoBarlinesByMode && notes.length) {
+      barlinesByMode = window.buildTaikoBarlinesByMode(
         d.text,
         red,
         green,
@@ -57,7 +57,9 @@ function prepareElectronPreviewDiffs(raw) {
       red: red,
       gridTimingPoints: parseElectronPreviewGridTiming(d.text),
       dominantBpm: dominantBpm,
-      barlines: barlines,
+      barlines: barlinesByMode.stable,
+      barlinesByMode: barlinesByMode,
+      ncCymbalsByMode: barlinesByMode.ncCymbalsByMode || { stable: [], lazer: [] },
       timingInfoPoints: timingInfoPoints,
       /* 進捗バー用マーカー(kiai/SV/BPM/PreviewTime/Bookmarks)を1回だけ解析 */
       marks: marks

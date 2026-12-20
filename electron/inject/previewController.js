@@ -704,6 +704,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
       window.drawTaikoSpread(spCanvas, diffs, curTime, {
         pxPerMs: spPxPerMs,
         snap: spSnap,
+        displayMode: options.displayMode,
         svMode: spSvMode, /* SVスケールは実機速度に一致するよう描画側で自動計算 */
         soundLane: spHitSounds ? Math.min(spSoundLane, diffs.length - 1) : -1,
         judgeFrac: options.judgementFraction,
