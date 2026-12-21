@@ -226,16 +226,23 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
 
     const step = beat / snap;
     if (!(step > 0)) continue;
-    const drawMinor = step * pxPerMs >= 5;   // 細かすぎる時はビート線のみ
+    // 元のスナップ位置に揃えたまま、2px以上の間隔になるまで分割数を減らす。
+    let displaySnap = snap;
+    while (displaySnap > 1 && beat / displaySnap * pxPerMs < 2) {
+      let factor = 2;
+      while (displaySnap % factor !== 0) factor++;
+      displaySnap /= factor;
+    }
+    const drawMinor = displaySnap > 1;
     const drawBeat  = beat * pxPerMs >= 4;   // ビートも潰れる時は小節線のみ
     const lastT = Math.min(segEnd, rightTime);
 
     // 最初の赤線を起点に、手前の表示範囲へも同じグリッドを延長する。
     const firstT = i === 0 ? leftTime : Math.max(segStart, leftTime);
     let j = Math.ceil((firstT - segStart) / step - 1e-6);
-    // 細分割線を省略する倍率では、非表示の位置を走査しない。
-    const stride = drawMinor ? 1 : snap;
-    if (!drawMinor) j = Math.ceil(j / snap) * snap;
+    // 間引いた線は走査せず、赤線を起点とした表示位置へ揃える。
+    const stride = snap / displaySnap;
+    j = Math.ceil(j / stride) * stride;
     let guard = 0;
     for (; ; j += stride) {
       if (++guard > 6000) break;
@@ -252,7 +259,7 @@ function drawTaikoGrid(ctx, red, currentTime, judgmentX, pxPerMs, x0, x1, y0, y1
         w = 2;
       } else if (isBeat) {
         if (!drawBeat) continue;
-        color = "rgba(255,255,255,0.14)";
+        color = "rgba(255,255,255,0.42)";
         w = 1;
       } else {
         if (!drawMinor) continue;
