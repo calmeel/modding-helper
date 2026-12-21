@@ -190,6 +190,7 @@ async function run() {
   await evaluate(`__set.tags = __baseTags; delete __set.track_id; true`); await refresh('warn');
   assert.equal(await evaluate(`!!${faTable}`), false);
   assert.ok(await evaluate(`${dialog}.textContent.includes('FAバッジまたはタグの情報を取得できませんでした。')`));
+  assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
   await evaluate(`__set.track_id = null; true`); await refresh('ok');
   await evaluate(`__set.genre_id = 2; __set.genre.name = 'ゲーム'; __set.tags += ' VIDEO game'; true`);
   await refresh('ok');
@@ -240,6 +241,7 @@ async function run() {
   assert.ok(await evaluate(`${gderTable}.querySelector('a[href$="/users/3686901"]').parentElement.querySelector('small').textContent.endsWith('手動で確認してください。')`));
   await evaluate(`__set.tags += ' CHARLOTTE NEW CHARLOTTE_NEW'; true`);
   await refresh('warn');
+  assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
   await evaluate(`__set.beatmaps[0].owners[0] = { id: 99998, username: '- sensei -' }; true`);
   await refresh('error');
   assert.ok(await evaluate(`${dialog}.textContent.includes('ライブラリーに登録されていないユーザー名です。手動で確認してください。')`));
@@ -251,9 +253,11 @@ async function run() {
   await refresh('warn');
   assert.equal(await evaluate(`${gderTable}.querySelector('a[href$="/users/99998"]').parentElement.querySelector('small').textContent`),
     '削除されたアカウントです。手動で確認してください。');
+  assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
   assert.deepEqual(await evaluate(`[...${gderTable}.querySelector('a[href$="/users/99998"]').closest('tr').querySelectorAll('td')].slice(-2).map(cell => cell.textContent)`), ['-', '-']);
   await evaluate(`window.__fail = true; true`); await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
+  assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
   await evaluate(`window.__fail = false; window.__holdNext = true; ${dialog}.querySelector('.mh-gder-retry').click(); true`);
   await until(`typeof __release === 'function'`, 'held old-page response');
   await evaluate(`__set.id = 21; __set.beatmaps = []; __set.tags = '-_lenkon lenkon electronic japanese';

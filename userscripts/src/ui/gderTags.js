@@ -173,20 +173,26 @@ async function refreshGderTags(state) {
   } finally {
     if (gderIsCurrent(state) && request === state.request) {
       state.loading = false;
-      const report = state.report;
-      const genreLanguage = state.genreLanguageReport;
-      const levels = [report?.level || "warn", genreLanguage?.level || "warn", state.faReport?.level || "warn"];
-      const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
-      const message = !report ? label("手動で確認してください", "Please verify manually")
-        : level === "error" ? label("修正が必要です", "Changes are required")
-          : state.faReport?.unavailable ? label("手動で確認してください", "Please verify manually")
-          : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
-            : label("問題は見つかりませんでした", "No issues found");
+      const { level, message } = getGderButtonStatus(state);
       setGderButtonState(state, level, message);
       state.button.setAttribute("aria-busy", "false");
       renderGderDialog(state);
     }
   }
+}
+
+function getGderButtonStatus(state) {
+  const { report, genreLanguageReport, faReport } = state;
+  const levels = [report?.level || "warn", genreLanguageReport?.level || "warn", faReport?.level || "warn"];
+  const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
+  const needsManualCheck = !report || !genreLanguageReport || !faReport ||
+    report.results.some(result => result.reason) ||
+    genreLanguageReport.results.some(result => result.unavailable) || faReport.unavailable;
+  const message = level === "error" ? label("修正が必要です", "Changes are required")
+    : needsManualCheck ? label("手動確認が必要です", "Manual verification is required")
+      : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
+        : label("問題は見つかりませんでした", "No issues found");
+  return { level, message };
 }
 
 function renderGderDialog(state) {
