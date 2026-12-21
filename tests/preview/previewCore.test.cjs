@@ -39,16 +39,29 @@ test('preview hit testing respects drawing order, label area and Diff selection'
   assert.equal(hit.hitTest(70, 20), null);
 });
 
-function audioFixture(decode = async () => ({ duration: 30 })) {
-  const sources = [], timers = new Map();
+function pcm(duration = 30, sampleRate = 8000) {
+  const data = new Float32Array(Math.ceil(duration * sampleRate));
+  return { duration, sampleRate, length: data.length, numberOfChannels: 1, getChannelData: () => data };
+}
+function audioFixture(decode = async () => pcm()) {
+  const sources = [], gains = [], timers = new Map();
   let timerId = 0;
   const ctx = {
     currentTime: 0, destination: {}, decodeAudioData: decode,
-    createGain: () => ({ connect() {}, gain: {
-      value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}
-    } }),
+    createGain() {
+      const events = [];
+      const g = { connect() {}, disconnect() { this.disconnected = true; }, events, gain: {
+        value: 1,
+        setValueAtTime: (...a) => events.push(['set', ...a]),
+        linearRampToValueAtTime: (...a) => events.push(['ramp', ...a]),
+        cancelScheduledValues: (...a) => events.push(['cancel', ...a]),
+        setTargetAtTime() {}
+      } };
+      gains.push(g); return g;
+    },
     createBufferSource() {
-      const source = { connect() {}, start() {}, stop() {}, onended: null };
+      const source = { connect(g) { this.gain = g; }, disconnect() {},
+        start(...args) { this.started = args; }, stops: [], stop(t) { this.stops.push(t); }, onended: null };
       sources.push(source);
       return source;
     }
@@ -58,7 +71,7 @@ function audioFixture(decode = async () => ({ duration: 30 })) {
     setInterval: fn => { timers.set(++timerId, fn); return timerId; },
     clearInterval: id => timers.delete(id)
   });
-  return { audio: scope.createElectronPreviewAudio(() => ctx), ctx, sources, timers };
+  return { audio: scope.createElectronPreviewAudio(() => ctx), ctx, sources, gains, timers, scope };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -239,4 +252,91 @@ test('selected notes share a yellow bounding frame while drag selection has only
   scope.drawTaikoSpread(canvas, [{ name: 'Oni', red: [], notes }], 1000, { isSelected: () => false });
   assert.equal(frames.length, 0);
   assert.equal(strokes.filter(color => color === '#ffcc22').length, 0);
+});
+
+test('WSOLA preserves stereo phase and reduces overlap cancellation at 150% and slow rates', () => {
+  const scope = load('previewAudio.js');
+  for (const sampleRate of [44100, 48000]) {
+    const buffer = pcm(4, sampleRate);
+    const left = buffer.getChannelData(0);
+    for (let i = 0; i < left.length; i++) left[i] = Math.sin(2 * Math.PI * 437 * i / sampleRate);
+    const right = Float32Array.from(left, x => -x);
+    buffer.numberOfChannels = 2;
+    buffer.getChannelData = ch => ch === 0 ? left : right;
+    for (const rate of [0.25, 0.5, 0.75, 1.5]) {
+      const stretch = scope.createElectronPreviewStretch(buffer);
+      const hop = Math.round(stretch.hop * sampleRate);
+      let previous, alignedError = 0, naiveError = 0;
+      for (let k = 0; k < 80; k++) {
+        const nominal = 0.1 + k * stretch.hop * rate;
+        const pos = Math.round(stretch.position(nominal) * sampleRate);
+        assert.ok(Math.abs(pos / sampleRate - nominal) <= 0.0081, 'alignment stays near the song clock');
+        if (previous != null) {
+          for (let i = 0; i < hop; i++) {
+            alignedError += (left[previous + hop + i] - left[pos + i]) ** 2;
+            const naivePrev = Math.round((nominal - stretch.hop * rate) * sampleRate);
+            const naivePos = Math.round(nominal * sampleRate);
+            naiveError += (left[naivePrev + hop + i] - left[naivePos + i]) ** 2;
+          }
+        }
+        previous = pos;
+      }
+      assert.ok(alignedError < naiveError * 0.02, `overlap error at ${sampleRate}Hz, ${rate}x: ${alignedError}/${naiveError}`);
+      stretch.reset();
+      assert.equal(stretch.position(0.2), 0.2);
+    }
+  }
+});
+
+test('silent WSOLA input keeps nominal positions without drift', () => {
+  const stretch = load('previewAudio.js').createElectronPreviewStretch(pcm(10));
+  for (let i = 0; i < 100; i++) assert.equal(stretch.position(i * 0.03), Math.round(i * 0.03 * 8000) / 8000);
+});
+
+test('repeated playing seeks fade old voices, retire reservations and ignore stale ended callbacks', async () => {
+  const { audio, ctx, sources, gains, timers } = audioFixture();
+  audio.setSrc('song'); await settle(); await audio.play();
+  let ended = 0; audio.addEventListener('ended', () => ended++);
+  ctx.currentTime = 1;
+  const first = sources[0], firstVoice = gains[1];
+  audio.currentTime = 5;
+  assert.deepEqual(first.stops, [1.008]);
+  assert.deepEqual(firstVoice.events.slice(-3), [['cancel', 1], ['set', 1, 1], ['ramp', 0, 1.008]]);
+  assert.deepEqual(gains.at(-1).events, [['set', 0, 1], ['ramp', 1, 1.008]]);
+  audio.playbackRate = 1.5;
+  const grains = sources.slice(2);
+  assert.ok(grains.length > 1);
+  ctx.currentTime = 1.002;
+  audio.currentTime = 8;
+  assert.equal(timers.size, 1, 'only the latest voice replenishes audio');
+  assert.ok(grains.every(s => s.stops[0] === 1.01), 'future grains are cancelled too');
+  for (const source of sources.slice(0, 2).concat(grains)) source.onended();
+  assert.equal(ended, 0);
+  assert.equal(audio.paused, false);
+  assert.equal(audio.currentTime, 8);
+});
+
+test('stretch waits for audible end instead of stopping at the lookahead horizon', async () => {
+  for (const rate of [0.25, 1.5]) {
+    const { audio, sources, timers } = audioFixture(async () => pcm(0.1));
+    audio.setSrc('short'); await settle(); audio.playbackRate = rate; await audio.play();
+    assert.equal(audio.paused, false);
+    assert.equal(timers.size, 1);
+    for (const source of sources) source.onended();
+    assert.equal(audio.paused, true);
+    assert.equal(audio.currentTime, 0.1);
+    assert.equal(timers.size, 0);
+  }
+});
+
+test('late stretch scheduling skips missed grains instead of piling them at the same time', async () => {
+  const { audio, ctx, sources, timers } = audioFixture();
+  audio.setSrc('song'); await settle(); audio.playbackRate = 1.5; await audio.play();
+  const count = sources.length;
+  ctx.currentTime = 2;
+  [...timers.values()][0]();
+  const resumed = sources.slice(count);
+  assert.equal(resumed[0].started[0], 2);
+  assert.equal(resumed[0].started[1], 3);
+  assert.ok(resumed.every((s, i) => !i || s.started[0] > resumed[i - 1].started[0]));
 });

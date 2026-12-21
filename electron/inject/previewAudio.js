@@ -1,85 +1,117 @@
-// PCM再生とタイムストレッチ。再生位置は共有AudioContextの時計から求める。
+// WSOLA: 重なりの波形が似た入力位置を探す。全チャンネルで同じ位置を使う。
+function createElectronPreviewStretch(buffer) {
+  var sr = buffer.sampleRate, hop = Math.round(sr * 0.02), radius = Math.round(sr * 0.008);
+  var channels = [], previous = null;
+  for (var c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+  return {
+    hop: hop / sr,
+    reset: function () { previous = null; },
+    position: function (seconds) {
+      var target = Math.round(seconds * sr), best = target;
+      if (previous != null) {
+        var lo = Math.max(0, target - radius), hi = Math.min(buffer.length - hop * 2, target + radius);
+        var reference = previous + hop, bestScore = -Infinity;
+        var score = function (pos) {
+          var dot = 0, a2 = 0, b2 = 0;
+          for (var ch = 0; ch < channels.length; ch++) {
+            var data = channels[ch];
+            for (var i = 0; i < hop; i += 8) {
+              var a = data[reference + i] || 0, b = data[pos + i] || 0;
+              dot += a * b; a2 += a * a; b2 += b * b;
+            }
+          }
+          // 無音は公称位置を使い、周期波形の同点は公称位置に近い方を優先する。
+          if (a2 < 1e-10 || b2 < 1e-10) return -Infinity;
+          return dot / Math.sqrt(a2 * b2) - Math.abs(pos - target) * 1e-9;
+        };
+        for (var p = lo; p <= hi; p += 4) {
+          var value = score(p);
+          if (value > bestScore) { bestScore = value; best = p; }
+        }
+        var coarse = best;
+        for (var q = Math.max(lo, coarse - 3); q <= Math.min(hi, coarse + 3); q++) {
+          var refined = score(q);
+          if (refined > bestScore) { bestScore = refined; best = q; }
+        }
+      }
+      previous = best;
+      return best / sr;
+    }
+  };
+}
+
+// PCM再生。シーク境界は短いクロスフェードでつなぐ。
 function createElectronPreviewAudio(ensureSpreadAudioCtx) {
-  var buffer = null, src = null, gain = null;
-  var loadState = 'empty';
-  var startCtx = 0, startOffset = 0;   // 再生開始時の ctx 時刻 / 曲位置（秒）
-  var playing = false, pausedAt = 0;   // 停止中の曲位置（秒）
-  var rate = 1, vol = 1, loadToken = 0;
-  var pendingPlay = false;   // デコード完了前に再生を押された
+  var buffer = null, gain = null, voice = null, stretch = null;
+  var loadState = 'empty', loadToken = 0, pendingPlay = false;
+  var startCtx = 0, startOffset = 0, playing = false, pausedAt = 0;
+  var rate = 1, vol = 1, timer = null;
+  var FADE = 0.008, LOOKAHEAD = 0.45;
   var listeners = { playing: [], pause: [], ended: [] };
   var emit = function (n) {
-    for (var i = 0; i < listeners[n].length; i++) { try { listeners[n][i](); } catch (e) {} }
+    listeners[n].forEach(function (fn) { try { fn(); } catch (_) {} });
   };
-  /* ── ピッチを保ったまま速度を変える（タイムストレッチ）──
-     playbackRate を下げるとピッチも下がってしまうので、速度変更時は
-     「元の音を等倍で鳴らした短い粒(grain)を、少しずつ位置をずらしながら
-     重ねて並べる」方式で伸ばす。粒はどれも等倍再生なのでピッチは変わらない。
-     重なり50%の三角フェードで足すと振幅が一定になり、継ぎ目が目立たない。
-     再生位置はこの仕組みとは独立に ctx クロックから求めるので、
-     25%再生でも位置は正確なまま。 */
-  var GRAIN_SEC = 0.12;            // 1粒の長さ（元音の取り出し長）
-  var GRAIN_HOP_OUT = GRAIN_SEC / 2; // 出力側の間隔＝50%重ね
-  var STRETCH_LOOKAHEAD = 0.45;    // 何秒先まで予約しておくか
-  var grainTimer = null, grainNodes = [];
-  var nextOutTime = 0, nextInPos = 0;
-  var clearGrains = function () {
-    if (grainTimer) { clearInterval(grainTimer); grainTimer = null; }
-    for (var i = 0; i < grainNodes.length; i++) {
-      try { grainNodes[i].onended = null; grainNodes[i].stop(); } catch (e) {}
+  var finishVoice = function (v) {
+    if (voice !== v || !v.exhausted || v.nodes.size) return;
+    voice = null; v.gain.disconnect();
+    if (timer != null) { clearInterval(timer); timer = null; }
+    playing = false; pausedAt = buffer.duration; emit('ended');
+  };
+  var stopVoice = function () {
+    if (timer != null) { clearInterval(timer); timer = null; }
+    if (!voice) return;
+    var old = voice; voice = null;
+    var now = old.ctx.currentTime;
+    // 完了済みフェードの終点から長いランプにならないよう、停止時刻にも点を置く。
+    var level = Math.max(0, Math.min(1, (now - old.started) / FADE));
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setValueAtTime(level, now);
+    old.gain.gain.linearRampToValueAtTime(0, now + FADE);
+    old.nodes.forEach(function (s) {
+      // onended の元のハンドラーがソースと粒ごとのゲインを解放する。
+      try { s.stop(now + FADE); } catch (_) {}
+    });
+    if (!old.nodes.size) old.gain.disconnect();
+  };
+  var addSource = function (v, time, offset, duration, envelope) {
+    var s = v.ctx.createBufferSource(); s.buffer = buffer;
+    s.connect(envelope || v.gain); v.nodes.add(s);
+    s.onended = function () {
+      s.disconnect(); if (envelope) envelope.disconnect();
+      v.nodes.delete(s);
+      if (voice !== v && !v.nodes.size) v.gain.disconnect();
+      finishVoice(v);
+    };
+    s.start(time, offset, duration);
+  };
+  var pump = function () {
+    var v = voice;
+    if (!v || v.exhausted) return;
+    var ctx = v.ctx, hop = stretch.hop;
+    // 遅れた粒を一斉に鳴らさず、時計に対応する入力位置から再開する。
+    if (v.next < ctx.currentTime) { v.next = ctx.currentTime; stretch.reset(); }
+    var endTime = startCtx + (buffer.duration - startOffset) / rate;
+    while (v.next < ctx.currentTime + LOOKAHEAD && v.next < endTime) {
+      var nominal = startOffset + (v.next - startCtx) * rate;
+      var pos = stretch.position(nominal);
+      var length = Math.min(2 * hop, buffer.duration - pos, endTime - v.next);
+      if (length <= 0) { v.exhausted = true; break; }
+      var g = ctx.createGain(); g.connect(v.gain);
+      // start() と AudioParam の時刻のサンプル丸めが異なっても、先頭が既定値1にならない。
+      g.gain.value = 0;
+      g.gain.setValueAtTime(0, v.next);
+      g.gain.linearRampToValueAtTime(1, v.next + Math.min(hop, length / 2));
+      g.gain.linearRampToValueAtTime(0, v.next + length);
+      addSource(v, v.next, pos, length, g);
+      v.next += hop;
     }
-    grainNodes = [];
-  };
-  var pumpGrains = function (ctx) {
-    var hopIn = GRAIN_HOP_OUT * rate;   // 元音を進める量（rate<1 なら少しずつ）
-    while (nextOutTime < ctx.currentTime + STRETCH_LOOKAHEAD) {
-      if (nextInPos >= buffer.duration) {   // 曲の終わり
-        clearGrains();
-        playing = false; pausedAt = buffer.duration; emit('ended');
-        return;
-      }
-      var g = ctx.createGain();
-      var t0 = Math.max(nextOutTime, ctx.currentTime);
-      /* 三角フェード（前半で上げ、後半で下げる）。隣の粒と足して常に 1 になる */
-      g.gain.setValueAtTime(0, t0);
-      g.gain.linearRampToValueAtTime(1, t0 + GRAIN_HOP_OUT);
-      g.gain.linearRampToValueAtTime(0, t0 + GRAIN_SEC);
-      g.connect(gain);
-      var s = ctx.createBufferSource();
-      s.buffer = buffer;
-      s.connect(g);
-      s.start(t0, Math.min(nextInPos, buffer.duration),
-              Math.min(GRAIN_SEC, buffer.duration - nextInPos));
-      grainNodes.push(s);
-      s.onended = (function (node) {
-        return function () {
-          var i = grainNodes.indexOf(node);
-          if (i >= 0) grainNodes.splice(i, 1);
-        };
-      })(s);
-      nextOutTime += GRAIN_HOP_OUT;
-      nextInPos += hopIn;
-    }
-  };
-  var startStretch = function (ctx) {
-    clearGrains();
-    nextOutTime = ctx.currentTime;
-    nextInPos = startOffset;
-    pumpGrains(ctx);
-    grainTimer = setInterval(function () {
-      if (!playing) { clearGrains(); return; }
-      pumpGrains(ctx);
-    }, 100);
-  };
-
-  var stopSrc = function () {
-    clearGrains();
-    if (!src) return;
-    try { src.onended = null; src.stop(); } catch (e) {}
-    src = null;
+    // 先読み完了では停止せず、予約した音の終了を待つ。
+    if (v.next >= endTime) v.exhausted = true;
+    finishVoice(v);
   };
   var api = {
     seeking: false,
-    get readyState() { return buffer ? 4 : 0; },   // デコード完了までは 0
+    get readyState() { return buffer ? 4 : 0; },
     get duration() { return buffer ? buffer.duration : NaN; },
     get decodedBuffer() { return buffer; },
     get loadState() { return loadState; },
@@ -87,49 +119,42 @@ function createElectronPreviewAudio(ensureSpreadAudioCtx) {
     get currentTime() {
       if (!playing) return pausedAt;
       var ctx = ensureSpreadAudioCtx();
-      if (!ctx) return pausedAt;
-      return startOffset + (ctx.currentTime - startCtx) * rate;
+      return ctx ? Math.min(buffer.duration, startOffset + (ctx.currentTime - startCtx) * rate) : pausedAt;
     },
     set currentTime(v) {
-      v = Math.max(0, Number(v) || 0);
-      if (playing) { var was = true; api.pause(); pausedAt = v; if (was) api.play(); }
+      v = Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+      if (playing) { api.pause(); pausedAt = v; api.play(); }
       else pausedAt = v;
     },
     get volume() { return vol; },
     set volume(v) {
-      vol = Math.max(0, Math.min(1, Number(v)));
-      if (gain) gain.gain.value = vol;
+      vol = Math.max(0, Math.min(1, Number(v) || 0));
+      if (gain) gain.gain.setTargetAtTime(vol, ensureSpreadAudioCtx().currentTime, 0.005);
     },
     get playbackRate() { return rate; },
     set playbackRate(v) {
-      var next = Number(v) > 0 ? Number(v) : 1;
+      var next = Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
       if (next === rate) return;
-      var pos = api.currentTime;
-      rate = next;
-      if (playing) { api.pause(); pausedAt = pos; api.play(); }
+      var pos = api.currentTime, wasPlaying = playing;
+      if (wasPlaying) api.pause();
+      rate = next; pausedAt = pos;
+      if (wasPlaying) api.play();
     },
-    addEventListener: function (name, fn) {
-      if (listeners[name]) listeners[name].push(fn);
-    },
-    /* 音源を読み込んでデコードする（url=null で解放） */
+    addEventListener: function (name, fn) { if (listeners[name]) listeners[name].push(fn); },
     setSrc: function (url) {
       var token = ++loadToken;
-      stopSrc(); playing = false; pausedAt = 0; buffer = null; pendingPlay = false;
+      stopVoice(); playing = false; pausedAt = 0; buffer = null; stretch = null; pendingPlay = false;
       loadState = url ? 'loading' : 'empty';
       if (!url) return;
       var ctx = ensureSpreadAudioCtx();
       if (!ctx) { loadState = 'error'; return; }
-      fetch(url)
-        .then(function (r) { return r.arrayBuffer(); })
+      fetch(url).then(function (r) { return r.arrayBuffer(); })
         .then(function (ab) { return ctx.decodeAudioData(ab); })
         .then(function (b) {
           if (token !== loadToken) return;
-          buffer = b;
-          loadState = 'ready';
-          /* デコード前に再生を押されていたら、ここで開始する */
+          buffer = b; stretch = createElectronPreviewStretch(b); loadState = 'ready';
           if (pendingPlay) { pendingPlay = false; api.play(); }
-        })
-        .catch(function () {
+        }).catch(function () {
           if (token !== loadToken) return;
           loadState = 'error'; pendingPlay = false;
         });
@@ -137,36 +162,30 @@ function createElectronPreviewAudio(ensureSpreadAudioCtx) {
     play: function () {
       var ctx = ensureSpreadAudioCtx();
       if (!ctx || playing) return Promise.resolve();
-      if (!buffer) { pendingPlay = true; return Promise.resolve(); }  // デコード待ち
-      stopSrc();
+      if (!buffer) { pendingPlay = true; return Promise.resolve(); }
+      stopVoice();
       if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); }
       gain.gain.value = vol;
-      startOffset = Math.max(0, Math.min(pausedAt, buffer.duration));
-      startCtx = ctx.currentTime;
-      playing = true;
+      startOffset = Math.max(0, Math.min(pausedAt, buffer.duration)); startCtx = ctx.currentTime;
+      if (startOffset >= buffer.duration) { pausedAt = buffer.duration; emit('ended'); return Promise.resolve(); }
+      var v = { ctx: ctx, gain: ctx.createGain(), nodes: new Set(), started: startCtx, next: startCtx, exhausted: false };
+      v.gain.connect(gain);
+      v.gain.gain.value = 0;
+      v.gain.gain.setValueAtTime(0, startCtx);
+      v.gain.gain.linearRampToValueAtTime(1, startCtx + FADE);
+      voice = v; playing = true;
       if (rate === 1) {
-        /* 等速はそのまま流す（加工なし＝音質最良） */
-        src = ctx.createBufferSource();
-        src.buffer = buffer;
-        src.connect(gain);
-        src.onended = function () {   // 自然終了のみ（stop 時は解除済み）
-          playing = false; pausedAt = buffer ? buffer.duration : 0; emit('ended');
-        };
-        src.start(0, startOffset);
+        v.exhausted = true; addSource(v, startCtx, startOffset, buffer.duration - startOffset);
       } else {
-        startStretch(ctx);            // 速度変更時はピッチを保つ伸縮再生
+        stretch.reset(); pump(); timer = setInterval(pump, 50);
       }
-      emit('playing');
-      return Promise.resolve();
+      emit('playing'); return Promise.resolve();
     },
     pause: function () {
       pendingPlay = false;
       if (!playing) return;
-      pausedAt = api.currentTime;
-      playing = false;
-      stopSrc();
-      emit('pause');
-    },
+      pausedAt = api.currentTime; playing = false; stopVoice(); emit('pause');
+    }
   };
   return api;
 }

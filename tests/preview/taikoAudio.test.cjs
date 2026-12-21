@@ -37,7 +37,9 @@ function harness(decode) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/electron/taikoAudio.js'), 'utf8'), scope);
   scope.window = {};
   const sources = [], gains = [], requests = [];
-  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const param = () => ({ value: 0, events: [], setValueAtTime(v, t) { this.events.push(['set', v, t]); }, exponentialRampToValueAtTime() {},
+    cancelScheduledValues(t) { this.events.push(['cancel', t]); },
+    linearRampToValueAtTime(v, t) { this.events.push(['ramp', v, t]); } });
   const node = () => ({ connect() {}, disconnect() { this.disconnected = true; } });
   const source = kind => {
     const n = Object.assign(node(), { kind, frequency: param(), stops: [],
@@ -144,4 +146,19 @@ test('a disposed pending decoder cannot play later or close the shared music con
   while (!finish) await new Promise(resolve => setImmediate(resolve));
   kit.dispose(); finish({ data: 'slow' }); await kit.ready;
   kit.don(false, 20); assert.equal(h.sources.length, 0);
+});
+
+test('seek cancellation fades sounding skin and fallback hits but cancels future hits immediately', async () => {
+  const h = harness();
+  const kit = h.kit({ don: 'skin don' }); await kit.ready;
+  kit.don(false, 10); const skinGain = h.gains.at(-1);
+  kit.kat(false, 10); const fallbackGain = h.gains.at(-1);
+  kit.don(false, 11); const futureGain = h.gains.at(-1);
+  kit.stopAll();
+  assert.deepEqual(skinGain.gain.events, [['cancel', 10], ['set', 0.85, 10], ['ramp', 0, 10.008]]);
+  assert.deepEqual(fallbackGain.gain.events, [['cancel', 10], ['set', 0.92, 10], ['ramp', 0, 10.008]]);
+  assert.deepEqual(futureGain.gain.events, []);
+  assert.deepEqual(h.sources.map(s => s.stops), [[10.008], [10.008], [10]]);
+  for (const source of h.sources) source.onended();
+  assert.ok([skinGain, fallbackGain, futureGain].every(g => g.disconnected));
 });

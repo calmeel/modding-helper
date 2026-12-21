@@ -79,8 +79,8 @@ test('hit sounds select the requested lane and convert timing at slower speed', 
   f.schedule();
   assert.equal(f.calls.length, 1);
   assert.equal(f.calls[0].kind, 'kat');
-  // 50ms / 0.5 + 30ms base + 20ms user adjustment - 50ms speed correction.
-  assert.ok(Math.abs(f.calls[0].time - 10.1) < 1e-9);
+  // 50ms / 0.5 + 30ms base + 20ms user adjustment (real time).
+  assert.ok(Math.abs(f.calls[0].time - 10.15) < 1e-9);
 });
 
 test('hit sounds emit drumroll ticks and alternating swell hits without duplicates', () => {
@@ -123,4 +123,11 @@ test('hit sounds wait during silence, pause, disabled audio and decoding', () =>
     f.schedule();
     assert.equal(f.calls.length, 1);
   }
+});
+
+test('quarter speed uses real-time user correction without the old granular offset', () => {
+  const f = fixture([{ time: 1050, kind: 'don' }]);
+  f.state.rate = 0.25; f.state.timingAdjustment = -10;
+  f.schedule();
+  assert.ok(Math.abs(f.calls[0].time - 10.22) < 1e-9);
 });

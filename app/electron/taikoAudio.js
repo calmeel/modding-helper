@@ -33,6 +33,18 @@ function createTaikoDefaultBuffer(ctx, kind) {
   return buffer;
 }
 
+// 発音前の予約は即座に取り消し、鳴っている音だけ短くフェードして切る。
+function stopTaikoHitSource(ctx, source, hit) {
+  const now = ctx.currentTime;
+  try {
+    if (hit.when > now) { source.stop(now); return; }
+    hit.gain.gain.cancelScheduledValues(now);
+    hit.gain.gain.setValueAtTime(hit.gain.gain.value, now);
+    hit.gain.gain.linearRampToValueAtTime(0, now + 0.008);
+    source.stop(now + 0.008);
+  } catch (_) {}
+}
+
 // ドン/カツを区別するクリック音を Web Audio で合成する。音源ファイル不要。
 function createTaikoHitSynth(extCtx) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -41,15 +53,15 @@ function createTaikoHitSynth(extCtx) {
   const master = ctx.createGain();       // 音量マスター
   master.gain.value = 1;
   master.connect(ctx.destination);
-  const activeSources = new Set();
-  const trackSource = (source) => {
-    activeSources.add(source);
-    source.onended = () => activeSources.delete(source);
+  const activeSources = new Map();
+  const trackSource = (source, gain, when) => {
+    activeSources.set(source, { gain, when });
+    source.onended = () => { activeSources.delete(source); source.disconnect(); gain.disconnect(); };
     return source;
   };
   const stopAll = () => {
-    for (const source of activeSources) {
-      try { source.stop(); } catch (_) {}
+    for (const [source, hit] of activeSources) {
+      stopTaikoHitSource(ctx, source, hit);
     }
     activeSources.clear();
   };
@@ -60,9 +72,10 @@ function createTaikoHitSynth(extCtx) {
     if (disposed || volume === 0) return;
     const t = at(when);
     if (!buffers[kind]) buffers[kind] = createTaikoDefaultBuffer(ctx, kind);
-    const src = trackSource(ctx.createBufferSource());
+    const src = ctx.createBufferSource();
     src.buffer = buffers[kind];
     const g = ctx.createGain();
+    trackSource(src, g, t);
     g.gain.value = (big ? 1 : 0.92) * volume;
     src.connect(g);
     g.connect(master);
@@ -88,11 +101,11 @@ function createTaikoSampleKit(soundMap, extCtx) {
   master.connect(ctx.destination);
   const fallback = createTaikoHitSynth(ctx);
   let disposed = false;
-  const activeSources = new Set();
+  const activeSources = new Map();
   const stopAll = () => {
     if (fallback) fallback.stopAll();
-    for (const source of activeSources) {
-      try { source.stop(); } catch (_) {}
+    for (const [source, hit] of activeSources) {
+      stopTaikoHitSource(ctx, source, hit);
     }
     activeSources.clear();
   };
@@ -116,13 +129,14 @@ function createTaikoSampleKit(soundMap, extCtx) {
   const play = (buf, vol, when) => {
     if (!buf || disposed) return;
     const src = ctx.createBufferSource();
-    activeSources.add(src);
-    src.onended = () => activeSources.delete(src);
     src.buffer = buf;
     const g = ctx.createGain();
+    const t = when && when > ctx.currentTime ? when : ctx.currentTime;
+    activeSources.set(src, { gain: g, when: t });
+    src.onended = () => { activeSources.delete(src); src.disconnect(); g.disconnect(); };
     g.gain.value = vol;
     src.connect(g); g.connect(master);
-    src.start(when && when > ctx.currentTime ? when : ctx.currentTime);
+    src.start(t);
   };
   return {
     don: (big, when, volume = 1) => {
