@@ -13,6 +13,7 @@ const MAPPER_TAG_CATEGORIES = [
     tags: ["mappers'", "mappers", "mapper's", "guild", "mg", "mpg"],
     title: { ja: "Mappers' Guild", en: "Mappers' Guild" },
     color: "#ff5e37", // Mappers' Guild site's --guild accent colour.
+    hoverColor: "#ff947a",
   },
   {
     id: "genre",
@@ -36,6 +37,7 @@ const MAPPER_TAG_CATEGORIES = [
     ],
     title: { ja: "言語", en: "Language" },
     color: "#fff2cc",
+    hoverColor: "#fff9e6",
   },
 ];
 

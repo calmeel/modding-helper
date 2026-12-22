@@ -196,7 +196,7 @@ test('genre is green and language is cream with localized hover titles', () => {
     assert.match(f.styles[0].textContent, /\.mh-genre-tag \{ color:hsl\(var\(--hsl-green-2\)\); \}/);
     assert.match(f.styles[0].textContent, /\.mh-genre-tag:focus \{ color:hsl\(var\(--hsl-green-1\)\); \}/);
     assert.match(f.styles[0].textContent, /\.mh-language-tag \{ color:#fff2cc; \}/);
-    assert.match(f.styles[0].textContent, /\.mh-language-tag:focus \{ color:#fff2cc; \}/);
+    assert.match(f.styles[0].textContent, /\.mh-language-tag:hover, [^\n]*\.mh-language-tag:focus \{ color:#fff9e6; \}/);
   }
   const video = fixture(['video']);
   video.mount();
@@ -289,7 +289,8 @@ test('each Guild token is independent, ignores case and excludes substrings', ()
     assert.equal(f.links[0].textContent, word);
     assert.deepEqual(highlighted(f), [false]);
     assert.equal(f.styles.length, 1);
-    assert.match(f.styles[0].textContent, /\.mh-guild-tag:focus \{ color:#ff5e37; \}/);
+    assert.match(f.styles[0].textContent, /\.mh-guild-tag \{ color:#ff5e37; \}/);
+    assert.match(f.styles[0].textContent, /\.mh-guild-tag:hover, [^\n]*\.mh-guild-tag:focus \{ color:#ff947a; \}/);
   }
   const f = fixture(['guilded', 'mappersguild', 'mg-tag', 'mpg2', 'mapper']);
   f.mount();
