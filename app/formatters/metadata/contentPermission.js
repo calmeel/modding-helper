@@ -57,6 +57,9 @@ function formatMultipleContentPermissionResults(results, t) {
   ];
 
   for (const section of CONTENT_PERMISSION_SECTIONS) {
+    if (section !== CONTENT_PERMISSION_SECTIONS[0]) {
+      lines.push(formatSeparator());
+    }
     const categoryRows = rows.filter(row =>
       getContentPermissionSection(row.item) === section
     );
@@ -74,7 +77,6 @@ function formatMultipleContentPermissionResults(results, t) {
     if (!categoryRows.length) {
       lines.push(escapeHtml(t("noContentPermissionIssues")));
       lines.push("");
-      lines.push(formatSeparator());
       continue;
     }
 
@@ -158,7 +160,6 @@ function formatMultipleContentPermissionResults(results, t) {
       lines.push("");
     }
 
-    lines.push(formatSeparator());
   }
 
   return lines.join("\n").trimEnd();
