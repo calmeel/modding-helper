@@ -39,6 +39,32 @@ const MAPPER_TAG_CATEGORIES = [
   },
 ];
 
+// Tags and roles come from the current mapset's GDer check, including fallback candidates.
+const GDER_TAG_HIGHLIGHT = {
+  id: "gder",
+  color: "hsl(var(--hsl-pink-2))",
+  hoverColor: "hsl(var(--hsl-pink-1))",
+  titles: {
+    host: { ja: "ホストのユーザー名", en: "Host username" },
+    guest: { ja: "ゲストのユーザー名", en: "Guest username" },
+  },
+};
+
+function getGderTagRoles(report) {
+  const rolesByTag = new Map();
+  for (const result of report?.results || []) {
+    if (!GDER_TAG_HIGHLIGHT.titles[result.role]) continue;
+    for (const field of [...result.fields.required, ...result.fields.optional]) {
+      for (const tag of field.tags) {
+        const token = tag.toLowerCase();
+        if (!rolesByTag.has(token)) rolesByTag.set(token, new Set());
+        rolesByTag.get(token).add(result.role);
+      }
+    }
+  }
+  return rolesByTag;
+}
+
 function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
   const normalized = words.map(word => word.trim().toLowerCase());
   const phrases = categories.flatMap(category => category.tags.map(tag => ({
@@ -59,7 +85,7 @@ function installMapperTagHighlightStyles() {
   if (document.getElementById("modding-helper-mapper-tag-style")) return;
   const style = document.createElement("style");
   style.id = "modding-helper-mapper-tag-style";
-  style.textContent = MAPPER_TAG_CATEGORIES.map(category => {
+  style.textContent = [...MAPPER_TAG_CATEGORIES, GDER_TAG_HIGHLIGHT].map(category => {
     const selector = `.beatmapset-info__row a.beatmapset-info__link.mh-${category.id}-tag`;
     return `${selector} { color:${category.color}; }
       ${selector}:hover, ${selector}:focus { color:${category.hoverColor || category.color}; }`;
@@ -78,15 +104,22 @@ function clearMapperTagHighlight(link, { previousTitle, className, title }) {
   highlightedMapperTagLinks.delete(link);
 }
 
-function mountMapperTagHighlights(heading) {
+function mountMapperTagHighlights(heading, gderReport = null) {
   // Keep the original links and search destinations intact.
   const links = heading ? [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")] : [];
   const categories = matchMapperTagCategories(links.map(link => link.textContent));
+  const rolesByTag = getGderTagRoles(gderReport);
   const matches = new Map();
   links.forEach((link, index) => {
     const category = categories[index];
-    if (category) matches.set(link, {
-      className: `mh-${category.id}-tag`, title: label(category.title.ja, category.title.en),
+    const roles = rolesByTag.get(link.textContent.trim().toLowerCase());
+    const titles = ["host", "guest"].filter(role => roles?.has(role)).map(role => {
+      const title = GDER_TAG_HIGHLIGHT.titles[role];
+      return label(title.ja, title.en);
+    });
+    if (category) titles.push(label(category.title.ja, category.title.en));
+    if (titles.length) matches.set(link, {
+      className: `mh-${roles ? GDER_TAG_HIGHLIGHT.id : category.id}-tag`, title: titles.join("\n"),
     });
   });
   for (const [link, state] of highlightedMapperTagLinks) {

@@ -125,13 +125,16 @@ function mountGderTags() {
   mountGenreLanguageSettings();
   const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
   const heading = match ? findGderTagsHeading() : null;
-  mountMapperTagHighlights(heading);
+  if (!heading) mountMapperTagHighlights(null);
   if (!match) { disposeGderUi(); return; }
   if (!heading) { disposeGderUi(); return; }
   const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
     ...document.querySelectorAll(".beatmapset-info__row--half")]
     .map(link => link.textContent).join("\n") + "\n" +
     (document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "");
+  const currentReport = gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button) &&
+    gderUi.signature === signature && !gderUi.loading && !gderUi.error ? gderUi.report : null;
+  mountMapperTagHighlights(heading, currentReport);
   if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
     if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
     return;
@@ -144,7 +147,7 @@ function mountGderTags() {
   const dialog = document.createElement("dialog");
   dialog.id = "modding-helper-gder-dialog";
   dialog.setAttribute("aria-labelledby", "modding-helper-gder-title");
-  const state = { button, dialog, setId: Number(match[1]), signature, request: 0 };
+  const state = { button, dialog, heading, setId: Number(match[1]), signature, request: 0 };
   gderUi = state;
   button.addEventListener("click", () => { if (!dialog.open) dialog.showModal(); });
   dialog.addEventListener("click", event => {
@@ -160,6 +163,7 @@ function mountGderTags() {
 async function refreshGderTags(state) {
   const request = ++state.request;
   state.loading = true;
+  mountMapperTagHighlights(state.heading);
   state.button.setAttribute("aria-busy", "true");
   renderGderDialog(state);
   try {
@@ -174,6 +178,7 @@ async function refreshGderTags(state) {
   } finally {
     if (gderIsCurrent(state) && request === state.request) {
       state.loading = false;
+      mountMapperTagHighlights(state.heading, state.error ? null : state.report);
       const { level, message } = getGderButtonStatus(state);
       setGderButtonState(state, level, message);
       state.button.setAttribute("aria-busy", "false");

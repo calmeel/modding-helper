@@ -29,9 +29,144 @@ function fixture(words, language = 'en') {
   const scope = vm.createContext({ document, location: { pathname: '/beatmapsets/20' },
     label: (ja, en) => language === 'ja' ? ja : en });
   vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/ui/mapperTagHighlights.js'), 'utf8'), scope);
-  return { links, heading, styles, scope, mount: (target = heading) => scope.mountMapperTagHighlights(target) };
+  return { links, heading, styles, scope,
+    mount: (target = heading, report = null) => scope.mountMapperTagHighlights(target, report) };
 }
 const highlighted = f => f.links.map(link => link.classes.has('mh-fa-tag'));
+const gderResult = (role, required, optional = [], reason = null) => ({ role, reason,
+  fields: { required: [{ tags: required }], optional: [{ tags: optional }] } });
+
+test('GDer colours only current-mapset required and optional tokens and deduplicates role titles', () => {
+  for (const language of ['ja', 'en']) {
+    const f = fixture(['host_tag', 'GUEST_TAG', 'shared', 'optional', 'foreign', 'guest_tag_extra'], language);
+    const report = { results: [
+      gderResult('guest', ['guest_tag', 'shared'], ['optional']),
+      gderResult('host', ['host_tag', 'shared']),
+      gderResult('guest', ['shared']),
+    ] };
+    const hrefs = f.links.map(link => link.href);
+    f.mount(f.heading, report);
+    const host = language === 'ja' ? 'ホストのユーザー名' : 'Host username';
+    const guest = language === 'ja' ? 'ゲストのユーザー名' : 'Guest username';
+    assert.deepEqual(f.links.map(link => link.getAttribute('title')), [host, guest, `${host}\n${guest}`, guest, null, null]);
+    assert.deepEqual(f.links.map(link => link.classes.has('mh-gder-tag')), [true, true, true, true, false, false]);
+    assert.deepEqual(f.links.map(link => link.href), hrefs);
+    assert.match(f.styles[0].textContent, /\.mh-gder-tag \{ color:hsl\(var\(--hsl-pink-2\)\); \}/);
+    assert.match(f.styles[0].textContent, /\.mh-gder-tag:focus \{ color:hsl\(var\(--hsl-pink-1\)\); \}/);
+  }
+});
+
+test('real checker supplies role-specific library tags and fallback candidates across modes', () => {
+  const words = ['host_shared', 'host_guest_only', 'guest_required', 'guest_optional', 'new', 'name', 'new_name',
+    'unregistered_guest', 'foreign', 'old_library_tag', 'deleted_tag'];
+  const f = fixture(words);
+  for (const file of ['checks/metadata/gderTagCheck.js', 'userscripts/src/gderTags.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), f.scope);
+  }
+  const field = text => ({ text });
+  const rule = (userId, username, guestTag, sharedTag, optionalTag = '') => ({ userId, username,
+    guestOnly: { required: field(guestTag), optional: field(optionalTag) },
+    hostOrGuest: { required: field(sharedTag), optional: field('') } });
+  const rules = [rule(1, 'Host', 'host_guest_only', 'host_shared'),
+    rule(2, 'Guest', 'guest_required', '', 'guest_optional'), rule(3, 'Old Name', 'old_library_tag', ''),
+    rule(5, 'DeletedUser_5', 'deleted_tag', ''), rule(99, 'Foreign', 'foreign', 'foreign')];
+  const set = { id: 20, user_id: 1, user: { id: 1, username: 'Host' }, tags: words.join(' '),
+    beatmaps: [
+      { id: 1, version: 'Oni', mode: 'taiko', owners: [{ id: 2, username: 'Guest' }] },
+      { id: 2, version: 'Insane', mode: 'osu', owners: [{ id: 3, username: 'New Name' },
+        { id: 4, username: 'Unregistered Guest' }, { id: 5, username: 'DeletedUser_5', is_deleted: true }] },
+    ] };
+  const report = f.scope.checkGderTags(set, rules);
+  assert.equal(report.results.find(person => person.userId === 3).reason, 'name-mismatch');
+  assert.equal(report.results.find(person => person.userId === 4).reason, 'unregistered');
+  f.mount(f.heading, report);
+  assert.deepEqual(f.links.map(link => link.classes.has('mh-gder-tag')),
+    [true, false, true, true, true, true, true, true, false, false, false]);
+});
+
+test('GDer has colour priority, keeps category information and restores decorations on refresh', () => {
+  const f = fixture(['rock', 'english', 'mg', 'fa', 'custom']);
+  f.links[4].setAttribute('title', 'Original title');
+  const report = { results: [gderResult('host', ['rock', 'english', 'mg', 'fa', 'custom'])] };
+  f.mount(f.heading, report);
+  assert.deepEqual(f.links.map(link => link.getAttribute('title')), [
+    'Host username\nGenre', 'Host username\nLanguage', "Host username\nMappers' Guild", 'Host username\nFeatured Artist', 'Host username',
+  ]);
+  assert.ok(f.links.every(link => link.classes.has('mh-gder-tag')));
+  assert.equal(f.links[0].classes.has('mh-genre-tag'), false);
+  f.mount(f.heading, { results: [gderResult('guest', ['custom'])] });
+  assert.equal(f.links[4].getAttribute('title'), 'Guest username');
+  assert.equal(f.links[0].getAttribute('title'), 'Genre');
+  f.mount();
+  assert.ok(f.links.every(link => !link.classes.has('mh-gder-tag')));
+  assert.equal(f.links[4].getAttribute('title'), 'Original title');
+  f.mount(f.heading, report);
+  f.mount(null);
+  assert.ok(f.links.every(link => !link.classes.has('mh-gder-tag')));
+  assert.equal(f.links[4].getAttribute('title'), 'Original title');
+});
+
+test('async refresh applies the latest report and clears GDer highlights on loading or failure', async () => {
+  const f = fixture(['custom']);
+  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/ui/gderTags.js'), 'utf8'), f.scope);
+  const pending = [];
+  f.scope.fetchBeatmapset = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  f.scope.testState = { heading: f.heading, button: { isConnected: true, setAttribute() {} }, setId: 20, request: 0 };
+  vm.runInContext(`
+    gderUi = testState;
+    renderGderDialog = () => {};
+    setGderButtonState = () => {};
+    getGderButtonStatus = () => ({ level: 'ok', message: '' });
+    checkGderTags = set => set.report;
+    checkFaTags = checkGenreLanguageTags = () => ({});
+  `, f.scope);
+  const host = { results: [gderResult('host', ['custom'])] };
+  const guest = { results: [gderResult('guest', ['custom'])] };
+  f.mount(f.heading, host);
+  const oldRequest = f.scope.refreshGderTags(f.scope.testState);
+  assert.equal(f.links[0].getAttribute('title'), null);
+  const newRequest = f.scope.refreshGderTags(f.scope.testState);
+  pending[1].resolve({ report: guest });
+  await newRequest;
+  assert.equal(f.links[0].getAttribute('title'), 'Guest username');
+  pending[0].resolve({ report: host });
+  await oldRequest;
+  assert.equal(f.links[0].getAttribute('title'), 'Guest username');
+  const failed = f.scope.refreshGderTags(f.scope.testState);
+  pending[2].reject(new Error('Fetch failed'));
+  await failed;
+  assert.equal(f.links[0].getAttribute('title'), null);
+  assert.equal(f.links[0].classes.has('mh-gder-tag'), false);
+  const navigated = f.scope.refreshGderTags(f.scope.testState);
+  f.scope.location.pathname = '/beatmapsets/21';
+  f.mount(null);
+  pending[3].resolve({ report: host });
+  await navigated;
+  assert.equal(f.links[0].getAttribute('title'), null);
+});
+
+test('page remount keeps current GDer highlights but discards them when visible tags change', () => {
+  const f = fixture(['custom']);
+  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/ui/gderTags.js'), 'utf8'), f.scope);
+  f.scope.testHeading = f.heading;
+  f.scope.testReport = { results: [gderResult('host', ['custom'])] };
+  vm.runInContext(`
+    mountGenreLanguageSettings = () => {};
+    findGderTagsHeading = () => testHeading;
+    testHeading.contains = () => true;
+    document.querySelectorAll = () => [];
+    document.querySelector = () => null;
+    refreshGderTags = () => {};
+    gderUi = { setId: 20, button: {}, signature: 'custom\\n', report: testReport };
+    mountGderTags();
+    mountGderTags();
+  `, f.scope);
+  assert.equal(f.links[0].getAttribute('title'), 'Host username');
+  f.links[0].textContent = 'unrelated';
+  f.scope.mountGderTags();
+  assert.equal(f.links[0].getAttribute('title'), null);
+  assert.equal(f.links[0].classes.has('mh-gder-tag'), false);
+});
 
 test('genre and language definitions cover the checker vocabulary plus video', () => {
   const f = fixture([]);
