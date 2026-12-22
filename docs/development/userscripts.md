@@ -24,6 +24,7 @@ an immediately invoked function. Add new fragments to that list as needed;
 - `userscripts/src/ui/genreLanguageTags.js`: genre/language table rendered above GDer tags in the same dialog.
 - `userscripts/src/faTags.js`: FA tag evaluation using the page JSON's `track_id`. Both `featured` and `artist` tokens identify the required tag; `fa` is optional when the badge is present. Without the badge, either FA tag must be removed.
 - `userscripts/src/ui/faTags.js`: conditional FA table below GDer tags, with a manual verification note.
+- `userscripts/src/ui/mapperTagHighlights.js`: mapper tag category definitions, phrase matching, colours and hover titles. Add categories to `MAPPER_TAG_CATEGORIES` with `id`, `tags`, Japanese/English `title`, `color`, and optional `hoverColor`. Phrases match adjacent complete tag words, ignoring case; longer phrases take priority, followed by definition order. The shared renderer preserves search links and restores original titles when highlighting is cleared.
 - `userscripts/src/ui/gderTags.js`: the combined circular status icon, table popup, and page lifecycle. All checks share one page fetch; mapper tag, genre/language and FA badge display changes trigger a refresh.
 - `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.
 - `docs/gderTagLibrary.html` and `docs/gderTagLibrary.en.html`: Japanese and English public tag libraries linked from the checker dialog; generated alongside the rules by `npm run generate:gder-tags`.

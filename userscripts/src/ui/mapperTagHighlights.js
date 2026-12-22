@@ -1,0 +1,81 @@
+// Add categories here; phrases match adjacent tag links, ignoring case.
+// hoverColor is optional and defaults to color. Proper names stay the same in both languages.
+const MAPPER_TAG_CATEGORIES = [
+  {
+    id: "fa",
+    tags: ["featured artist", "fa"],
+    title: { ja: "Featured Artist", en: "Featured Artist" },
+    color: "hsl(var(--hsl-blue-2))",
+    hoverColor: "hsl(var(--hsl-blue-1))",
+  },
+  {
+    id: "guild",
+    tags: ["mappers'", "mappers", "mapper's", "guild", "mg", "mpg"],
+    title: { ja: "Mappers' Guild", en: "Mappers' Guild" },
+    color: "#ff5e37", // Mappers' Guild site's --guild accent colour.
+  },
+];
+
+function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
+  const normalized = words.map(word => word.trim().toLowerCase());
+  const phrases = categories.flatMap(category => category.tags.map(tag => ({
+    category, words: tag.toLowerCase().trim().split(/\s+/u),
+  }))).sort((a, b) => b.words.length - a.words.length);
+  const matches = words.map(() => null);
+  // Prefer the longest phrase; definition order resolves equal-length matches.
+  for (let index = 0; index < words.length;) {
+    const match = phrases.find(phrase => phrase.words.every((word, offset) => normalized[index + offset] === word));
+    if (!match) { index++; continue; }
+    matches.fill(match.category, index, index + match.words.length);
+    index += match.words.length;
+  }
+  return matches;
+}
+
+function installMapperTagHighlightStyles() {
+  if (document.getElementById("modding-helper-mapper-tag-style")) return;
+  const style = document.createElement("style");
+  style.id = "modding-helper-mapper-tag-style";
+  style.textContent = MAPPER_TAG_CATEGORIES.map(category => {
+    const selector = `.beatmapset-info__row a.beatmapset-info__link.mh-${category.id}-tag`;
+    return `${selector} { color:${category.color}; }
+      ${selector}:hover, ${selector}:focus { color:${category.hoverColor || category.color}; }`;
+  }).join("\n");
+  document.head.append(style);
+}
+
+const highlightedMapperTagLinks = new Map();
+
+function clearMapperTagHighlight(link, { previousTitle, className, title }) {
+  link.classList.remove(className);
+  if (link.getAttribute("title") === title) {
+    if (previousTitle === null) link.removeAttribute("title");
+    else link.setAttribute("title", previousTitle);
+  }
+  highlightedMapperTagLinks.delete(link);
+}
+
+function mountMapperTagHighlights(heading) {
+  // Keep the original links and search destinations intact.
+  const links = heading ? [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")] : [];
+  const categories = matchMapperTagCategories(links.map(link => link.textContent));
+  const matches = new Map();
+  links.forEach((link, index) => {
+    const category = categories[index];
+    if (category) matches.set(link, {
+      className: `mh-${category.id}-tag`, title: label(category.title.ja, category.title.en),
+    });
+  });
+  for (const [link, state] of highlightedMapperTagLinks) {
+    if (matches.get(link)?.className !== state.className) clearMapperTagHighlight(link, state);
+  }
+  for (const [link, { className, title }] of matches) {
+    if (!highlightedMapperTagLinks.has(link)) {
+      highlightedMapperTagLinks.set(link, { previousTitle: link.getAttribute("title"), className, title });
+    }
+    highlightedMapperTagLinks.get(link).title = title;
+    link.classList.add(className);
+    if (link.getAttribute("title") !== title) link.setAttribute("title", title);
+  }
+  if (matches.size) installMapperTagHighlightStyles();
+}

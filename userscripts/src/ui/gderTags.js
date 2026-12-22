@@ -124,8 +124,9 @@ function disposeGderUi() {
 function mountGderTags() {
   mountGenreLanguageSettings();
   const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
+  const heading = match ? findGderTagsHeading() : null;
+  mountMapperTagHighlights(heading);
   if (!match) { disposeGderUi(); return; }
-  const heading = findGderTagsHeading();
   if (!heading) { disposeGderUi(); return; }
   const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
     ...document.querySelectorAll(".beatmapset-info__row--half")]

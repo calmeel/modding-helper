@@ -15,6 +15,7 @@ const sourceFiles = [
   'ui/genreLanguageTags.js',
   'faTags.js',
   'ui/faTags.js',
+  'ui/mapperTagHighlights.js',
   'ui/gderTags.js',
   'ui/button.js',
   'main.js',
