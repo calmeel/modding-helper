@@ -33,6 +33,82 @@ function fixture(words, language = 'en') {
 }
 const highlighted = f => f.links.map(link => link.classes.has('mh-fa-tag'));
 
+test('genre and language definitions cover the checker vocabulary plus video', () => {
+  const f = fixture([]);
+  vm.runInContext(fs.readFileSync(path.join(root, 'checks/metadata/data/genreLanguageTagRules.js'), 'utf8'), f.scope);
+  const groups = vm.runInContext(`['genre', 'language'].flatMap(kind => {
+    const rule = GENRE_LANGUAGE_TAG_RULES[kind];
+    return [...Object.values(rule.settings), ...rule.additional,
+      ...Object.values(rule.extraSuggestions || {})].map(words => ({ kind, words }));
+  })`, f.scope);
+  for (const { kind, words } of groups) {
+    const actual = f.scope.matchMapperTagCategories(Array.from(words, word => word.toUpperCase()));
+    assert.deepEqual(Array.from(actual, category => category?.id), Array(words.length).fill(kind), words.join(' '));
+  }
+});
+
+test('genre is green and language is cream with localized hover titles', () => {
+  for (const language of ['ja', 'en']) {
+    const f = fixture(['video', 'game', 'electronic', 'japanese', 'conlang'], language);
+    const hrefs = f.links.map(link => link.href);
+    f.mount(); f.mount();
+    assert.deepEqual(f.links.map(link => link.classes.has('mh-genre-tag')), [true, true, true, false, false]);
+    assert.deepEqual(f.links.map(link => link.classes.has('mh-language-tag')), [false, false, false, true, true]);
+    assert.deepEqual(f.links.map(link => link.getAttribute('title')), language === 'ja'
+      ? ['ジャンル', 'ジャンル', 'ジャンル', '言語', '言語'] : ['Genre', 'Genre', 'Genre', 'Language', 'Language']);
+    assert.deepEqual(f.links.map(link => link.href), hrefs);
+    assert.equal(f.styles.length, 1);
+    assert.match(f.styles[0].textContent, /\.mh-genre-tag \{ color:hsl\(var\(--hsl-green-2\)\); \}/);
+    assert.match(f.styles[0].textContent, /\.mh-genre-tag:focus \{ color:hsl\(var\(--hsl-green-1\)\); \}/);
+    assert.match(f.styles[0].textContent, /\.mh-language-tag \{ color:#fff2cc; \}/);
+    assert.match(f.styles[0].textContent, /\.mh-language-tag:focus \{ color:#fff2cc; \}/);
+  }
+  const video = fixture(['video']);
+  video.mount();
+  assert.equal(video.links[0].getAttribute('title'), 'Genre');
+});
+
+test('hip hop and featured artist require adjacent words in phrase order', () => {
+  const f = fixture([]);
+  for (const [words, expected] of [
+    [['hip'], [null]], [['hop'], [null]],
+    [['hip', 'hop'], ['genre', 'genre']],
+    [[' HIP ', 'HOP'], ['genre', 'genre']],
+    [['hop', 'hip'], [null, null]],
+    [['hip', 'other', 'hop'], [null, null, null]],
+    [['HOP', 'other', 'HIP', 'hip'], [null, null, null, null]],
+    [['hip', 'hop', 'hip', 'hop', 'hip'], ['genre', 'genre', 'genre', 'genre', null]],
+    [['featured', 'other', 'artist'], [null, null, null]],
+    [['hiphop', 'hip-hop', 'englishman', 'electronic_music', 'constructed', 'language', 'latvia'], Array(7).fill(null)],
+  ]) {
+    assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words), category => category?.id ?? null), expected);
+  }
+});
+
+test('genre and language updates clear old colours and titles, including broken phrases', () => {
+  const f = fixture(['hip', 'hop', 'japanese', 'video']);
+  f.links[2].setAttribute('title', 'Original language title');
+  f.mount();
+  f.links[1].textContent = 'other';
+  f.links[2].textContent = 'rock';
+  f.links[3].textContent = 'english';
+  f.mount();
+  assert.deepEqual(f.links.map(link => link.getAttribute('title')), [null, null, 'Genre', 'Language']);
+  assert.equal(f.links[2].classes.has('mh-language-tag'), false);
+  assert.equal(f.links[3].classes.has('mh-genre-tag'), false);
+  f.mount(null);
+  assert.ok(f.links.every(link => !link.classes.has('mh-genre-tag') && !link.classes.has('mh-language-tag')));
+  assert.equal(f.links[2].getAttribute('title'), 'Original language title');
+});
+
+test('FA, Guild, genre and language retain independent decorations in a mixed row', () => {
+  const f = fixture(['featured', 'artist', 'mg', 'rock', 'english', 'hip', 'fa', 'hop']);
+  f.mount();
+  assert.deepEqual(f.links.map(link => link.getAttribute('title')), [
+    'Featured Artist', 'Featured Artist', "Mappers' Guild", 'Genre', 'Language', null, 'Featured Artist', null,
+  ]);
+});
+
 test('a new category definition drives phrase matching, localized titles and colours', () => {
   for (const language of ['ja', 'en']) {
     const f = fixture(['sample', 'other', 'SAMPLE', 'PHRASE', 'token'], language);

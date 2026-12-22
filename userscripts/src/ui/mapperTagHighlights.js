@@ -14,6 +14,29 @@ const MAPPER_TAG_CATEGORIES = [
     title: { ja: "Mappers' Guild", en: "Mappers' Guild" },
     color: "#ff5e37", // Mappers' Guild site's --guild accent colour.
   },
+  {
+    id: "genre",
+    tags: [
+      "video", "game", "anime", "rock", "pop", "novelty", "hip hop",
+      "electronic", "metal", "classical", "folk", "jazz",
+    ],
+    title: { ja: "ジャンル", en: "Genre" },
+    color: "hsl(var(--hsl-green-2))",
+    hoverColor: "hsl(var(--hsl-green-1))",
+  },
+  {
+    id: "language",
+    tags: [
+      "english", "japanese", "chinese", "instrumental", "korean", "french",
+      "german", "swedish", "spanish", "italian", "russian", "polish",
+      "conlang", "hindi", "arabic", "portuguese", "turkish", "vietnamese",
+      "persian", "indonesian", "ukrainian", "romanian", "dutch", "thai",
+      "greek", "somali", "malay", "hungarian", "czech", "norwegian",
+      "finnish", "danish", "latvian", "lithuanian", "estonian", "punjabi", "bengali",
+    ],
+    title: { ja: "言語", en: "Language" },
+    color: "#fff2cc",
+  },
 ];
 
 function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
