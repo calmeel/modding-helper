@@ -24,6 +24,74 @@ function detects(field, value, keyword, artist = "") {
   ));
 }
 
+test("tug guidelines match only artist fields and appear last in the artist table", () => {
+  const url = "https://gtugtu.fanbox.cc/posts/10921002";
+  const matches = metadata => context.runContentPermissionCheck(
+    `[Metadata]\n${metadata}\n`, "test.osu"
+  ).results.filter(item => item.links.some(link => link.url === url));
+  for (const name of ["つぐ", "tug", "TUG"]) {
+    for (const field of ["Artist", "ArtistUnicode"]) {
+      const results = matches(`${field}:${name}`);
+      assert.equal(results.length, 1);
+      assert.equal(results[0].category, "personalBan");
+      assert.equal(results[0].level, "warn");
+      assert.equal(results[0].links[0].labelJa, "ガイドライン");
+      assert.equal(matches(`${field}:x${name}x`).length, 0);
+    }
+    for (const field of ["Title", "TitleUnicode", "Tags", "Source"]) {
+      assert.equal(matches(`${field}:${name}`).length, 0);
+    }
+  }
+  for (const en of [false, true]) {
+    const html = fs.readFileSync(path.join(__dirname, `../../docs/contentPermissionList${en ? ".en" : ""}.html`), "utf8");
+    const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(match => match[1]);
+    const index = rows.findIndex(row => row.includes(url));
+    assert.ok(index > 0);
+    assert.ok(rows[index - 1].includes("yukopi"));
+    assert.ok(rows[index].includes(`<td class="target-name">${en ? "tug" : "つぐ"}</td>`));
+    const end = html.indexOf("</tbody>", html.indexOf(url));
+    assert.ok(!html.slice(html.indexOf(url), end).includes("<tr>"));
+  }
+});
+
+test("tug DMCA detects all four artist and title pairs with localized HTML", () => {
+  const url = "https://gist.githubusercontent.com/peppy/7a6c0b8028632fabef9076da4e200a7f/raw/dmca_20261202_1.txt";
+  const matches = metadata => context.runContentPermissionCheck(
+    `[Metadata]\n${metadata}\n`, "test.osu"
+  ).results.filter(item => item.links.some(link => link.url === url));
+  const pairs = [["つぐ", "スペルビア"], ["つぐ", "ミドラーシュ"], ["tug", "Superbia"], ["tug", "Midrash"]];
+  for (const [artist, title] of pairs) {
+    for (const artistField of ["Artist", "ArtistUnicode"]) {
+      for (const titleField of ["Title", "TitleUnicode"]) {
+        const results = matches(`${artistField}:${artist}\n${titleField}:${title}`);
+        assert.equal(results.length, 1, `${artistField}:${artist}, ${titleField}:${title}`);
+        assert.equal(results[0].category, "pastDmca");
+        assert.equal(results[0].level, "warn");
+        assert.equal(results[0].links[0].labelJa, "DMCA通知（2026年）");
+        for (const other of ["", "Other Artist", `x${artist}x`]) {
+          assert.equal(matches(`${artistField}:${other}\n${titleField}:${title}\nTags:${artist}`).length, 0);
+        }
+        assert.equal(matches(`${artistField}:${artist}\n${titleField}:Other Song`).length, 0);
+      }
+    }
+    assert.equal(matches(`Tags:${artist} - ${title}\nSource:${artist} - ${title}`).length, 0);
+  }
+  for (const en of [false, true]) {
+    const html = fs.readFileSync(path.join(__dirname, `../../docs/contentPermissionList${en ? ".en" : ""}.html`), "utf8");
+    const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(match => match[1]);
+    const index = rows.findIndex(row => row.includes(url));
+    assert.ok(index > 0);
+    assert.ok(rows[index - 1].includes("まずらぼ - SELFISH"));
+    assert.ok(rows[index].includes(`<td class="target-name">${en ? "tug" : "つぐ"}</td>`));
+    assert.ok(rows[index].includes("Artist + Title"));
+    for (const [artist, title] of pairs) {
+      assert.equal(rows[index].includes(`${artist} - ${title}`), en === (artist === "tug"));
+    }
+    const end = html.indexOf("</tbody>", html.indexOf(url));
+    assert.ok(!html.slice(html.indexOf(url), end).includes("<tr>"));
+  }
+});
+
 test("TEAM Entertainment DMCA requires each song's corresponding artist", () => {
   const url = "https://gist.githubusercontent.com/peppy/a78704764138d5869936140b614ca348/raw/dmca_20261209.txt";
   const matches = metadata => context.runContentPermissionCheck(

@@ -1,5 +1,40 @@
 const CONTENT_PERMISSION_RULES = [
   {
+    category: "personalBan",
+    level: "warn",
+    fields: ["artist", "artistUnicode"],
+    keywords: ["つぐ", "tug"],
+    matchMode: "word",
+    title: "Music usage restriction",
+    messageJa: "オリジナル曲のosu!上での使用または配布を許可していません。\nまた、特定楽曲については過去にDMCA削除通知が行われています。",
+    messageEn: "This artist does not permit the use or distribution of their original songs on osu!.\nCertain songs have also been subject to DMCA takedown notices in the past.",
+    links: [{
+      label: "Guidelines",
+      labelJa: "ガイドライン",
+      url: "https://gtugtu.fanbox.cc/posts/10921002"
+    }]
+  },
+  {
+    category: "pastDmca",
+    level: "warn",
+    fields: ["title", "titleUnicode"],
+    keywords: ["スペルビア", "ミドラーシュ", "Superbia", "Midrash"],
+    keywordArtists: {
+      "スペルビア": ["つぐ"],
+      "ミドラーシュ": ["つぐ"],
+      "Superbia": ["tug"],
+      "Midrash": ["tug"]
+    },
+    title: "Past DMCA notice",
+    messageJa: "過去にDMCA申立てがあったコンテンツです。使用・アップロード前に権利状況を確認してください。",
+    messageEn: "This content has been subject to a past DMCA notice. Please verify the rights status before use or upload.",
+    links: [{
+      label: "DMCA notice (2026)",
+      labelJa: "DMCA通知（2026年）",
+      url: "https://gist.githubusercontent.com/peppy/7a6c0b8028632fabef9076da4e200a7f/raw/dmca_20261202_1.txt"
+    }]
+  },
+  {
     category: "pastDmca",
     level: "warn",
     fields: ["title", "titleUnicode"],

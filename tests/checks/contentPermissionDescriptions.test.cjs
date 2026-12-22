@@ -155,7 +155,7 @@ test("guideline HTML retains check details while omitting prompts and self-links
       }
       count++;
     }
-    assert.equal(count, 17);
+    assert.equal(count, 18);
     assert.equal(linkedCount, 7);
   }
 });
