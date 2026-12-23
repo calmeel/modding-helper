@@ -17,13 +17,154 @@ const MAPPER_TAG_CATEGORIES = [
   },
   {
     id: "genre",
-    tags: [
-      "video", "game", "anime", "rock", "pop", "novelty", "hip hop",
-      "electronic", "metal", "classical", "folk", "jazz",
-    ],
+    tags: ["video", "game", "anime", "rock", "pop", "novelty", "hip hop", "electronic", "metal", "classical", "folk", "jazz"],
     title: { ja: "ジャンル", en: "Genre" },
     color: "hsl(var(--hsl-green-2))",
     hoverColor: "hsl(var(--hsl-green-1))",
+  },
+  {
+    id: "music-genre",
+    tags: [
+      // ambient related
+      "ambient", "drone", "ambient techno", "ambient house", "chillout", "chill out", "chill-out",
+
+      // ballade
+      "ballad", "ballade",
+
+      // breakcore related
+      "breakcore", "breakbeats", "lolicore", "drenchcore", "amen break", "jungle", "raggacore",
+
+      // chiptune related
+      "8-bit", "chiptune", "chipbreak", "bitpop",
+
+      // drum and bass subgenres
+      "drum'n'bass", "dnb", "d&b", "d'n'b", "drum and bass", "drum & bass", "drum n bass", "drum & and bass", "drum and & bass",
+      "artcore", "drumstep", "drumfunk", "darkstep", "liquid funk", "liquidfunk", "neurofunk",
+
+      // dubstep subgenres
+      "dubstep", "dubcore", "200step", "brostep", "chillstep", "riddim", "colour bass", "color bass",
+
+      // edm subgenres
+      "edm", "electronic dance music", "jersey club", "skweee", "jungle terror",
+
+      // euro
+      "eurobeat", "eurodance", "eurotrance", "eurodisco",
+
+      // folk
+      "jodeln", "celt", "celtic", "ethnic", "gypsy", "gypsy jazz", "gypsycore",
+
+      // future bass / future core related
+      "future bass", "kawaii future bass", "future core", "j-future core",
+
+      // funkot related
+      "funkot", "funky kota", "hardfunk", "house kota", "indonesian house", "indonesian hardcore",
+
+      // full flavor related
+      "full flavor", "fullflavor", "medley",
+
+      // footwork
+      "footwork", "juke", "footwork/juke", "juke/footwork",
+
+      // hardcore subgenres
+      "hardcore", "happy hardcore", "uk hardcore", "progressive hardcore", "digital hardcore", "gothic hardcore", "mainstream hardcore", "doomcore", "acidcore",
+      "frenchcore", "gabba", "gabber", "nustyle gabba", "nustyle gabber",
+      "uptempo", "ragtimecore", "powerstomp",
+      "hard renaissance", "hardrenaissance", "renaissance hardcore",
+
+      // hardstyle subgenres
+      "hardstyle", "rawstyle", "jumpstyle", "reverse bass", "reversebass",
+
+      // hexD related
+      "hexd", "sextrance",
+
+      // hiphop subgenres
+      "hip-hop", "hiphop", "lofi", "lo-fi", "lo-fihip-hop", "lofihiphop", "chillhop", "chill hop", "chill-hop",
+      "trip hop", "rap", "trap", "hybrid trap", "horrorcore",
+
+      // house subgenres
+      "house", "acid house", "	bass house", "deep house", "tropical house", "electro house", "complextro", "future house", 
+      "progressive house", "tech house", "bigroom house", "big room house",
+      "future rave", "hardbass", "donk",
+
+      // hyperflip related
+      "dariacore", "hyperflip", "hyperflip inspired", "hyperpop", "hyper pop", "plunderphonics", "mashcore", "mashup", "bootleg", "remix",
+
+      // idm / glitch related
+      "idm", "intelligent dance music", "electronica", "glitch", "glitch hop", "glitch pop",
+
+      // instruments / orchestral styles
+      "orchestral", "symphonic", "piano", "guitar", "violin",
+
+      // j-core
+      "j-core", "jcore",
+
+      // metal subgenres
+      "death metal", "power metal", "folk metal", "symphonic metal", "progressive metal", "heavy metal", "nu metal",
+
+      // moombahton subgenres
+      "moombahton", "moombahcore", "moombahsoul", "moombahtrap", "moombahstep",
+
+      // novelty
+      "音mad", "音窓", "oto mad", "otomad", "oto-mad",
+
+      // nerdcore subgenres
+      "nerdcore", "nerdcore techno",
+
+      // nrg subgenres
+      "nrg", "hard nrg", "hi-nrg", "nu-nrg",
+
+      // otogecore
+      "otogecore", "音ゲーコア",
+
+      // pop
+      "j-pop", "jpop", "k-pop", "kpop",
+      "synthpop", "electropop",
+
+      // psytrance / psy-related styles
+      "psytrance", "psychedelic trance", "full on", "fullon", "full-on", "hi-tech", "hitech", "hi-tech full on", "hi-tech fullon", "hi-tech full-on", "techcore",
+      "psystyle", "hardpsy",
+
+      // phonk related
+      "phonk", "drift phonk", "drift house", "phonk house", "phonkhouse", "brazilian phonk", "brazilianphonk",
+
+      // rock
+      "j-rock", "jrock",
+
+      // speedcore subgenres
+      "speedcore", "extratone", "splittercore", "terrorcore",
+
+      // swing
+      "swing", "electro swing", "swing jazz", "swing hop", "swing house",
+
+      // techno subgenres
+      "techno", "bigroom techno", "big room techno", "rotterdam techno", "hard techno", "acid techno", "melodic techno",
+      "mákina", "makina", "schranz", "hardtek", "hardtekk", "pumpcore",
+
+      // uk garage subgenres
+      "uk garage", "speed garage", "2-step", "2 step", "2step", "future garage", "breakstep",
+
+      // trance subgenres
+      "trance", "acid trance", "tech trance", "hard trance", "uplifting trance", "progressive trance", "goa trance", "hypertrance",
+      "trancecore",
+
+      // reggae subgenres
+      "reggae", "ragga", "raggamuffin", "dancehall", "dub", "ska",
+
+      // rhythm and blues
+      "r&b", "r'n'b", "rhythm and blues", "rhythm & blues", "gospel", "funk",
+
+      // vocaloid
+      "vocaloid", "ボカロ", "ボーカロイド",
+
+      // wave / vaporwave related
+      "wave", "witch house", "darkwave", "synthwave", "dreamwave", "future funk", "vaporwave", "vapor trap", "hardwave",
+
+      // others
+      "jazz fusion", "mechakuchacore", "melodic", "nightcore", "bossa nova", "samba", "soca", "waltz",
+    ],
+    title: { ja: "音楽ジャンル", en: "Music genre" },
+    color: "#66ddaa",
+    hoverColor: "#99eecc",
   },
   {
     id: "language",
@@ -79,6 +220,16 @@ function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
     if (!match) { index++; continue; }
     matches.fill(match.category, index, index + match.words.length);
     index += match.words.length;
+  }
+  // Keep website genre tokens green even inside a longer music-genre phrase.
+  // Match whole adjacent words so, for example, electropop never matches pop.
+  for (const phrase of phrases.filter(phrase => phrase.category.id === "genre")) {
+    for (let index = 0; index <= words.length - phrase.words.length; index++) {
+      if (!phrase.words.every((word, offset) => normalized[index + offset] === word)) continue;
+      phrase.words.forEach((word, offset) => {
+        if (matches[index + offset]?.id === "music-genre") matches[index + offset] = phrase.category;
+      });
+    }
   }
   return matches;
 }

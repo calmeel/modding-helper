@@ -28,6 +28,8 @@ an immediately invoked function. Add new fragments to that list as needed;
 
   Each entry in `tags` is a string: a single word or an adjacent phrase such as `"hip hop"`. Genre and language vocabularies are listed explicitly in this file for readability. They are maintained separately from the checker rules in `genreLanguageTagRules.js`; `video` is also highlighted as a genre tag independently.
 
+  The `music-genre` category uses mint colours for music styles, instruments and vocal synthesis tags, with the localized title “音楽ジャンル” / “Music genre”. Multiword entries match consecutive words in order, including two-, three- and four-word phrases. Website genre tags retain their green colour and genre tooltip even inside a longer music phrase: `"electronic dance music"` has green `"electronic"` and mint `"dance music"`. This priority uses whole words, not substrings such as `"pop"` inside `"electropop"`; GDer colour priority still applies.
+
   GDer highlighting uses the current mapset check's required and optional field tokens, including unregistered and renamed user candidates. `GDER_TAG_HIGHLIGHT` defines the pink colours and localized host/guest username labels. Host and guest labels are deduplicated and shown in that order on separate lines. GDer colour takes priority over static categories; their labels are retained in the tooltip. Loading, fetch failure, tag changes and navigation clear outdated GDer highlights.
 - `userscripts/src/ui/gderTags.js`: the combined circular status icon, table popup, and page lifecycle. All checks share one page fetch; mapper tag, genre/language and FA badge display changes trigger a refresh.
 - `checks/metadata/data/gderTagRules.js`: generated mapper rules embedded in the userscript.

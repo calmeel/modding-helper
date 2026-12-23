@@ -168,6 +168,113 @@ test('page remount keeps current GDer highlights but discards them when visible 
   assert.equal(f.links[0].classes.has('mh-gder-tag'), false);
 });
 
+test('music genre aliases and requested individual tags match complete words only', () => {
+  const f = fixture([]);
+  const words = ['JCORE', 'j-core', 'psytrance', 'makina', 'mákina', 'edm', 'trap', 'phonk', 'funk', 'rap',
+    'guitar', 'piano', 'vocaloid', 'ボカロ', 'ボーカロイド', 'dnb', 'd&b', "d'n'b", "drum'n'bass"];
+  assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words), category => category?.id),
+    words.map(() => 'music-genre'));
+  const excluded = ['future', 'music', 'psychedelic', 'drum', 'and', '&', 'bass', 'uk', 'inspired',
+    'jcore_extra', 'psytrance-inspired', 'chunithm', 'female', 'vocalist', 'utattemita'];
+  for (const word of excluded) assert.equal(f.scope.matchMapperTagCategories([word])[0], null, word);
+});
+
+test('music genre phrases match two to four consecutive words, preferring the full phrase', () => {
+  const f = fixture([]);
+  for (const phrase of ['uk hardcore', 'hyperflip inspired', 'glitch hop', 'future bass',
+    'psychedelic trance', 'drum and bass', 'drum & bass',
+    'drum & and bass', 'drum and & bass']) {
+    const words = phrase.toUpperCase().split(' ');
+    assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words), category => category?.id),
+      words.map(() => 'music-genre'), phrase);
+  }
+  for (const words of [['future', 'other', 'bass'], ['bass', 'future'], ['drum', 'bass'],
+    ['drum', 'and', 'other', 'bass'], ['music', 'dance']]) {
+    assert.ok(Array.from(f.scope.matchMapperTagCategories(words)).every(category => category === null), words.join(' '));
+  }
+  assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(['hyper', 'other', 'pop']), category => category?.id ?? null),
+    [null, null, 'genre']);
+  assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(['glitch', 'other', 'hop']), category => category?.id ?? null),
+    ['music-genre', null, null]);
+});
+
+test('website genre words stay green inside music phrases without matching word substrings', () => {
+  const f = fixture([]);
+  for (const [words, expected] of [
+    [['electronic', 'dance', 'music'], ['genre', 'music-genre', 'music-genre']],
+    [['hyper', 'pop'], ['music-genre', 'genre']],
+    [['folk', 'metal'], ['genre', 'genre']],
+    [['jazz', 'fusion'], ['genre', 'music-genre']],
+    [['DEATH', ' METAL '], ['music-genre', 'genre']],
+    [['electropop', 'jpop', 'hiphop', 'jrock'], Array(4).fill('music-genre')],
+    [['hip', 'hop'], ['genre', 'genre']],
+    [['hip', 'other', 'hop'], [null, null, null]],
+  ]) {
+    assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words), category => category?.id ?? null), expected, words.join(' '));
+  }
+});
+
+test('genre priority also handles multiword genre entries without breaking the remaining music phrase', () => {
+  const f = fixture([]);
+  const categories = [{ id: 'genre', tags: ['hip hop'] }, { id: 'music-genre', tags: ['alternative hip hop'] }];
+  for (const [words, expected] of [
+    [['alternative', 'hip', 'hop'], ['music-genre', 'genre', 'genre']],
+    [['alternative', 'hip', 'other', 'hop'], [null, null, null, null]],
+  ]) {
+    assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words, categories), category => category?.id ?? null), expected);
+  }
+});
+
+test('GDer still overrides a website genre token inside a music phrase and restores green afterwards', () => {
+  const f = fixture(['electronic', 'dance', 'music']);
+  f.mount(f.heading, { results: [gderResult('host', ['electronic'])] });
+  assert.equal(f.links[0].classes.has('mh-gder-tag'), true);
+  assert.equal(f.links[0].getAttribute('title'), 'Host username\nGenre');
+  f.mount();
+  assert.equal(f.links[0].classes.has('mh-genre-tag'), true);
+  assert.equal(f.links[0].classes.has('mh-gder-tag'), false);
+  assert.equal(f.links[0].getAttribute('title'), 'Genre');
+  assert.ok(f.links.slice(1).every(link => link.classes.has('mh-music-genre-tag')));
+});
+
+test('music genre uses mint colours and localized hover text, preserving existing categories and GDer priority', () => {
+  for (const language of ['ja', 'en']) {
+    const f = fixture(['jcore', 'electronic', 'dance', 'music', 'pop', 'instrumental', 'fa'], language);
+    const hrefs = f.links.map(link => link.href);
+    const musicTitle = language === 'ja' ? '音楽ジャンル' : 'Music genre';
+    f.mount();
+    assert.deepEqual(f.links.map(link => link.getAttribute('title')), [musicTitle, language === 'ja' ? 'ジャンル' : 'Genre', musicTitle, musicTitle,
+      language === 'ja' ? 'ジャンル' : 'Genre', language === 'ja' ? '言語' : 'Language', 'Featured Artist']);
+    assert.deepEqual(f.links.map(link => link.classes.has('mh-music-genre-tag')), [true, false, true, true, false, false, false]);
+    assert.deepEqual(f.links.map(link => link.href), hrefs);
+    assert.match(f.styles[0].textContent, /\.mh-music-genre-tag \{ color:#66ddaa; \}/);
+    assert.match(f.styles[0].textContent, /\.mh-music-genre-tag:hover, [^\n]*\.mh-music-genre-tag:focus \{ color:#99eecc; \}/);
+    f.mount(f.heading, { results: [gderResult('guest', ['jcore'])] });
+    assert.equal(f.links[0].classes.has('mh-gder-tag'), true);
+    assert.equal(f.links[0].classes.has('mh-music-genre-tag'), false);
+    assert.equal(f.links[0].getAttribute('title'), `${language === 'ja' ? 'ゲストのユーザー名' : 'Guest username'}\n${musicTitle}`);
+    f.mount();
+    assert.equal(f.links[0].getAttribute('title'), musicTitle);
+    f.links[2].textContent = 'other';
+    f.mount();
+    assert.equal(f.links[1].getAttribute('title'), language === 'ja' ? 'ジャンル' : 'Genre');
+    assert.equal(f.links[1].classes.has('mh-music-genre-tag'), false);
+    assert.equal(f.links[3].getAttribute('title'), null);
+    f.mount(null);
+    assert.ok(f.links.every(link => !link.classes.has('mh-music-genre-tag') && link.getAttribute('title') === null));
+  }
+});
+
+test('music genre definitions do not duplicate existing static category entries', () => {
+  const f = fixture([]);
+  const duplicates = vm.runInContext(`(() => {
+    const music = MAPPER_TAG_CATEGORIES.find(category => category.id === 'music-genre');
+    const existing = new Set(MAPPER_TAG_CATEGORIES.filter(category => category !== music).flatMap(category => category.tags));
+    return music.tags.filter(tag => existing.has(tag));
+  })()`, f.scope);
+  assert.deepEqual(Array.from(duplicates), []);
+});
+
 test('genre and language definitions cover the checker vocabulary plus video', () => {
   const f = fixture([]);
   vm.runInContext(fs.readFileSync(path.join(root, 'checks/metadata/data/genreLanguageTagRules.js'), 'utf8'), f.scope);
@@ -214,7 +321,8 @@ test('hip hop and featured artist require adjacent words in phrase order', () =>
     [['HOP', 'other', 'HIP', 'hip'], [null, null, null, null]],
     [['hip', 'hop', 'hip', 'hop', 'hip'], ['genre', 'genre', 'genre', 'genre', null]],
     [['featured', 'other', 'artist'], [null, null, null]],
-    [['hiphop', 'hip-hop', 'englishman', 'electronic_music', 'constructed', 'language', 'latvia'], Array(7).fill(null)],
+    [['hiphop', 'hip-hop'], ['music-genre', 'music-genre']],
+    [['englishman', 'electronic_music', 'constructed', 'language', 'latvia'], Array(5).fill(null)],
   ]) {
     assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(words), category => category?.id ?? null), expected);
   }
