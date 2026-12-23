@@ -77,7 +77,7 @@ function formatGroupedNoIssueResults(results, formatter, t, isNoIssue, noIssueKe
       blocks.push(formatter(result, t));
     } else if (!cleanShown) {
       blocks.push(
-        cleanResults.map(item => getDifficultyName(item)).join(", ") +
+        cleanResults.map(item => escapeHtml(getDifficultyNameText(item))).join(", ") +
         "\n\n" + escapeHtml(t(noIssueKey))
       );
       cleanShown = true;

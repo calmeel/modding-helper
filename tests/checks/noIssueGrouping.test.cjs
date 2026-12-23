@@ -75,7 +75,7 @@ for (const lang of ["ja", "en"]) {
       const issueA = { ...clean("Futsuu"), ...issue };
       const issueB = { ...clean("Oni"), ...issue };
       const render = items => ctx[`formatMultiple${multiple}Results`](items, ctx.t);
-      const header = [normalA, normalB].map(item => ctx.getDifficultyName(item)).join(", ");
+      const header = [normalA, normalB].map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ");
       const cleanBlock = `${header}\n\n${ctx.escapeHtml(ctx.t(key))}`;
       const html = render([issueB, normalB, issueA, normalA]);
       assert.ok(html.includes(cleanBlock), html);
@@ -85,10 +85,13 @@ for (const lang of ["ja", "en"]) {
         assert.ok(!header.includes(ctx.getDifficultyName(item)));
       }
       const detailArea = multiple === "Coordinate" ? html.split(ctx.formatSeparator())[1] : html;
+      for (const item of [normalA, normalB]) {
+        assert.ok(!detailArea.includes(ctx.getDifficultyName(item)), "clean names must use the normal text color");
+      }
       assert.ok(detailArea.indexOf(cleanBlock) < detailArea.indexOf(ctx.getDifficultyName(issueA)));
       assert.ok(detailArea.indexOf(ctx.getDifficultyName(issueA)) < detailArea.indexOf(ctx.getDifficultyName(issueB)));
       assert.ok(render([normalB, normalA]).endsWith(cleanBlock));
-      assert.ok(render([normalA]).endsWith(`${ctx.getDifficultyName(normalA)}\n\n${ctx.escapeHtml(ctx.t(key))}`));
+      assert.ok(render([normalA]).endsWith(`${ctx.escapeHtml(ctx.getDifficultyNameText(normalA))}\n\n${ctx.escapeHtml(ctx.t(key))}`));
       if (multiple !== "Coordinate") {
         assert.equal(render([issueB, issueA]), [issueA, issueB]
           .map(item => ctx[`format${single}Result`](item, ctx.t)).join("\n\n"));
@@ -104,7 +107,7 @@ test("grouped headers preserve manual order, registered names, escaping, and inp
   ctx.window.__loadedDiffOrder = items.map(item => item.fileName).reverse();
   ctx.window.moddingHelperDifficultyNames = new Map([[items[2].fileName, '<Oni & "extra">']]);
   const html = ctx.formatMultipleDoubleSvResults(items, ctx.t);
-  assert.equal(html, items.toReversed().map(item => ctx.getDifficultyName(item)).join(", ") +
+  assert.equal(html, items.toReversed().map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ") +
     `\n\n${ctx.t("noDoubleSv")}`);
   assert.ok(html.includes('&lt;Oni &amp; &quot;extra&quot;&gt;'));
   assert.deepEqual(items.map(item => item.fileName), ["Kantan", "Futsuu", "Oni"].map(name => clean(name).fileName));
@@ -132,17 +135,20 @@ for (const lang of ["ja", "en"]) {
       items[3][field] = [issue];
       const render = values => ctx[`formatMultiple${multiple}Results`](values, ctx.t);
       const html = render(items);
-      const cleanHeader = [items[0], items[2]].map(item => ctx.getDifficultyName(item)).join(", ");
+      const cleanHeader = [items[0], items[2]].map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ");
       assert.ok(html.includes(`${cleanHeader}\n\n${ctx.t(key)}`));
+      for (const item of [items[0], items[2]]) {
+        assert.ok(!html.includes(ctx.getDifficultyName(item)), "clean names must use the normal text color");
+      }
       for (const item of [items[1], items[3]]) {
         const lines = lineFormatter ? ctx[lineFormatter](item, ctx.t)
           : [ctx.formatUnappliedSvIssueLine(issue, ctx.t)];
         assert.ok(html.includes([ctx.getDifficultyName(item), ...lines].join("\n")));
       }
       // Unaffected sections must still group every difficulty together.
-      assert.ok(html.includes(items.map(item => ctx.getDifficultyName(item)).join(", ")));
+      assert.ok(html.includes(items.map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ")));
       assert.ok(render([clean("Kantan"), clean("Oni")]).includes(
-        `${ctx.getDifficultyName(clean("Kantan"))}, ${ctx.getDifficultyName(clean("Oni"))}\n\n${ctx.t(key)}`));
+        `[Kantan], [Oni]\n\n${ctx.t(key)}`));
       assert.equal(render([]), ctx.t("noOsuFiles"));
     });
   }
