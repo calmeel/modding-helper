@@ -11,25 +11,7 @@ function formatKiaiCompareResult(results, t) {
 
   results = sortResultsForDisplay(results);
 
-  const diffNames = results.map(result => getDifficultyNameText(result.fileName));
-  const diffWidth = Math.max(
-    10,
-    ...diffNames.map(name => name.length)
-  );
-
-  for (const result of results) {
-    const plainName = getDifficultyNameText(result.fileName);
-    const coloredName = getDifficultyName(result.fileName);
-    const padding = " ".repeat(diffWidth - plainName.length);
-
-    lines.push(
-      `  ${coloredName}${padding} | ${formatDuration(result.totalDuration)}`
-    );
-
-    if (result.hasImplicitKiaiEnd) {
-      lines.push(`  ${" ".repeat(diffWidth)} | ${t("warningImplicitKiaiEnd")}`);
-    }
-  }
+  lines.push(formatKiaiDurationTable(results, t));
 
   lines.push("");
 
@@ -51,6 +33,23 @@ function formatKiaiCompareResult(results, t) {
 
   lines.push(formatKiaiMismatchTable(compared.mismatchSections, results, t));
   return lines.join("\n").trimEnd();
+}
+
+function formatKiaiDurationTable(results, t) {
+  const headers = ["Diff", "Total time", "Status"];
+  const rows = results.map(result => [
+    getDifficultyName(result),
+    escapeHtml(formatDuration(result.totalDuration)),
+    result.hasImplicitKiaiEnd
+      ? `<span class="result-warn">${escapeHtml(t("warningImplicitKiaiEnd"))}</span>`
+      : '<span class="ok">OK</span>'
+  ]);
+  const widths = getDetailColumnWidths([headers, ...rows]);
+  return [
+    ...formatAlignedDetailRows([headers], widths),
+    widths.map(width => "-".repeat(width)).join("-+-"),
+    ...formatAlignedDetailRows(rows, widths)
+  ].join("\n");
 }
 
 function formatKiaiMismatchTable(sections, results, t) {
