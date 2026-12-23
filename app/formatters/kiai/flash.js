@@ -4,7 +4,9 @@ function formatMultipleEpilepsyWarningResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatEpilepsyWarningResult, t);
+  return formatGroupedNoIssueResults(results, formatEpilepsyWarningResult, t,
+    result => !result.flashIssues?.length && !result.bpmIssues?.length,
+    "noEpilepsyWarningIssues");
 }
 
 function formatEpilepsyWarningResult(result, t) {

@@ -4,7 +4,8 @@ function formatMultipleDoubleSvResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatDoubleSvResult, t);
+  return formatGroupedNoIssueResults(results, formatDoubleSvResult, t,
+    result => !result.groups.length, "noDoubleSv");
 }
 
 function formatDoubleSvResult(result, t) {

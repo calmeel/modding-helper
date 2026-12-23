@@ -4,7 +4,8 @@ function formatMultipleRedGreenMatchResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatRedGreenMatchResult, t);
+  return formatGroupedNoIssueResults(results, formatRedGreenMatchResult, t,
+    result => !result.results.length, "noRedGreenMismatch");
 }
 
 function formatRedGreenMatchResult(result, t) {

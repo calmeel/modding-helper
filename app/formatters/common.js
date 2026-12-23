@@ -64,6 +64,29 @@ function formatSortedResults(results, formatter, t) {
     .join("\n\n");
 }
 
+/** 問題なしのDiffは最初の該当位置にまとめ、詳細はDiffごとに表示する。 */
+function formatGroupedNoIssueResults(results, formatter, t, isNoIssue, noIssueKey) {
+  const sorted = sortResultsForDisplay(results);
+  const cleanResults = sorted.filter(isNoIssue);
+  const cleanSet = new Set(cleanResults);
+  let cleanShown = false;
+  const blocks = [];
+
+  for (const result of sorted) {
+    if (!cleanSet.has(result)) {
+      blocks.push(formatter(result, t));
+    } else if (!cleanShown) {
+      blocks.push(
+        cleanResults.map(item => getDifficultyName(item)).join(", ") +
+        "\n\n" + escapeHtml(t(noIssueKey))
+      );
+      cleanShown = true;
+    }
+  }
+
+  return blocks.join("\n\n");
+}
+
 /** メイン画面とプレビューで共有する表示順。公開時は配列の差し替えも通知する。 */
 function getDisplayDiffOrder() {
   return typeof window !== "undefined" ? (window.__loadedDiffOrder || []) : [];

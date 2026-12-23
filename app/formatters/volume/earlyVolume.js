@@ -4,7 +4,8 @@ function formatMultipleSvVolumeResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatSvVolumeResult, t);
+  return formatGroupedNoIssueResults(results, formatSvVolumeResult, t,
+    result => !result.results.length, "noSvVolumeIssues");
 }
 
 function formatSvVolumeResult(result, t) {

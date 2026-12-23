@@ -12,29 +12,31 @@ function formatBarlineResultGroup(results, t) {
 
   lines.push(formatSectionTitle(t("barlineDoubleBarline")));
 
-  for (const result of results) {
-    lines.push(`${getDifficultyName(result.fileName)}`);
-    lines.push(...formatBarlineDoubleBarlineLines(result, t));
-    lines.push("");
-  }
+  lines.push(formatGroupedNoIssueResults(results,
+    result => [getDifficultyName(result.fileName),
+      ...formatBarlineDoubleBarlineLines(result, t)].join("\n"), t,
+    result => !result.doubleBarlines.length, "barlineNoDoubleBarline"));
+  lines.push("");
 
   lines.push(formatSeparator());
   lines.push(formatSectionTitle(t("barlineNegativeStartBug")));
 
-  for (const result of results) {
-    lines.push(`${getDifficultyName(result.fileName)}`);
-    lines.push(...formatBarlineNegativeStartWarningLines(result, t));
-    lines.push("");
-  }
+  lines.push(formatGroupedNoIssueResults(results,
+    result => [getDifficultyName(result.fileName),
+      ...formatBarlineNegativeStartWarningLines(result, t)].join("\n"), t,
+    result => !result.negativeStartBarlineWarnings?.length,
+    "barlineNoNegativeStartBug"));
+  lines.push("");
 
   lines.push(formatSeparator());
   lines.push(formatSectionTitle(t("barlineNoteBarlineSeparation")));
 
-  for (const result of results) {
-    lines.push(`${getDifficultyName(result.fileName)}`);
-    lines.push(...formatBarlineNoteBarlineSeparationLines(result, t));
-    lines.push("");
-  }
+  lines.push(formatGroupedNoIssueResults(results,
+    result => [getDifficultyName(result.fileName),
+      ...formatBarlineNoteBarlineSeparationLines(result, t)].join("\n"), t,
+    result => !result.detachedBarlines?.length &&
+      !result.intentionalDetachedBarlines?.length,
+    "barlineNoNoteBarlineSeparation"));
 
   return lines.join("\n").trimEnd();
 }

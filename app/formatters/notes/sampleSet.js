@@ -4,7 +4,9 @@ function formatMultipleSampleSetResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatSampleSetResult, t);
+  return formatGroupedNoIssueResults(results, formatSampleSetResult, t,
+    result => !result.timingIssues.length && !result.objectIssues.length,
+    "noSampleSetIssues");
 }
 
 function formatSampleSetResult(result, t) {

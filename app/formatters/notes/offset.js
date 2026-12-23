@@ -5,7 +5,10 @@ function formatMultipleShiftResults(results, t) {
   }
 
   const summary = formatOffsetSnapSummary(results, t);
-  const details = formatSortedResults(results, formatShiftResult, t);
+  const details = formatGroupedNoIssueResults(results, formatShiftResult, t,
+    result => !result.results.length && !result.wheelResults?.length &&
+      !result.resnapAlternatives?.length,
+    "noOffset");
   return summary ? [summary, formatSeparator(), details].join("\n\n") : details;
 }
 

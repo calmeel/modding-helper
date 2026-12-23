@@ -24,20 +24,19 @@ function formatMultipleCoordinateResults(results, t) {
   }
 
   lines.push("", formatSeparator(), "");
-  for (const result of sorted) {
-    lines.push(getDifficultyName(result.fileName), "");
-    if (!result.issues.length) {
-      lines.push(escapeHtml(t("coordinateNoIssues")));
-    } else {
-      for (const item of result.issues) {
-        const label = t(item.objectType === "slider" ? "coordinateSlider" : "coordinateNote");
-        lines.push(
-          `<span class="result-warn">${formatTimestampLink(item.time)} | ` +
-          `${escapeHtml(label)} | X=${item.x} / Y=${item.y}</span>`
-        );
-      }
-    }
-    lines.push("");
-  }
+  lines.push(formatGroupedNoIssueResults(sorted, formatCoordinateResult, t,
+    result => !result.issues.length, "coordinateNoIssues"));
   return lines.join("\n").trimEnd();
+}
+
+function formatCoordinateResult(result, t) {
+  const lines = [getDifficultyName(result.fileName), ""];
+  for (const item of result.issues) {
+    const label = t(item.objectType === "slider" ? "coordinateSlider" : "coordinateNote");
+    lines.push(
+      `<span class="result-warn">${formatTimestampLink(item.time)} | ` +
+      `${escapeHtml(label)} | X=${item.x} / Y=${item.y}</span>`
+    );
+  }
+  return lines.join("\n");
 }

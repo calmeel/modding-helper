@@ -4,7 +4,9 @@ function formatMultipleKiaiSnapResults(results, t) {
     return t("noOsuFiles");
   }
 
-  return formatSortedResults(results, formatKiaiSnapResult, t);
+  return formatGroupedNoIssueResults(results, formatKiaiSnapResult, t,
+    result => !result.results.length && !result.wheelResults?.length,
+    "noKiaiSnap");
 }
 
 function formatKiaiSnapResult(result, t) {

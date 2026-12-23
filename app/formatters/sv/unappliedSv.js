@@ -28,24 +28,11 @@ function formatMultipleUnappliedSvResults(results, t) {
 }
 
 function formatUnappliedSvResultsByDiff(results, issueKey, noIssueKey, t) {
-  const lines = [];
-
-  for (const result of results) {
-    lines.push(getDifficultyName(result));
-
-    const issues = result[issueKey] ?? [];
-    if (!issues.length) {
-      lines.push(t(noIssueKey));
-    } else {
-      for (const issue of issues) {
-        lines.push(formatUnappliedSvIssueLine(issue, t));
-      }
-    }
-
-    lines.push("");
-  }
-
-  return lines;
+  return [formatGroupedNoIssueResults(results,
+    result => [getDifficultyName(result),
+      ...(result[issueKey] ?? []).map(issue => formatUnappliedSvIssueLine(issue, t))
+    ].join("\n"), t,
+    result => !result[issueKey]?.length, noIssueKey), ""];
 }
 
 function formatUnappliedSvIssueLine(issue, t) {
