@@ -66,10 +66,10 @@ function formatSvVolumeResult(result, t) {
       " ".repeat(timeWidth - visibleWidth(plainTime));
 
     lines.push(
-      `${timeText}${timePadding} | ` +
+      `<span class="result-warn">${timeText}${timePadding} | ` +
       `${padEndVisual(hitText, hitWidth)} | ` +
       `${padEndVisual(diffText, diffWidth)} | ` +
-      `${padEndVisual(volumeText, volumeWidth)}`
+      `${padEndVisual(volumeText, volumeWidth)}</span>`
     );
   }
 
