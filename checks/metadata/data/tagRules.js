@@ -8,14 +8,24 @@ const TAG_SPELLING_DICTIONARY = [
   "electropop", "future", "female", "vocalist",
   "vocaloid", "electronic", "instrumental", "hitech", "hi-tech",
   "gothic", "speedcore", "splittercore", "otogecore", "frenchcore",
-  "200step", "dubstep", "drumstep", "chiptune", "breakcore", "piano",
+  "200step", "dubstep", "drumstep", "neurofunk", "synthwave", "vaporwave", "chiptune", "breakcore", "piano",
   "mechakuchacore", "hypertrance", "terrorcore", "jungle", "metal",
   "gabber", "gabba", "guitar", "glitch", "celtic", "music",
   "schranz", "nightcore", "house", "ballade", "ballad",
   "hip-hop", "funkot", "mákina", "eurodance",
   "eurobeat", "jodeln", "reggae", "waltz", "bootleg",
   "remix", "lolicore", "utattemita", "nerdcore",
-  "hyperflip", "dariacore", "plunderphonics", "mashup", "mashcore", "hyperpop", "chunithm"
+  "hyperflip", "dariacore", "plunderphonics", "mashup", "mashcore", "hyperpop", "chunithm",
+  "novelty", "classical", "hardrenaissance", "renaissance", "moombahton", "moombahcore",
+  "raggamuffin", "dancehall",
+
+  // languages
+  "english", "japanese", "chinese", "korean", "french", "german",
+  "swedish", "spanish", "italian", "russian", "polish", "conlang",
+  "hindi", "arabic", "portuguese", "turkish", "vietnamese", "persian",
+  "indonesian", "ukrainian", "romanian", "dutch", "thai", "greek",
+  "somali", "malay", "hungarian", "czech", "norwegian", "finnish",
+  "danish", "latvian", "lithuanian", "estonian", "punjabi", "bengali"
 ];
 
 const TAG_RELATED_RULES = [
