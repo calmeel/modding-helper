@@ -225,10 +225,11 @@ function drawKiaiCompareRows(
 
     ctx.fillStyle = row.color;
     for (const interval of row.intervals) {
-      if (interval.end <= viewStart || interval.start >= viewEnd) continue;
+      const end = interval.end ?? viewEnd;
+      if (end <= viewStart || interval.start >= viewEnd) continue;
 
       const startX = xForTime(Math.max(interval.start, viewStart));
-      const endX = xForTime(Math.min(interval.end, viewEnd));
+      const endX = xForTime(Math.min(end, viewEnd));
       ctx.fillRect(
         startX,
         top + 5,
@@ -252,8 +253,9 @@ function getKiaiCompareDrawingIntervals(sections) {
   const intervals = [];
   for (const section of sections) {
     const last = intervals[intervals.length - 1];
-    if (last && section.start <= last.end) {
-      last.end = Math.max(last.end, section.end);
+    if (last && (last.end === null || section.start <= last.end)) {
+      last.end = last.end === null || section.end === null
+        ? null : Math.max(last.end, section.end);
     } else {
       intervals.push({ start: section.start, end: section.end });
     }
@@ -427,7 +429,7 @@ function showKiaiCompareTooltip(point, time) {
 
   const lines = [msToTimestamp(Math.round(time))];
   const mismatch = (canvas._kiaiCompareMismatchSections ?? [])
-    .some(section => section.start <= time && time < section.end);
+    .some(section => section.start <= time && (section.end === null || time < section.end));
 
   if (results.length >= 2) {
     lines.push(

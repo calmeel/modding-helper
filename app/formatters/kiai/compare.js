@@ -6,14 +6,11 @@ function formatKiaiCompareResult(results, t) {
     return t("noOsuFiles");
   }
 
-  lines.push(t("kiaiTotalDuration"));
-  lines.push("");
-
   results = sortResultsForDisplay(results);
 
   lines.push(formatKiaiDurationTable(results, t));
 
-  lines.push("");
+  lines.push("", formatSeparator(), "");
 
   if (results.length < 2) {
     lines.push(t("kiaiMismatchSections"));
@@ -27,7 +24,7 @@ function formatKiaiCompareResult(results, t) {
   lines.push("");
 
   if (!compared.mismatchSections.length) {
-    lines.push(`  ${t("noKiaiMismatch")}`);
+    lines.push(t("noKiaiMismatch"));
     return lines.join("\n");
   }
 
@@ -39,7 +36,9 @@ function formatKiaiDurationTable(results, t) {
   const headers = ["Diff", "Total time", "Status"];
   const rows = results.map(result => [
     getDifficultyName(result),
-    escapeHtml(formatDuration(result.totalDuration)),
+    result.hasImplicitKiaiEnd
+      ? `<span class="result-warn">≥ ${escapeHtml(formatDuration(result.totalDuration))}</span>`
+      : escapeHtml(formatDuration(result.totalDuration)),
     result.hasImplicitKiaiEnd
       ? `<span class="result-warn">${escapeHtml(t("warningImplicitKiaiEnd"))}</span>`
       : '<span class="ok">OK</span>'
@@ -74,10 +73,10 @@ function formatKiaiMismatchTable(sections, results, t) {
     });
 
     const timeText =
-      `${formatTimestampLink(section.start)} - ${formatTimestampLink(section.end)}`;
+      `${formatTimestampLink(section.start)} - ${section.end === null ? "∞" : formatTimestampLink(section.end)}`;
 
     const plainTimeText =
-      `${msToTimestamp(section.start)} - ${msToTimestamp(section.end)}`;
+      `${msToTimestamp(section.start)} - ${section.end === null ? "∞" : msToTimestamp(section.end)}`;
 
     return {
       timeText,

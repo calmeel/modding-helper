@@ -24,16 +24,19 @@ for (const lang of ["ja", "en"]) {
     const ctx = runtime(lang);
     const items = [result("日本語のKantan", true), result("Oni", false, 6000000)];
     const html = ctx.formatKiaiCompareResult(items.toReversed(), ctx.t);
-    const table = html.split(ctx.t("kiaiTotalDuration") + "\n\n")[1]
-      .split("\n\n" + ctx.t("kiaiMismatchSections"))[0].split("\n");
+    const boundary = "\n\n" + ctx.formatSeparator() + "\n\n";
+    const table = html.split(boundary)[0].split("\n");
+    assert.ok(html.includes(boundary + ctx.t("kiaiMismatchSections")));
+    assert.ok(!html.includes(ctx.t("kiaiTotalDuration")));
     assert.equal(table.length, 4, "header, divider and exactly two Diff rows");
     assert.deepEqual(table[0].split("|").map(cell => cell.trim()), ["Diff", "Total time", "Status"]);
     assert.match(table[1], /^-+\+-+\+-+$/);
     assert.ok(table[2].includes(ctx.getDifficultyName(items[0])));
-    assert.ok(table[2].includes("00:18:592"));
+    assert.ok(table[2].includes('<span class="result-warn">≥ 00:18:592</span>'));
     assert.ok(table[2].endsWith(`<span class="result-warn">${ctx.t("warningImplicitKiaiEnd")}</span>`));
     assert.ok(table[3].includes(ctx.getDifficultyName(items[1])));
     assert.ok(table[3].includes("100:00:000"));
+    assert.ok(!table[3].includes("≥"));
     assert.ok(table[3].endsWith('<span class="ok">OK</span>'));
     assert.ok(!html.includes("Warning:"));
     const positions = table.filter((_, index) => index !== 1).map(line => {
@@ -42,7 +45,7 @@ for (const lang of ["ja", "en"]) {
     });
     assert.deepEqual(positions[0], positions[1]);
     assert.deepEqual(positions[0], positions[2]);
-    assert.ok(html.includes(ctx.t("noKiaiMismatch")));
+    assert.ok(html.endsWith("\n\n" + ctx.t("noKiaiMismatch")));
   });
 
   test(`${lang} Kiai summary preserves manual order, escaped names and existing mismatch details`, () => {

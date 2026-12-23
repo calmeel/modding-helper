@@ -2,13 +2,16 @@ function runKiaiAnalyze(text, fileName, options = {}) {
   const timingPoints = parseAllTimingPoints(text);
   const endTime = getLastHitObjectEndTime(text);
   const audioDurationMs = normalizeChartAudioDurationMs(options.audioDurationMs);
-  const displayEndTime = Math.max(endTime, audioDurationMs);
-
-  const intervals = buildKiaiIntervals(timingPoints, endTime);
-  const totalDuration = intervals.reduce((sum, item) => sum + (item.end - item.start), 0);
-
   const lastTimingPoint = timingPoints[timingPoints.length - 1];
+  const displayEndTime = Math.max(endTime, audioDurationMs, lastTimingPoint?.time ?? 0);
   const hasImplicitKiaiEnd = lastTimingPoint ? lastTimingPoint.kiai : false;
+  const intervals = buildKiaiIntervals(timingPoints, null);
+  // An unfinished Kiai has no finite total. Report its duration up to the last
+  // object's end as a lower bound, without closing the actual interval there.
+  const totalDuration = intervals.reduce((sum, item) => {
+    const end = hasImplicitKiaiEnd ? Math.min(item.end ?? endTime, endTime) : item.end;
+    return sum + Math.max(0, end - item.start);
+  }, 0);
 
   return {
     fileName,
@@ -28,7 +31,8 @@ function normalizeChartAudioDurationMs(value) {
 function buildKiaiIntervals(timingPoints, endTime) {
   const intervals = [];
 
-  if (!timingPoints.length || endTime <= 0) {
+  // null preserves an open end; finite bounds are still used by other checks.
+  if (!timingPoints.length || (endTime !== null && endTime <= 0)) {
     return intervals;
   }
 
@@ -39,7 +43,7 @@ function buildKiaiIntervals(timingPoints, endTime) {
     const start = current.time;
     const end = next ? next.time : endTime;
 
-    if (end <= start) continue;
+    if (end !== null && end <= start) continue;
 
     if (current.kiai) {
       const previous = intervals[intervals.length - 1];
@@ -81,13 +85,17 @@ function compareKiaiResults(results) {
     .filter(v => Number.isFinite(v))
     .sort((a, b) => a - b);
 
+  if (results.some(result => result.intervals.some(interval => interval.end === null))) {
+    sorted.push(null);
+  }
+
   const mismatchSections = [];
 
   for (let i = 0; i < sorted.length - 1; i++) {
     const start = sorted[i];
     const end = sorted[i + 1];
 
-    if (end <= start) continue;
+    if (end !== null && end <= start) continue;
 
     const states = results.map(result => ({
       fileName: result.fileName,
@@ -112,7 +120,8 @@ function compareKiaiResults(results) {
 }
 
 function isKiaiOnAt(intervals, time) {
-  return intervals.some(interval => interval.start <= time && time < interval.end);
+  return intervals.some(interval => interval.start <= time &&
+    (interval.end === null || time < interval.end));
 }
 
 function mergeAdjacentMismatchSections(sections) {
