@@ -294,15 +294,15 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    min: Math.max(8, visibleWidth(headers.min), ...rows.map(r => visibleWidth(r.min))),
-    max: Math.max(8, visibleWidth(headers.max), ...rows.map(r => visibleWidth(r.max))),
-    p90: Math.max(8, visibleWidth(headers.p90), ...rows.map(r => visibleWidth(r.p90))),
-    delta: Math.max(7, visibleWidth(headers.delta), ...rows.map(r => visibleWidth(r.delta))),
-    ratio: Math.max(5, visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratio))),
-    sv: Math.max(8, visibleWidth(headers.sv), ...rows.map(r => visibleWidth(r.sv))),
-    sm: Math.max(16, visibleWidth(headers.sm), ...rows.map(r => visibleWidth(String(r.sm)))),
-    status: Math.max(7, visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    min: Math.max(visibleWidth(headers.min), ...rows.map(r => visibleWidth(r.min))),
+    max: Math.max(visibleWidth(headers.max), ...rows.map(r => visibleWidth(r.max))),
+    p90: Math.max(visibleWidth(headers.p90), ...rows.map(r => visibleWidth(r.p90))),
+    delta: Math.max(visibleWidth(headers.delta), ...rows.map(r => visibleWidth(r.delta))),
+    ratio: Math.max(visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratio))),
+    sv: Math.max(visibleWidth(headers.sv), ...rows.map(r => visibleWidth(r.sv))),
+    sm: Math.max(visibleWidth(headers.sm), ...rows.map(r => visibleWidth(String(r.sm)))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
   };
 
   const lines = [];
@@ -567,11 +567,11 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results) {
   });
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rowTexts.map(row => visibleWidth(row.diff))),
-    before: Math.max(8, visibleWidth(headers.before), ...rowTexts.map(row => visibleWidth(row.before))),
-    after: Math.max(8, visibleWidth(headers.after), ...rowTexts.map(row => visibleWidth(row.after))),
-    delta: Math.max(8, visibleWidth(headers.delta), ...rowTexts.map(row => visibleWidth(row.delta))),
-    interval: Math.max(13, visibleWidth(headers.interval), ...rowTexts.map(row => visibleWidth(row.interval)))
+    diff: Math.max(visibleWidth(headers.diff), ...rowTexts.map(row => visibleWidth(row.diff))),
+    before: Math.max(visibleWidth(headers.before), ...rowTexts.map(row => visibleWidth(row.before))),
+    after: Math.max(visibleWidth(headers.after), ...rowTexts.map(row => visibleWidth(row.after))),
+    delta: Math.max(visibleWidth(headers.delta), ...rowTexts.map(row => visibleWidth(row.delta))),
+    interval: Math.max(visibleWidth(headers.interval), ...rowTexts.map(row => visibleWidth(row.interval)))
   };
 
   const lines = [];
@@ -659,10 +659,10 @@ function formatSpreadScrollChangeConsistencyTable(group, results) {
   });
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rowTexts.map(r => visibleWidth(r.diff))),
-    delta: Math.max(7, visibleWidth(headers.delta), ...rowTexts.map(r => visibleWidth(r.delta))),
-    speed: Math.max(18, visibleWidth(headers.speed), ...rowTexts.map(r => visibleWidth(r.speed))),
-    interval: Math.max(13, visibleWidth(headers.interval), ...rowTexts.map(r => visibleWidth(r.interval)))
+    diff: Math.max(visibleWidth(headers.diff), ...rowTexts.map(r => visibleWidth(r.diff))),
+    delta: Math.max(visibleWidth(headers.delta), ...rowTexts.map(r => visibleWidth(r.delta))),
+    speed: Math.max(visibleWidth(headers.speed), ...rowTexts.map(r => visibleWidth(r.speed))),
+    interval: Math.max(visibleWidth(headers.interval), ...rowTexts.map(r => visibleWidth(r.interval)))
   };
 
   const lines = [];

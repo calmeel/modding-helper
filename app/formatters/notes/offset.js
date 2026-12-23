@@ -42,7 +42,7 @@ function formatOffsetSnapSummary(results, t) {
   const labels = headers.map(key => t(key));
   const widths = labels.map((label, index) => Math.max(
     visibleWidth(label),
-    ...rows.map(row => index === 4 ? 0 : visibleWidth(row.cells[index]))
+    ...rows.map(row => visibleWidth(row.cells[index]))
   ));
   const formatRow = (row, isHeader = false, actionClass = "") => row.map((cell, index) => {
     const padded = index === 0 ? padEndVisual(cell, widths[index])

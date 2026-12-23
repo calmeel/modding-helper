@@ -70,11 +70,11 @@ function formatSliderSettingsSummaryTable(results, t) {
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    ratio: Math.max(10, visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratio))),
-    sm: Math.max(16, visibleWidth(headers.sm), ...rows.map(r => visibleWidth(r.sm))),
-    str: Math.max(14, visibleWidth(headers.str), ...rows.map(r => visibleWidth(r.str))),
-    status: Math.max(7, visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    ratio: Math.max(visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratio))),
+    sm: Math.max(visibleWidth(headers.sm), ...rows.map(r => visibleWidth(r.sm))),
+    str: Math.max(visibleWidth(headers.str), ...rows.map(r => visibleWidth(r.str))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
   };
 
   const lines = [];

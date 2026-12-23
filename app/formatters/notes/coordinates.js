@@ -2,13 +2,15 @@ function formatMultipleCoordinateResults(results, t) {
   if (!results.length) return t("noOsuFiles");
 
   const sorted = sortResultsForDisplay(results);
-  const diffWidth = Math.max(10, ...sorted.map(result =>
+  const diffWidth = Math.max(visibleWidth("Diff"), ...sorted.map(result =>
     visibleWidth(getDifficultyNameText(result.fileName))
   ));
   const centerHeader = t("coordinateCenter");
   const otherHeader = t("coordinateOther");
-  const centerWidth = Math.max(12, visibleWidth(centerHeader));
-  const otherWidth = Math.max(12, visibleWidth(otherHeader));
+  const centerWidth = Math.max(visibleWidth(centerHeader),
+    ...sorted.map(result => visibleWidth(result.counts.center)));
+  const otherWidth = Math.max(visibleWidth(otherHeader),
+    ...sorted.map(result => visibleWidth(result.counts.other)));
   const lines = [
     `${padEndVisual("Diff", diffWidth)} | ${padStartVisual(centerHeader, centerWidth)} | ${padStartVisual(otherHeader, otherWidth)}`,
     `${"-".repeat(diffWidth)}-+-${"-".repeat(centerWidth)}-+-${"-".repeat(otherWidth)}`

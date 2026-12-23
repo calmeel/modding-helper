@@ -157,8 +157,8 @@ function formatSpreadDensityGroupTable(group, results) {
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    count: Math.max(15, visibleWidth(headers.count), ...rows.map(r => visibleWidth(r.count)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    count: Math.max(visibleWidth(headers.count), ...rows.map(r => visibleWidth(r.count)))
   };
 
   const lines = [];

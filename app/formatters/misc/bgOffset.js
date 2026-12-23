@@ -179,14 +179,25 @@ function formatBgOffsetTable(rows, t) {
     status: "Status"
   };
 
+  rows = rows.map(row => {
+    const mismatch = offsetMismatches.get(row.normalizedFileName);
+    const xWarning = mismatch?.x || (Number.isFinite(row.xOffset) && row.xOffset !== 0);
+    const yWarning = mismatch?.y;
+    const typeWarning = row.imageType === "png" || row.imageTypeMismatch;
+    const hasWarning = xWarning || yWarning || typeWarning;
+    const status = row.missingBackground ? t("summaryError") : hasWarning ? t("summaryWarning") : "OK";
+    return { ...row, xWarning, yWarning, typeWarning, status,
+      level: row.missingBackground ? "error" : hasWarning ? "warn" : null };
+  });
+
   const widths = {
-    diff: Math.max(4, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    file: Math.max(4, visibleWidth(headers.file), ...rows.map(r => visibleWidth(r.bgFileName))),
-    type: Math.max(4, visibleWidth(headers.type), ...rows.map(r => visibleWidth(formatBgImageType(r.imageType)))),
-    actual: Math.max(6, visibleWidth(headers.actual), ...rows.map(r => visibleWidth(formatBgImageType(r.actualImageType)))),
-    xOffset: Math.max(7, visibleWidth(headers.xOffset), ...rows.map(r => visibleWidth(String(r.xOffset)))),
-    yOffset: Math.max(7, visibleWidth(headers.yOffset), ...rows.map(r => visibleWidth(String(r.yOffset)))),
-    status: 7
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    file: Math.max(visibleWidth(headers.file), ...rows.map(r => visibleWidth(r.bgFileName))),
+    type: Math.max(visibleWidth(headers.type), ...rows.map(r => visibleWidth(formatBgImageType(r.imageType)))),
+    actual: Math.max(visibleWidth(headers.actual), ...rows.map(r => visibleWidth(formatBgImageType(r.actualImageType)))),
+    xOffset: Math.max(visibleWidth(headers.xOffset), ...rows.map(r => visibleWidth(String(r.xOffset)))),
+    yOffset: Math.max(visibleWidth(headers.yOffset), ...rows.map(r => visibleWidth(String(r.yOffset)))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(row => visibleWidth(row.status)))
   };
 
   const lines = [];
@@ -212,13 +223,7 @@ function formatBgOffsetTable(rows, t) {
   );
 
   for (const row of rows) {
-    const mismatch = offsetMismatches.get(row.normalizedFileName);
-    const xWarning = mismatch?.x || (Number.isFinite(row.xOffset) && row.xOffset !== 0);
-    const yWarning = mismatch?.y;
-    const typeWarning = row.imageType === "png" || row.imageTypeMismatch;
-    const hasWarning = xWarning || yWarning || typeWarning;
-    const status = row.missingBackground ? t("summaryError") : hasWarning ? t("summaryWarning") : "OK";
-    const level = row.missingBackground ? "error" : hasWarning ? "warn" : null;
+    const { xWarning, yWarning, typeWarning, status, level } = row;
     const typeText = formatBgImageType(row.imageType);
     const actualText = formatBgImageType(row.actualImageType);
 

@@ -51,9 +51,9 @@ function formatOsuFileNameSummaryTable(results, t) {
     status: "Status"
   };
   const widths = {
-    diff: Math.max(4, visibleWidth(headers.diff), ...rows.map(row => visibleWidth(row.diff))),
-    fileName: Math.max(14, visibleWidth(headers.fileName), ...rows.map(row => visibleWidth(row.fileName))),
-    status: Math.max(6, visibleWidth(headers.status), ...rows.map(row => visibleWidth(row.status)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(row => visibleWidth(row.diff))),
+    fileName: Math.max(visibleWidth(headers.fileName), ...rows.map(row => visibleWidth(row.fileName))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(row => visibleWidth(row.status)))
   };
   const lines = [
     `${padEndVisual(headers.diff, widths.diff)} | ` +

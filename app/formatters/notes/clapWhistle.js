@@ -23,36 +23,39 @@ function formatClapWhistleSummaryTable(results, t) {
   const diffNames = results.map(result => getDifficultyNameText(result.fileName));
 
   const diffWidth = Math.max(
-    10,
-    ...diffNames.map(name => name.length)
+    visibleWidth("Diff"),
+    ...diffNames.map(name => visibleWidth(name))
   );
 
   const whistleHeader = t("whistleOnly");
   const clapHeader = t("clapOnly");
   const bothHeader = t("both");
+  const countWidths = [whistleHeader, clapHeader, bothHeader].map((header, index) =>
+    Math.max(visibleWidth(header), ...results.map(result =>
+      visibleWidth(result.counts[["whistle", "clap", "both"][index]]))));
 
   const lines = [];
 
   lines.push(
-    `${"Diff".padEnd(diffWidth)} | ${whistleHeader.padStart(12)} | ${clapHeader.padStart(12)} | ${bothHeader.padStart(12)}`
+    `${padEndVisual("Diff", diffWidth)} | ${padStartVisual(whistleHeader, countWidths[0])} | ${padStartVisual(clapHeader, countWidths[1])} | ${padStartVisual(bothHeader, countWidths[2])}`
   );
 
   lines.push(
-    `${"-".repeat(diffWidth)}-+-${"-".repeat(12)}-+-${"-".repeat(12)}-+-${"-".repeat(12)}`
+    [diffWidth, ...countWidths].map(width => "-".repeat(width)).join("-+-")
   );
 
   for (const result of results) {
     const plainName = getDifficultyNameText(result.fileName);
     const coloredName = getDifficultyName(result.fileName);
 
-    const padding = " ".repeat(diffWidth - plainName.length);
+    const padding = " ".repeat(diffWidth - visibleWidth(plainName));
     const mixed = result.counts.whistle > 0 && result.counts.clap > 0;
 
     lines.push(
       `${coloredName}${padding} | ` +
-      `${formatWarningCount(result.counts.whistle, 12, mixed)} | ` +
-      `${formatWarningCount(result.counts.clap, 12, mixed)} | ` +
-      `${formatWarningCount(result.counts.both, 12, true)}`
+      `${formatWarningCount(result.counts.whistle, countWidths[0], mixed)} | ` +
+      `${formatWarningCount(result.counts.clap, countWidths[1], mixed)} | ` +
+      `${formatWarningCount(result.counts.both, countWidths[2], true)}`
     );
   }
 

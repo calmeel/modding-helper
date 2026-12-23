@@ -98,7 +98,7 @@ function formatKiaiMismatchTable(sections, results, t) {
       maxWidth = Math.max(maxWidth, visibleWidth(row.values[index].plain));
     }
 
-    return Math.max(maxWidth, 3);
+    return maxWidth;
   });
 
   const lines = [];

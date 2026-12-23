@@ -458,7 +458,7 @@ function formatSpreadFinisherTimeTable(times, sortedResults) {
       maxWidth = Math.max(maxWidth, visibleWidth(value));
     }
 
-    return Math.max(maxWidth, 3);
+    return maxWidth;
   });
 
   const timeWidth = Math.max(
@@ -483,7 +483,7 @@ function formatSpreadFinisherTimeTable(times, sortedResults) {
   for (const time of times) {
     const row = [];
 
-    row.push(padEndVisual(formatTimestampLink(time), timeWidth));
+    row.push(formatTimestampLink(time) + " ".repeat(timeWidth - visibleWidth(msToTimestamp(time))));
 
     sortedResults.forEach((result, i) => {
       const value = getSpreadFinisherAtTime(result, time);

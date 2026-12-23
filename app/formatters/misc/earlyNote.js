@@ -92,13 +92,13 @@ function formatEarlyNoteSummaryTable(results, t) {
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    firstNote: Math.max(10, visibleWidth(headers.firstNote), ...rows.map(r => visibleWidth(r.firstNote))),
-    bpm: Math.max(7, visibleWidth(headers.bpm), ...rows.map(r => visibleWidth(r.bpm))),
-    sv: Math.max(6, visibleWidth(headers.sv), ...rows.map(r => visibleWidth(r.sv))),
-    visibleTime: Math.max(10, visibleWidth(headers.visibleTime), ...rows.map(r => visibleWidth(r.visibleTime))),
-    position: Math.max(10, visibleWidth(headers.position), ...rows.map(r => visibleWidth(r.position))),
-    status: Math.max(7, visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    firstNote: Math.max(visibleWidth(headers.firstNote), ...rows.map(r => visibleWidth(r.firstNote))),
+    bpm: Math.max(visibleWidth(headers.bpm), ...rows.map(r => visibleWidth(r.bpm))),
+    sv: Math.max(visibleWidth(headers.sv), ...rows.map(r => visibleWidth(r.sv))),
+    visibleTime: Math.max(visibleWidth(headers.visibleTime), ...rows.map(r => visibleWidth(r.visibleTime))),
+    position: Math.max(visibleWidth(headers.position), ...rows.map(r => visibleWidth(r.position))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
   };
 
   const lines = [];

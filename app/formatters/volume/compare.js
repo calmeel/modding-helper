@@ -73,7 +73,7 @@ function formatVolumeCompareResult(result, t) {
       maxWidth = Math.max(maxWidth, visibleWidth(row.values[index]));
     }
 
-    return Math.max(maxWidth, 3);
+    return maxWidth;
   });
 
   lines.push(

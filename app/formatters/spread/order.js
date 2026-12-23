@@ -14,7 +14,8 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
     const estimated = formatSpreadSortLabel(result.sortInfo, t);
     const category = isExcluded ? 'excluded' : getSpreadEffectiveCategory(result, manualCategories);
 
-    return { result, order, diff, estimated, category, index, isExcluded };
+    const categoryLabel = getSpreadCategoryOptions(t).find(([value]) => value === category)?.[1] ?? category;
+    return { result, order, diff, estimated, category, categoryLabel, index, isExcluded };
   });
 
   const headers = {
@@ -26,11 +27,12 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   };
 
   const widths = {
-    order: Math.max(5, visibleWidth(headers.order), ...rows.map(r => visibleWidth(r.order))),
-    move: 7,
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    category: 16,
-    estimated: Math.max(12, visibleWidth(headers.estimated), ...rows.map(r => visibleWidth(r.estimated)))
+    order: Math.max(visibleWidth(headers.order), ...rows.map(r => visibleWidth(r.order))),
+    // 操作部品は枠・余白・ドロップダウン矢印の分も列幅に含める。
+    move: Math.max(visibleWidth(headers.move), visibleWidth("↑ ↓") + 2),
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    category: Math.max(visibleWidth(headers.category), ...rows.map(r => visibleWidth(r.categoryLabel) + 3)),
+    estimated: Math.max(visibleWidth(headers.estimated), ...rows.map(r => visibleWidth(r.estimated)))
   };
 
   const lines = [];
@@ -59,7 +61,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
       `<button class="spread-order-button" data-spread-order-action="up" data-file-name="${escapeHtml(row.result.fileName)}"${upDisabled}>↑</button>` +
       `<button class="spread-order-button" data-spread-order-action="down" data-file-name="${escapeHtml(row.result.fileName)}"${downDisabled}>↓</button>`;
 
-    const categorySelect = formatSpreadCategorySelect(row.result.fileName, row.category, t);
+    const categorySelect = formatSpreadCategorySelect(row.result.fileName, row.category, t, widths.category);
 
     const diffText = getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
@@ -67,7 +69,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
     lines.push(
       (row.isExcluded ? '<span style="opacity:0.55">' : '') +
       `${padStartVisual(row.order, widths.order)} | ` +
-      `${moveButtons} | ` +
+      `<span class="spread-order-move" style="width:${widths.move}ch">${moveButtons}</span> | ` +
       `${diffText} | ` +
       `${categorySelect} | ` +
       `${padEndVisual(row.estimated, widths.estimated)}` + (row.isExcluded ? '</span>' : '')
@@ -77,8 +79,8 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   return `<pre>${lines.join("\n")}</pre>`;
 }
 
-function formatSpreadCategorySelect(fileName, selectedCategory, t) {
-  const options = [
+function getSpreadCategoryOptions(t) {
+  return [
     ["kantan", "Kantan"],
     ["futsuu", "Futsuu"],
     ["muzukashii", "Muzukashii"],
@@ -87,12 +89,17 @@ function formatSpreadCategorySelect(fileName, selectedCategory, t) {
     ["unknown", t("summaryUnknown")],
     ["excluded", t("spreadExcludeFromAnalysis")]
   ];
+}
+
+function formatSpreadCategorySelect(fileName, selectedCategory, t, width) {
+  const options = getSpreadCategoryOptions(t);
 
   const extraClass = selectedCategory === "unknown"
     ? " spread-category-unknown"
     : "";
 
-  return `<select class="spread-category-select${extraClass}" data-file-name="${escapeHtml(fileName)}">` +
+  const widthStyle = width === undefined ? "" : ` style="width:${width}ch"`;
+  return `<select class="spread-category-select${extraClass}" data-file-name="${escapeHtml(fileName)}"${widthStyle}>` +
     options.map(([value, label]) => {
       const selected = value === selectedCategory ? " selected" : "";
       return `<option value="${escapeHtml(value)}"${selected}>${escapeHtml(label)}</option>`;
@@ -289,13 +296,13 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    od: Math.max(4, visibleWidth(headers.od), ...rows.map(r => visibleWidth(r.od))),
-    odDelta: Math.max(4, visibleWidth(headers.odDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.odDelta)))),
-    hp: Math.max(4, visibleWidth(headers.hp), ...rows.map(r => visibleWidth(r.hp))),
-    hpDelta: Math.max(4, visibleWidth(headers.hpDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.hpDelta)))),
-    rule: Math.max(16, visibleWidth(headers.rule), ...rows.map(r => visibleWidth(r.rule))),
-    status: Math.max(7, visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    od: Math.max(visibleWidth(headers.od), ...rows.map(r => visibleWidth(r.od))),
+    odDelta: Math.max(visibleWidth(headers.odDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.odDelta)))),
+    hp: Math.max(visibleWidth(headers.hp), ...rows.map(r => visibleWidth(r.hp))),
+    hpDelta: Math.max(visibleWidth(headers.hpDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.hpDelta)))),
+    rule: Math.max(visibleWidth(headers.rule), ...rows.map(r => visibleWidth(r.rule))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
   };
 
   const lines = [];
@@ -439,11 +446,11 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
   };
 
   const widths = {
-    diff: Math.max(10, visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
-    notes: Math.max(5, visibleWidth(headers.notes), ...rows.map(r => visibleWidth(String(r.notes)))),
-    delta: Math.max(6, visibleWidth(headers.delta), ...rows.map(r => visibleWidth(r.deltaText))),
-    ratio: Math.max(5, visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratioText))),
-    status: Math.max(7, visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.statusText)))
+    diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
+    notes: Math.max(visibleWidth(headers.notes), ...rows.map(r => visibleWidth(String(r.notes)))),
+    delta: Math.max(visibleWidth(headers.delta), ...rows.map(r => visibleWidth(r.deltaText))),
+    ratio: Math.max(visibleWidth(headers.ratio), ...rows.map(r => visibleWidth(r.ratioText))),
+    status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.statusText)))
   };
 
   const lines = [];
