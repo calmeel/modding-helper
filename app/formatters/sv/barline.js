@@ -46,7 +46,7 @@ function formatBarlineDoubleBarlineLines(result, t) {
     return [t("barlineNoDoubleBarline")];
   }
 
-  return result.doubleBarlines.map(item => {
+  return formatAlignedDetailRows(result.doubleBarlines.map(item => {
     const isBothClients =
       item.clients?.includes("stable") &&
       item.clients?.includes("lazer");
@@ -75,13 +75,11 @@ function formatBarlineDoubleBarlineLines(result, t) {
       ? ` class="result-error"`
       : "";
 
-    return (
-      `<span${classAttribute}>` +
-      `${formatBarlineClientScope(item, t)}${timestamps} | ` +
-      `${escapeHtml(message)}` +
-      `</span>`
-    );
-  });
+    return [
+      `<span${classAttribute}>${formatBarlineClientScope(item, t)}${timestamps}`,
+      `${escapeHtml(message)}</span>`
+    ];
+  }));
 }
 
 function formatBarlineNegativeStartWarningLines(result, t) {
@@ -89,13 +87,11 @@ function formatBarlineNegativeStartWarningLines(result, t) {
     return [t("barlineNoNegativeStartBug")];
   }
 
-  return result.negativeStartBarlineWarnings.map(item =>
-    `<span class="result-warn">` +
-    `${formatBarlineClientScope(item, t)}` +
-    `${formatBarlineTimestampLink(item.nextRedLineTime)} | ` +
-    `${escapeHtml(t(item.stableLazerMessageKey))}` +
-    `</span>`
-  );
+  return formatAlignedDetailRows(result.negativeStartBarlineWarnings.map(item => [
+    `<span class="result-warn">${formatBarlineClientScope(item, t)}` +
+      formatBarlineTimestampLink(item.nextRedLineTime),
+    `${escapeHtml(t(item.stableLazerMessageKey))}</span>`
+  ]));
 }
 
 function formatBarlineNoteBarlineSeparationLines(result, t) {
@@ -111,28 +107,30 @@ function formatBarlineNoteBarlineSeparationLines(result, t) {
     return [t("barlineNoNoteBarlineSeparation")];
   }
 
-  return items.map(item =>
-    formatBarlineDetachedBarlineLine(item, t)
-  );
+  return formatAlignedDetailRows(items.map(item => getBarlineDetachedBarlineCells(item, t)));
 }
 
 function formatBarlineDetachedBarlineLine(item, t) {
+  return getBarlineDetachedBarlineCells(item, t).join(" | ");
+}
+
+function getBarlineDetachedBarlineCells(item, t) {
   const deltaSign = item.delta > 0 ? "+" : "";
   const objectLabel = item.objectType === "slider"
     ? t("offsetObjectSlider")
     : item.objectType === "spinner"
       ? t("offsetObjectSpinner")
       : t("barlineNote");
-  return (
+  return [
     `<span class="result-warn">` +
     `${formatBarlineClientScope(item, t)}` +
     `${formatBarlineTimestampLink(item.barlineTime)} ` +
-    `${escapeHtml(t("barlineGeneratedBarline"))}: ${formatBarlineSpeed(item.barlineSpeed)} px/s | ` +
+    `${escapeHtml(t("barlineGeneratedBarline"))}: ${formatBarlineSpeed(item.barlineSpeed)} px/s`,
     `${formatTimestampLink(item.noteTime)} ` +
-    `${escapeHtml(objectLabel)}: ${formatBarlineSpeed(item.noteSpeed)} px/s | ` +
+    `${escapeHtml(objectLabel)}: ${formatBarlineSpeed(item.noteSpeed)} px/s`,
     `${escapeHtml(t("barlineDelta"))}: ${deltaSign}${formatBarlineSpeed(item.delta)} px/s` +
     `</span>`
-  );
+  ];
 }
 
 function formatBarlineSpeed(value) {

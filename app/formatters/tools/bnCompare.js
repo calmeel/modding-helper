@@ -69,46 +69,46 @@ function formatBnTimingLineChanges(items, t, options = {}) {
         }
       }
 
-      lines.push(
-        `${formatTimestampLink(item.afterPoint.time)} ` +
-        `${formatBnTimingChange(item.beforePoint, item.afterPoint, t)} ${t("bnChanged")}`
-      );
+      const cells = getBnTimingChangeCells(item.beforePoint, item.afterPoint, t);
+      cells[0] = `${formatTimestampLink(item.afterPoint.time)} ${cells[0]}`;
+      cells[cells.length - 1] += ` ${t("bnChanged")}`;
+      lines.push(cells);
 
     } else if (item.type === "added") {
-      lines.push(
-        `${formatTimestampLink(item.point.time)} ` +
-        `${formatBnTimingPoint(item.point, t)} ${t("bnAdded")}`
-      );
+      const cells = getBnTimingPointCells(item.point, t);
+      cells[0] = `${formatTimestampLink(item.point.time)} ${cells[0]}`;
+      cells[cells.length - 1] += ` ${t("bnAdded")}`;
+      lines.push(cells);
 
     } else if (item.type === "deleted") {
-      lines.push(
-        `${formatTimestampLink(item.point.time)} ` +
-        `${formatBnTimingPoint(item.point, t)} ${t("bnDeleted")}`
-      );
+      const cells = getBnTimingPointCells(item.point, t);
+      cells[0] = `${formatTimestampLink(item.point.time)} ${cells[0]}`;
+      cells[cells.length - 1] += ` ${t("bnDeleted")}`;
+      lines.push(cells);
     }
   }
 
-  return lines.length ? lines.join("\n") : t("bnNoLineChanges");
+  return lines.length ? formatAlignedDetailRows(lines).join("\n") : t("bnNoLineChanges");
 }
 
 function formatBnTimingVolumeSections(items, t) {
   if (!items || !items.length) return t("bnNoVolumeSections");
 
-  return items.map(item =>
-    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)} | ` +
+  return formatAlignedDetailRows(items.map(item => [
+    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)}`,
     `${t("bnBefore")} ${formatBnNullableValue(item.beforeValue)}% / ` +
     `${t("bnAfter")} ${formatBnNullableValue(item.afterValue)}%`
-  ).join("\n");
+  ])).join("\n");
 }
 
 function formatBnTimingKiaiSections(items, t) {
   if (!items || !items.length) return t("bnNoKiaiSections");
 
-  return items.map(item =>
-    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)} | ` +
+  return formatAlignedDetailRows(items.map(item => [
+    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)}`,
     `${t("bnBefore")} ${formatBnKiaiValue(item.beforeValue)} / ` +
     `${t("bnAfter")} ${formatBnKiaiValue(item.afterValue)}`
-  ).join("\n");
+  ])).join("\n");
 }
 
 function formatBnNullableValue(value) {
@@ -121,17 +121,25 @@ function formatBnKiaiValue(value) {
 }
 
 function formatBnTimingPoint(point, t) {
+  return getBnTimingPointCells(point, t).join(" | ");
+}
+
+function getBnTimingPointCells(point, t) {
   const type = point.uninherited === 1 ? t("bnRedLine") : t("bnGreenLine");
 
   if (point.uninherited === 1) {
     const bpm = point.beatLength === 0 ? "N/A" : (60000 / point.beatLength).toFixed(3).replace(/\.?0+$/, "");
-    return `${type} | BPM ${bpm}`;
+    return [type, `BPM ${bpm}`];
   }
 
-  return `${type} | SV ${formatSvValue(point.beatLength)}`;
+  return [type, `SV ${formatSvValue(point.beatLength)}`];
 }
 
 function formatBnTimingChange(beforePoint, afterPoint, t) {
+  return getBnTimingChangeCells(beforePoint, afterPoint, t).join(" | ");
+}
+
+function getBnTimingChangeCells(beforePoint, afterPoint, t) {
   const type = afterPoint.uninherited === 1 ? t("bnRedLine") : t("bnGreenLine");
   const parts = [type];
 
@@ -145,7 +153,7 @@ function formatBnTimingChange(beforePoint, afterPoint, t) {
     }
   }
 
-  return parts.join(" | ");
+  return parts;
 }
 
 function formatBnMetadataResult(items, t) {

@@ -19,23 +19,26 @@ function formatRedGreenMatchResult(result, t) {
     return lines.join("\n");
   }
 
-  for (const item of result.results) {
+  const entries = result.results.map(item => {
+    const rows = [];
+    if (item.volumeMismatch) rows.push([
+      `<span class="result-warn">  ${escapeHtml(t("volumeMismatch"))}`,
+      `${t("red")} ${item.redVolume}% / ${t("green")} ${item.greenVolume}%</span>`
+    ]);
+    if (item.kiaiMismatch) rows.push([
+      `<span class="result-warn">  ${escapeHtml(t("kiaiMismatch"))}`,
+      `red ${formatKiaiState(item.redKiai)} / green ${formatKiaiState(item.greenKiai)}</span>`
+    ]);
+    if (item.sampleSetMismatch) rows.push([
+      `<span class="result-warn">  ${escapeHtml(t("sampleSetMismatch"))}`,
+      `${t("red")} ${item.redSampleSet} (${getSampleSetName(item.redSampleSet)}) / ${t("green")} ${item.greenSampleSet} (${getSampleSetName(item.greenSampleSet)})</span>`
+    ]);
+    return { item, rows };
+  });
+  const widths = getDetailColumnWidths(entries.flatMap(entry => entry.rows));
+  for (const { item, rows } of entries) {
     lines.push(`${formatTimestampLink(item.time)}`);
-
-    if (item.volumeMismatch) {
-      lines.push(`<span class="result-warn">  ${t("volumeMismatch")} | ${t("red")} ${item.redVolume}% / ${t("green")} ${item.greenVolume}%</span>`);
-    }
-
-    if (item.kiaiMismatch) {
-      lines.push(`<span class="result-warn">  ${t("kiaiMismatch")} | red ${formatKiaiState(item.redKiai)} / green ${formatKiaiState(item.greenKiai)}</span>`);
-    }
-
-    if (item.sampleSetMismatch) {
-      lines.push(
-        `<span class="result-warn">  ${t("sampleSetMismatch")} | ${t("red")} ${item.redSampleSet} (${getSampleSetName(item.redSampleSet)}) / ${t("green")} ${item.greenSampleSet} (${getSampleSetName(item.greenSampleSet)})</span>`
-      );
-    }
-
+    lines.push(...formatAlignedDetailRows(rows, widths));
     lines.push("");
   }
 

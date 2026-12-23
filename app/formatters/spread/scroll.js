@@ -146,6 +146,9 @@ function formatSpreadSvGradientOptions(
 }
 
 function formatSpreadLinearSvGradientTable(gradients, t) {
+  const outlierWidths = getDetailColumnWidths(gradients
+    .flatMap(gradient => gradient.status === "warn" ? gradient.outliers : [])
+    .map(outlier => getSpreadLinearSvOutlierCells(outlier, t)));
   const rows = gradients.map(gradient => ({
     gradient,
     time:
@@ -213,7 +216,7 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
 
     if (row.gradient.status === "warn") {
       for (const outlier of row.gradient.outliers) {
-        lines.push(formatSpreadLinearSvOutlierLine(outlier, t));
+        lines.push(formatSpreadLinearSvOutlierLine(outlier, t, outlierWidths));
       }
     }
   }
@@ -227,18 +230,22 @@ function getSpreadSvGradientTypeLabel(gradient, t) {
     : t("spreadLinearSvType");
 }
 
-function formatSpreadLinearSvOutlierLine(outlier, t) {
+function formatSpreadLinearSvOutlierLine(outlier, t, widths) {
+  return formatAlignedDetailRows([getSpreadLinearSvOutlierCells(outlier, t)], widths)[0];
+}
+
+function getSpreadLinearSvOutlierCells(outlier, t) {
   const errorText =
     `${outlier.error >= 0 ? "+" : ""}${formatSpreadGradientSv(outlier.error)}`;
 
-  return (
+  return [
     `  <span class="result-warn">` +
-    `${formatTimestampLink(outlier.time)} | ` +
-    `${t("spreadBrokenSvCurrent")}: x${formatSpreadGradientSv(outlier.actualSv)} | ` +
-    `${t("spreadBrokenSvExpected")}: x${formatSpreadGradientSv(outlier.expectedSv)} | ` +
+    `${formatTimestampLink(outlier.time)}`,
+    `${t("spreadBrokenSvCurrent")}: x${formatSpreadGradientSv(outlier.actualSv)}`,
+    `${t("spreadBrokenSvExpected")}: x${formatSpreadGradientSv(outlier.expectedSv)}`,
     `${t("spreadBrokenSvError")}: ${errorText}` +
     `</span>`
-  );
+  ];
 }
 
 function formatSpreadGradientSv(value) {
@@ -388,7 +395,7 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
     lines.push("");
     lines.push(getDifficultyName(result.fileName));
 
-    for (const change of warned) {
+    const detailRows = warned.map(change => {
       const speedText =
         `${formatSpreadScrollSpeed(change.beforeSpeed)} -> ${formatSpreadScrollSpeed(change.afterSpeed)}`;
 
@@ -398,16 +405,12 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
       const ratioText =
         formatSpreadRatio(change.ratio);
 
-      lines.push(
-        `<span class="result-warn">` +
-        `${formatTimestampLink(change.fromTime)} -> ${formatTimestampLink(change.toTime)} | ` +
-        `${speedText} px/s | ` +
-        `Δ ${deltaText} | ` +
-        `${ratioText} | ` +
-        `${change.gapMs} ms` +
-        `</span>`
-      );
-    }
+      return [
+        `<span class="result-warn">${formatTimestampLink(change.fromTime)} -> ${formatTimestampLink(change.toTime)}`,
+        `${speedText} px/s`, `Δ ${deltaText}`, ratioText, `${change.gapMs} ms</span>`
+      ];
+    });
+    lines.push(...formatAlignedDetailRows(detailRows));
   }
 
   if (!hasAny) {

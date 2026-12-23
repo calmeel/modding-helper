@@ -22,25 +22,19 @@ function formatSampleSetResult(result, t) {
 
   if (result.timingIssues.length) {
     lines.push(t("timingPoints"));
-    for (const item of result.timingIssues) {
-      lines.push(
-        `<span class="result-warn">` +
-        `${formatTimestampLink(item.time)} | ${item.lineType} | ${formatSampleSetIssueText(item)}` +
-        `</span>`
-      );
-    }
+    lines.push(...formatAlignedDetailRows(result.timingIssues.map(item => [
+      `<span class="result-warn">${formatTimestampLink(item.time)}`,
+      escapeHtml(item.lineType), `${formatSampleSetIssueText(item)}</span>`
+    ])));
     lines.push("");
   }
 
   if (result.objectIssues.length) {
     lines.push(t("hitObjects"));
-    for (const item of result.objectIssues) {
-      lines.push(
-        `<span class="result-warn">` +
-        `${formatTimestampLink(item.time)} | ${item.objectType} | ${formatSampleSetIssueText(item)}` +
-        `</span>`
-      );
-    }
+    lines.push(...formatAlignedDetailRows(result.objectIssues.map(item => [
+      `<span class="result-warn">${formatTimestampLink(item.time)}`,
+      escapeHtml(item.objectType), `${formatSampleSetIssueText(item)}</span>`
+    ])));
   }
 
   return lines.join("\n").trimEnd();

@@ -194,6 +194,39 @@ function padStartVisual(text, width) {
   return " ".repeat(Math.max(0, width - visibleWidth(s))) + s;
 }
 
+/** リンク・色付け用HTMLを除いた表示文字列の幅。エスケープ済みの文字は一度だけ復元する。 */
+function getDetailCellWidth(html) {
+  const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  const text = String(html).replace(/<[^>]*>/g, "").replace(
+    /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,
+    (match, entity) => {
+      if (entity[0] !== "#") return entities[entity.toLowerCase()];
+      const code = entity[1].toLowerCase() === "x"
+        ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+  );
+  return visibleWidth(text);
+}
+
+function getDetailColumnWidths(rows) {
+  const widths = [];
+  for (const cells of rows) {
+    cells.forEach((cell, index) => {
+      widths[index] = Math.max(widths[index] ?? 0, getDetailCellWidth(cell));
+    });
+  }
+  return widths;
+}
+
+/** セル内の文字・数値・HTMLは保ったまま、区切りの直前に空白を補う。 */
+function formatAlignedDetailRows(rows, widths = getDetailColumnWidths(rows)) {
+  return rows.map(cells => cells.map((cell, index) => String(cell) +
+    (index < cells.length - 1
+      ? " ".repeat(Math.max(0, widths[index] - getDetailCellWidth(cell))) : "")
+  ).join(" | "));
+}
+
 function formatWarningCount(count, width, warn) {
   const value = String(count);
   const padding = " ".repeat(Math.max(0, width - visibleWidth(value)));

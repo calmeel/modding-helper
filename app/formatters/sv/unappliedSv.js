@@ -30,12 +30,16 @@ function formatMultipleUnappliedSvResults(results, t) {
 function formatUnappliedSvResultsByDiff(results, issueKey, noIssueKey, t) {
   return [formatGroupedNoIssueResults(results,
     result => [getDifficultyName(result),
-      ...(result[issueKey] ?? []).map(issue => formatUnappliedSvIssueLine(issue, t))
+      ...formatAlignedDetailRows((result[issueKey] ?? []).map(issue => getUnappliedSvIssueCells(issue, t)))
     ].join("\n"), t,
     result => !result[issueKey]?.length, noIssueKey), ""];
 }
 
 function formatUnappliedSvIssueLine(issue, t) {
+  return getUnappliedSvIssueCells(issue, t).join(" | ");
+}
+
+function getUnappliedSvIssueCells(issue, t) {
   const targetSvLabel =
     issue.targetType === "barline"
       ? t("unappliedSvBarlineSvLabel")
@@ -53,12 +57,12 @@ function formatUnappliedSvIssueLine(issue, t) {
     ? formatBarlineTimestampLink(issue.targetTime)
     : formatTimestampLink(issue.targetTime);
 
-  return `<span class="result-warn">` +
-    `${clientScope}${targetTimeLink} ${escapeHtml(targetSvText)} | ` +
+  return [
+    `<span class="result-warn">${clientScope}${targetTimeLink} ${escapeHtml(targetSvText)}`,
     `${formatTimestampLink(issue.greenTime)} (${escapeHtml(offsetText)}) ` +
-    `${escapeHtml(followingSvText)} | ` +
-    `${escapeHtml(deltaText)}` +
-    `</span>`;
+    `${escapeHtml(followingSvText)}`,
+    `${escapeHtml(deltaText)}</span>`
+  ];
 }
 
 function getUnappliedSvNumericValue(greenLine) {

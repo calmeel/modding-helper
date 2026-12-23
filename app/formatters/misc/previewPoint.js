@@ -52,23 +52,27 @@ function formatPreviewPointResult(results, t) {
     lines.push(formatSectionTitle(t("offsetResnapHeading")));
   }
 
-  for (const group of groupPreviewPointSnapResults(validResults)) {
+  const snapGroups = groupPreviewPointSnapResults(validResults);
+  const snapWidths = getDetailColumnWidths(snapGroups.map(group => getPreviewPointResultCells(group.items[0], t)));
+  for (const group of snapGroups) {
     lines.push(formatPreviewPointDifficultyNames(group.items));
     lines.push("");
-    lines.push(formatPreviewPointSingleResult(group.items[0], t));
+    lines.push(formatPreviewPointSingleResult(group.items[0], t, snapWidths));
     lines.push("");
   }
 
   if (wheelResults.length) {
     lines.push(formatSectionTitle(t("offsetWheelHeading")));
-    for (const group of groupPreviewPointSnapResults(wheelResults)) {
+    const wheelGroups = groupPreviewPointSnapResults(wheelResults);
+    const wheelRows = formatAlignedDetailRows(wheelGroups.map(group => {
       const item = group.items[0];
+      return [`<span>${formatTimestampLink(item.previewTime)}`, `${escapeHtml(item.snap)} snap`,
+        `${escapeHtml(formatSnapCompatibility(item, t))}</span>`];
+    }));
+    for (const [index, group] of wheelGroups.entries()) {
       lines.push(formatPreviewPointDifficultyNames(group.items));
       lines.push("");
-      lines.push(
-        `<span>${formatTimestampLink(item.previewTime)} | ${escapeHtml(item.snap)} snap | ` +
-        `${escapeHtml(formatSnapCompatibility(item, t))}</span>`
-      );
+      lines.push(wheelRows[index]);
       lines.push("");
     }
   }
@@ -170,7 +174,11 @@ function groupPreviewPointSnapResults(results) {
   return [...groups.values()].map(items => ({ items }));
 }
 
-function formatPreviewPointSingleResult(item, t) {
+function formatPreviewPointSingleResult(item, t, widths) {
+  return formatAlignedDetailRows([getPreviewPointResultCells(item, t)], widths)[0];
+}
+
+function getPreviewPointResultCells(item, t) {
   const diffText =
     item.diff === null
       ? "-"
@@ -181,21 +189,15 @@ function formatPreviewPointSingleResult(item, t) {
       ? "result-warn"
       : "";
 
-  const status =
-    item.level === "warn"
-      ? ""
-      : ` | ${escapeHtml(t("sourceOk"))}`;
   const note = item.timingUnavailable ? t("timingSnapUnavailable") : formatSnapCompatibility(item, t);
-  const message = note
-    ? ` | ${escapeHtml(note)}`
-    : item.level === "warn" ? ` | ${escapeHtml(t("previewPointSnapWarning"))}` : "";
   const supplemental = formatSnapSupplemental(item, t);
-
-  return `<span class="${levelClass}">` +
-    `${formatTimestampLink(item.previewTime)} | ` +
-    `${item.snap ? `${item.snap} snap` : "-"} | ${diffText}` +
-    `${status}` +
-    `${message}` +
-    (supplemental ? ` ${escapeHtml(supplemental)}` : "") +
-    `</span>`;
+  const cells = [
+    `<span class="${levelClass}">${formatTimestampLink(item.previewTime)}`,
+    item.snap ? `${item.snap} snap` : "-", diffText
+  ];
+  if (item.level !== "warn") cells.push(escapeHtml(t("sourceOk")));
+  if (note) cells.push(escapeHtml(note));
+  else if (item.level === "warn") cells.push(escapeHtml(t("previewPointSnapWarning")));
+  cells[cells.length - 1] += (supplemental ? ` ${escapeHtml(supplemental)}` : "") + "</span>";
+  return cells;
 }

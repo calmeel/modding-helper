@@ -31,12 +31,13 @@ function formatMultipleCoordinateResults(results, t) {
 
 function formatCoordinateResult(result, t) {
   const lines = [getDifficultyName(result.fileName), ""];
-  for (const item of result.issues) {
+  const rows = result.issues.map(item => {
     const label = t(item.objectType === "slider" ? "coordinateSlider" : "coordinateNote");
-    lines.push(
-      `<span class="result-warn">${formatTimestampLink(item.time)} | ` +
-      `${escapeHtml(label)} | X=${item.x} / Y=${item.y}</span>`
-    );
-  }
+    return [
+      `<span class="result-warn">${formatTimestampLink(item.time)}`,
+      escapeHtml(label), `X=${item.x} / Y=${item.y}</span>`
+    ];
+  });
+  lines.push(...formatAlignedDetailRows(rows));
   return lines.join("\n");
 }

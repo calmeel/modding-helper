@@ -144,20 +144,24 @@ function formatSliderSettingsIssueDetail(result, t) {
   lines.push(`${getDifficultyName(result.fileName)}`);
   lines.push("");
 
+  const rows = [];
   for (const issue of result.issues) {
     if (issue.type === "sliderMultiplier") {
-      lines.push(
-        `<span class="result-warn">${t("sliderMultiplierIssue")} | ${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
-      );
+      rows.push([
+        `<span class="result-warn">${escapeHtml(t("sliderMultiplierIssue"))}`,
+        `${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
+      ]);
     }
 
     if (issue.type === "sliderTickRate") {
-      lines.push(
-        `<span class="result-warn">${t("sliderTickRateIssue")} | ${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
-      );
+      rows.push([
+        `<span class="result-warn">${escapeHtml(t("sliderTickRateIssue"))}`,
+        `${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
+      ]);
     }
   }
 
+  lines.push(...formatAlignedDetailRows(rows));
   return lines.join("\n");
 }
 

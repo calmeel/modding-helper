@@ -38,27 +38,27 @@ function formatMultipleEpilepsyWarningResults(results, t) {
 }
 
 function formatEpilepsyFlashItems(items) {
-  return items.map(item => {
+  return formatAlignedDetailRows(items.map(item => {
     const cls = item.level === "warn" ? "result-warn" : "ok";
     const hzText = item.hz.toFixed(2);
     const intervalText = Math.round(item.intervalMs) + " ms";
 
-    return '<span class="' + cls + '">' +
-      formatTimestampLink(item.prevTime) + ' -> ' + formatTimestampLink(item.time) + ' | ' +
-      hzText + ' Hz | ' + intervalText +
-      '</span>';
-  }).join("\n");
+    return [
+      '<span class="' + cls + '">' + formatTimestampLink(item.prevTime) + ' -> ' + formatTimestampLink(item.time),
+      hzText + ' Hz', intervalText + '</span>'
+    ];
+  })).join("\n");
 }
 
 function formatEpilepsyHighBpmItems(items) {
-  return items.map(item => {
+  return formatAlignedDetailRows(items.map(item => {
     const cls = item.level === "warn" ? "result-warn" : "ok";
     const bpmText = item.bpm.toFixed(3);
     const hzText = item.hz.toFixed(2);
 
-    return '<span class="' + cls + '">' +
-      formatTimestampLink(item.start) + ' - ' + formatTimestampLink(item.end) + ' | ' +
-      bpmText + ' BPM | ' + hzText + ' Hz' +
-      '</span>';
-  }).join("\n");
+    return [
+      '<span class="' + cls + '">' + formatTimestampLink(item.start) + ' - ' + formatTimestampLink(item.end),
+      bpmText + ' BPM', hzText + ' Hz</span>'
+    ];
+  })).join("\n");
 }

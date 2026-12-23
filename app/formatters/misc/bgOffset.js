@@ -89,26 +89,26 @@ function formatBgOffsetResult(results, t) {
     lines.push(t("bgExtensionNoIssues"));
   }
 
+  const extensionRows = [];
   for (const group of pngGroups) {
     const displayName = group.rows[0]?.bgFileName ?? group.normalizedFileName;
 
-    lines.push(
-      `<span class="result-warn">` +
-      `${escapeHtml(displayName)} | ${escapeHtml(t("bgOffsetPngWarning"))}` +
-      `</span>`
-    );
+    extensionRows.push([
+      `<span class="result-warn">${escapeHtml(displayName)}`,
+      `${escapeHtml(t("bgOffsetPngWarning"))}</span>`
+    ]);
   }
 
   for (const row of mismatchRows) {
-    lines.push(
-      `<span class="result-warn">` +
-      `${escapeHtml(row.bgFileName)} | ` +
+    extensionRows.push([
+      `<span class="result-warn">${escapeHtml(row.bgFileName)}`,
       `${escapeHtml(t("bgOffsetImageTypeMismatch"))}: ` +
       `${escapeHtml(formatBgImageType(row.imageType))} -> ` +
       `${escapeHtml(formatBgImageType(row.actualImageType))}` +
       `</span>`
-    );
+    ]);
   }
+  lines.push(...formatAlignedDetailRows(extensionRows));
 
   return lines.join("\n");
 }
@@ -122,7 +122,7 @@ function formatBgOffsetDetailGroups(rows, includeY, xMismatch, yMismatch) {
     groups.get(key).push(row);
   }
 
-  return [...groups.values()].map(items => {
+  const details = [...groups.values()].map(items => {
     const row = items[0];
     const diffNames = [...new Set(items.map(item => item.mapFileName))]
       .map(fileName => getDifficultyName(fileName)).join(", ");
@@ -130,10 +130,12 @@ function formatBgOffsetDetailGroups(rows, includeY, xMismatch, yMismatch) {
     const xHtml = formatBgTableCell(row.xOffset, 0, xWarning ? "warn" : null);
     const yHtml = formatBgTableCell(row.yOffset, 0, yMismatch ? "warn" : null);
 
-    return `${diffNames}\n` +
-      `File: ${escapeHtml(row.bgFileName)} | xOffset: ${xHtml}` +
-      (includeY ? ` | yOffset: ${yHtml}` : "");
-  }).join("\n\n");
+    const cells = [`File: ${escapeHtml(row.bgFileName)}`, `xOffset: ${xHtml}`];
+    if (includeY) cells.push(`yOffset: ${yHtml}`);
+    return { diffNames, cells };
+  });
+  const aligned = formatAlignedDetailRows(details.map(detail => detail.cells));
+  return details.map((detail, index) => `${detail.diffNames}\n${aligned[index]}`).join("\n\n");
 }
 
 function groupBgOffsetRows(rows) {
