@@ -47,12 +47,6 @@ const cases = [
   ["SampleSet", "SampleSet", "noSampleSetIssues", {
     timingIssues: [{ time: 1000, lineType: "green", field: "sampleIndex", sampleIndex: 2 }]
   }],
-  ["EpilepsyWarning", "EpilepsyWarning", "noEpilepsyWarningIssues", {
-    flashIssues: [{ prevTime: 1000, time: 1100, hz: 10, intervalMs: 100, level: "warn" }]
-  }],
-  ["EpilepsyWarning", "EpilepsyWarning", "noEpilepsyWarningIssues", {
-    bpmIssues: [{ start: 1000, end: 2000, bpm: 300, hz: 10, level: "warn" }]
-  }],
   ["KiaiSnap", "KiaiSnap", "noKiaiSnap", { results: [snap] }],
   ["KiaiSnap", "KiaiSnap", "noKiaiSnap", { wheelResults: [snap] }],
   ["Shift", "Shift", "noOffset", { results: [snap] }],
@@ -75,7 +69,7 @@ for (const lang of ["ja", "en"]) {
       const issueA = { ...clean("Futsuu"), ...issue };
       const issueB = { ...clean("Oni"), ...issue };
       const render = items => ctx[`formatMultiple${multiple}Results`](items, ctx.t);
-      const header = [normalA, normalB].map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ");
+      const header = [normalA, normalB].map(item => ctx.getDifficultyName(item)).join(", ");
       const cleanBlock = `${header}\n\n${ctx.escapeHtml(ctx.t(key))}`;
       const html = render([issueB, normalB, issueA, normalA]);
       assert.ok(html.includes(cleanBlock), html);
@@ -86,12 +80,12 @@ for (const lang of ["ja", "en"]) {
       }
       const detailArea = multiple === "Coordinate" ? html.split(ctx.formatSeparator())[1] : html;
       for (const item of [normalA, normalB]) {
-        assert.ok(!detailArea.includes(ctx.getDifficultyName(item)), "clean names must use the normal text color");
+        assert.ok(detailArea.includes(ctx.getDifficultyName(item)), "clean names must use the same blue style as issue names");
       }
-      assert.ok(detailArea.indexOf(cleanBlock) < detailArea.indexOf(ctx.getDifficultyName(issueA)));
+      assert.ok(detailArea.endsWith(cleanBlock), "clean diffs must follow all issue details");
       assert.ok(detailArea.indexOf(ctx.getDifficultyName(issueA)) < detailArea.indexOf(ctx.getDifficultyName(issueB)));
       assert.ok(render([normalB, normalA]).endsWith(cleanBlock));
-      assert.ok(render([normalA]).endsWith(`${ctx.escapeHtml(ctx.getDifficultyNameText(normalA))}\n\n${ctx.escapeHtml(ctx.t(key))}`));
+      assert.ok(render([normalA]).endsWith(`${ctx.getDifficultyName(normalA)}\n\n${ctx.escapeHtml(ctx.t(key))}`));
       if (multiple !== "Coordinate") {
         assert.equal(render([issueB, issueA]), [issueA, issueB]
           .map(item => ctx[`format${single}Result`](item, ctx.t)).join("\n\n"));
@@ -107,7 +101,7 @@ test("grouped headers preserve manual order, registered names, escaping, and inp
   ctx.window.__loadedDiffOrder = items.map(item => item.fileName).reverse();
   ctx.window.moddingHelperDifficultyNames = new Map([[items[2].fileName, '<Oni & "extra">']]);
   const html = ctx.formatMultipleDoubleSvResults(items, ctx.t);
-  assert.equal(html, items.toReversed().map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ") +
+  assert.equal(html, items.toReversed().map(item => ctx.getDifficultyName(item)).join(", ") +
     `\n\n${ctx.t("noDoubleSv")}`);
   assert.ok(html.includes('&lt;Oni &amp; &quot;extra&quot;&gt;'));
   assert.deepEqual(items.map(item => item.fileName), ["Kantan", "Futsuu", "Oni"].map(name => clean(name).fileName));
@@ -115,6 +109,65 @@ test("grouped headers preserve manual order, registered names, escaping, and inp
 
 const detached = { barlineTime: 1000, noteTime: 1001, barlineSpeed: 200, noteSpeed: 300, delta: 100 };
 const unapplied = { targetTime: 1000, greenTime: 1001, offset: 1 };
+const flashIssue = { prevTime: 1000, time: 1100, hz: 10, intervalMs: 100, level: "warn" };
+const bpmIssue = { start: 1000, end: 2000, bpm: 300, hz: 10, level: "ok" };
+
+for (const lang of ["ja", "en"]) {
+  for (const fields of [[], ["flashIssues"], ["bpmIssues"], ["flashIssues", "bpmIssues"]]) {
+    test(`${lang} Kiai flash displays shared notes once and groups by kind (${fields})`, () => {
+      const ctx = runtime(lang);
+      const normalA = clean("Kantan");
+      const normalB = clean("Muzukashii");
+      const issueA = clean("Futsuu");
+      const issueB = clean("Oni");
+      for (const field of fields) {
+        for (const item of [issueA, issueB]) {
+          item[field] = [field === "flashIssues" ? flashIssue : bpmIssue];
+        }
+      }
+      const render = items => ctx.formatMultipleEpilepsyWarningResults(items, ctx.t);
+      const html = render([issueB, normalB, issueA, normalA]);
+      const count = value => html.split(value).length - 1;
+      assert.equal(count(ctx.t("epilepsyWarningNotice")), fields.length ? 1 : 0);
+      assert.equal(count(ctx.t("epilepsyWarningToggleNote")), fields.length ? 1 : 0);
+      assert.ok(!html.includes(ctx.formatSeparator()), "no separator outside headings");
+      const cleanItems = fields.length ? [normalA, normalB] : [normalA, issueA, normalB, issueB];
+      const cleanBlock = cleanItems.map(item => ctx.getDifficultyName(item)).join(", ") +
+        `\n\n${ctx.t("noEpilepsyWarningIssues")}`;
+      assert.ok(html.endsWith(cleanBlock));
+      for (const item of cleanItems) assert.ok(html.includes(ctx.getDifficultyName(item)));
+      if (!fields.length) assert.equal(html, cleanBlock);
+      else assert.ok(html.startsWith(`<span class="note-subtext">${ctx.t("epilepsyWarningNotice")}</span>\n` +
+        `<span class="note-subtext">${ctx.t("epilepsyWarningToggleNote")}</span>`));
+
+      let previousEnd = -1;
+      for (const [field, key, expected] of [
+        ["flashIssues", "epilepsyKiaiFlashIssues",
+          '<span class="result-warn"><a class="timestamp-link" href="osu://edit/00:01:000">00:01:000</a> -> ' +
+          '<a class="timestamp-link" href="osu://edit/00:01:100">00:01:100</a> | 10.00 Hz | 100 ms</span>'],
+        ["bpmIssues", "epilepsyHighBpmKiaiIssues",
+          '<span class="ok"><a class="timestamp-link" href="osu://edit/00:01:000">00:01:000</a> - ' +
+          '<a class="timestamp-link" href="osu://edit/00:02:000">00:02:000</a> | 300.000 BPM | 10.00 Hz</span>']
+      ]) {
+        assert.equal(count(ctx.t(key)), fields.includes(field) ? 1 : 0);
+        if (!fields.includes(field)) continue;
+        assert.ok(!html.includes(ctx.formatSectionTitle(ctx.t(key))), "section labels must use normal-sized text");
+        const heading = html.indexOf(ctx.t(key));
+        const first = html.indexOf(`${ctx.getDifficultyName(issueA)}\n\n${expected}`, heading);
+        const second = html.indexOf(`${ctx.getDifficultyName(issueB)}\n\n${expected}`, heading);
+        assert.ok(heading > previousEnd && first > heading && second > first);
+        assert.ok(second < html.indexOf(cleanBlock));
+        previousEnd = second;
+      }
+      if (fields.length) {
+        const allIssues = render([issueB, issueA]);
+        assert.ok(!allIssues.includes(ctx.t("noEpilepsyWarningIssues")));
+      }
+      assert.equal(render([]), ctx.t("noOsuFiles"));
+    });
+  }
+}
+
 const sections = [
   ["Barline", "doubleBarlines", "barlineNoDoubleBarline", "formatBarlineDoubleBarlineLines",
     { barlineTime: 1000, redLineTime: 1000, clients: ["stable", "lazer"] }],
@@ -135,10 +188,18 @@ for (const lang of ["ja", "en"]) {
       items[3][field] = [issue];
       const render = values => ctx[`formatMultiple${multiple}Results`](values, ctx.t);
       const html = render(items);
-      const cleanHeader = [items[0], items[2]].map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ");
-      assert.ok(html.includes(`${cleanHeader}\n\n${ctx.t(key)}`));
+      const cleanHeader = [items[0], items[2]].map(item => ctx.getDifficultyName(item)).join(", ");
+      const cleanBlock = `${cleanHeader}\n\n${ctx.t(key)}`;
+      assert.ok(html.includes(cleanBlock));
+      const sectionStart = html.lastIndexOf(ctx.formatSeparator(), html.indexOf(cleanBlock)) + ctx.formatSeparator().length;
+      const nextSection = html.indexOf(ctx.formatSeparator(), sectionStart);
+      const sectionHtml = html.slice(sectionStart, nextSection < 0 ? undefined : nextSection).trimEnd();
+      assert.ok(sectionHtml.endsWith(cleanBlock), "each section must end with its clean diffs");
+      for (const item of [items[1], items[3]]) {
+        assert.ok(sectionHtml.indexOf(ctx.getDifficultyName(item)) < sectionHtml.indexOf(cleanBlock));
+      }
       for (const item of [items[0], items[2]]) {
-        assert.ok(!html.includes(ctx.getDifficultyName(item)), "clean names must use the normal text color");
+        assert.ok(html.includes(ctx.getDifficultyName(item)), "clean names must use the same blue style as issue names");
       }
       for (const item of [items[1], items[3]]) {
         const lines = lineFormatter ? ctx[lineFormatter](item, ctx.t)
@@ -146,9 +207,9 @@ for (const lang of ["ja", "en"]) {
         assert.ok(html.includes([ctx.getDifficultyName(item), ...lines].join("\n")));
       }
       // Unaffected sections must still group every difficulty together.
-      assert.ok(html.includes(items.map(item => ctx.escapeHtml(ctx.getDifficultyNameText(item))).join(", ")));
+      assert.ok(html.includes(items.map(item => ctx.getDifficultyName(item)).join(", ")));
       assert.ok(render([clean("Kantan"), clean("Oni")]).includes(
-        `[Kantan], [Oni]\n\n${ctx.t(key)}`));
+        `${ctx.getDifficultyName(clean("Kantan"))}, ${ctx.getDifficultyName(clean("Oni"))}\n\n${ctx.t(key)}`));
       assert.equal(render([]), ctx.t("noOsuFiles"));
     });
   }

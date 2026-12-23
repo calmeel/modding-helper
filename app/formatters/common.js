@@ -64,27 +64,27 @@ function formatSortedResults(results, formatter, t) {
     .join("\n\n");
 }
 
-/** 問題なしのDiffは最初の該当位置にまとめ、詳細はDiffごとに表示する。 */
+/** 問題なしのDiffは最後にまとめ、詳細はDiffごとに表示する。 */
 function formatGroupedNoIssueResults(results, formatter, t, isNoIssue, noIssueKey) {
   const sorted = sortResultsForDisplay(results);
   const cleanResults = sorted.filter(isNoIssue);
   const cleanSet = new Set(cleanResults);
-  let cleanShown = false;
   const blocks = [];
 
   for (const result of sorted) {
     if (!cleanSet.has(result)) {
       blocks.push(formatter(result, t));
-    } else if (!cleanShown) {
-      blocks.push(
-        cleanResults.map(item => escapeHtml(getDifficultyNameText(item))).join(", ") +
-        "\n\n" + escapeHtml(t(noIssueKey))
-      );
-      cleanShown = true;
     }
   }
 
+  if (cleanResults.length) blocks.push(formatNoIssueDiffGroup(cleanResults, t, noIssueKey));
+
   return blocks.join("\n\n");
+}
+
+function formatNoIssueDiffGroup(results, t, noIssueKey) {
+  return results.map(item => getDifficultyName(item)).join(", ") +
+    "\n\n" + escapeHtml(t(noIssueKey));
 }
 
 /** メイン画面とプレビューで共有する表示順。公開時は配列の差し替えも通知する。 */

@@ -1,77 +1,64 @@
-/** その他：てんかん警告 */
+/** その他：Kiaiフラッシュ */
 function formatMultipleEpilepsyWarningResults(results, t) {
   if (!results.length) {
     return t("noOsuFiles");
   }
 
-  return formatGroupedNoIssueResults(results, formatEpilepsyWarningResult, t,
-    result => !result.flashIssues?.length && !result.bpmIssues?.length,
-    "noEpilepsyWarningIssues");
+  const sorted = sortResultsForDisplay(results);
+  const cleanResults = sorted.filter(result =>
+    !result.flashIssues?.length && !result.bpmIssues?.length
+  );
+  const blocks = [];
+
+  if (cleanResults.length < sorted.length) {
+    blocks.push(
+      '<span class="note-subtext">' + escapeHtml(t("epilepsyWarningNotice")) + '</span>\n' +
+      '<span class="note-subtext">' + escapeHtml(t("epilepsyWarningToggleNote")) + '</span>'
+    );
+  }
+
+  for (const section of [
+    { key: "flashIssues", title: "epilepsyKiaiFlashIssues", format: formatEpilepsyFlashItems },
+    { key: "bpmIssues", title: "epilepsyHighBpmKiaiIssues", format: formatEpilepsyHighBpmItems }
+  ]) {
+    const issueResults = sorted.filter(result => result[section.key]?.length);
+    if (!issueResults.length) continue;
+
+    blocks.push(escapeHtml(t(section.title)));
+    for (const result of issueResults) {
+      blocks.push(getDifficultyName(result) + "\n\n" + section.format(result[section.key]));
+    }
+  }
+
+  if (cleanResults.length) {
+    blocks.push(formatNoIssueDiffGroup(cleanResults, t, "noEpilepsyWarningIssues"));
+  }
+
+  return blocks.join("\n\n");
 }
 
-function formatEpilepsyWarningResult(result, t) {
-  const lines = [];
+function formatEpilepsyFlashItems(items) {
+  return items.map(item => {
+    const cls = item.level === "warn" ? "result-warn" : "ok";
+    const hzText = item.hz.toFixed(2);
+    const intervalText = Math.round(item.intervalMs) + " ms";
 
-  lines.push(`${getDifficultyName(result.fileName)}`);
-  lines.push("");
+    return '<span class="' + cls + '">' +
+      formatTimestampLink(item.prevTime) + ' -> ' + formatTimestampLink(item.time) + ' | ' +
+      hzText + ' Hz | ' + intervalText +
+      '</span>';
+  }).join("\n");
+}
 
-  const flashIssues = result.flashIssues ?? [];
-  const bpmIssues = result.bpmIssues ?? [];
+function formatEpilepsyHighBpmItems(items) {
+  return items.map(item => {
+    const cls = item.level === "warn" ? "result-warn" : "ok";
+    const bpmText = item.bpm.toFixed(3);
+    const hzText = item.hz.toFixed(2);
 
-  if (!flashIssues.length && !bpmIssues.length) {
-    lines.push(t("noEpilepsyWarningIssues"));
-    return lines.join("\n");
-  }
-
-  lines.push(
-    `<span class="note-subtext">` +
-    `${t("epilepsyWarningNotice")}` +
-    `</span>`
-  );
-  lines.push(
-    `<span class="note-subtext">` +
-    `${t("epilepsyWarningToggleNote")}` +
-    `</span>`
-  );
-  lines.push("");
-
-  if (flashIssues.length) {
-    lines.push(t("epilepsyKiaiFlashIssues"));
-    lines.push("");
-
-    for (const item of flashIssues) {
-      const cls = item.level === "warn" ? "result-warn" : "ok";
-      const hzText = item.hz.toFixed(2);
-      const intervalText = `${Math.round(item.intervalMs)} ms`;
-
-      lines.push(
-        `<span class="${cls}">` +
-        `${formatTimestampLink(item.prevTime)} -> ${formatTimestampLink(item.time)} | ` +
-        `${hzText} Hz | ${intervalText}` +
-        `</span>`
-      );
-    }
-
-    lines.push("");
-  }
-
-  if (bpmIssues.length) {
-    lines.push(t("epilepsyHighBpmKiaiIssues"));
-    lines.push("");
-
-    for (const item of bpmIssues) {
-      const cls = item.level === "warn" ? "result-warn" : "ok";
-      const bpmText = item.bpm.toFixed(3);
-      const hzText = item.hz.toFixed(2);
-
-      lines.push(
-        `<span class="${cls}">` +
-        `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)} | ` +
-        `${bpmText} BPM | ${hzText} Hz` +
-        `</span>`
-      );
-    }
-  }
-
-  return lines.join("\n").trimEnd();
+    return '<span class="' + cls + '">' +
+      formatTimestampLink(item.start) + ' - ' + formatTimestampLink(item.end) + ' | ' +
+      bpmText + ' BPM | ' + hzText + ' Hz' +
+      '</span>';
+  }).join("\n");
 }
