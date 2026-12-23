@@ -208,11 +208,21 @@ function getGderTagRoles(report) {
   return rolesByTag;
 }
 
-function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
-  const normalized = words.map(word => word.trim().toLowerCase());
+const preparedMapperTagCategories = new WeakMap();
+
+function prepareMapperTagCategories(categories) {
+  if (preparedMapperTagCategories.has(categories)) return preparedMapperTagCategories.get(categories);
   const phrases = categories.flatMap(category => category.tags.map(tag => ({
     category, words: tag.toLowerCase().trim().split(/\s+/u),
   }))).sort((a, b) => b.words.length - a.words.length);
+  const prepared = { phrases, genrePhrases: phrases.filter(phrase => phrase.category.id === "genre") };
+  preparedMapperTagCategories.set(categories, prepared);
+  return prepared;
+}
+
+function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
+  const normalized = words.map(word => word.trim().toLowerCase());
+  const { phrases, genrePhrases } = prepareMapperTagCategories(categories);
   const matches = words.map(() => null);
   // Prefer the longest phrase; definition order resolves equal-length matches.
   for (let index = 0; index < words.length;) {
@@ -223,7 +233,7 @@ function matchMapperTagCategories(words, categories = MAPPER_TAG_CATEGORIES) {
   }
   // Keep website genre tokens green even inside a longer music-genre phrase.
   // Match whole adjacent words so, for example, electropop never matches pop.
-  for (const phrase of phrases.filter(phrase => phrase.category.id === "genre")) {
+  for (const phrase of genrePhrases) {
     for (let index = 0; index <= words.length - phrase.words.length; index++) {
       if (!phrase.words.every((word, offset) => normalized[index + offset] === word)) continue;
       phrase.words.forEach((word, offset) => {
@@ -247,6 +257,7 @@ function installMapperTagHighlightStyles() {
 }
 
 const highlightedMapperTagLinks = new Map();
+let mapperTagHighlightSnapshot = null;
 
 function clearMapperTagHighlight(link, { previousTitle, className, title }) {
   link.classList.remove(className);
@@ -260,7 +271,14 @@ function clearMapperTagHighlight(link, { previousTitle, className, title }) {
 function mountMapperTagHighlights(heading, gderReport = null) {
   // Keep the original links and search destinations intact.
   const links = heading ? [...heading.parentElement.querySelectorAll("a.beatmapset-info__link")] : [];
-  const categories = matchMapperTagCategories(links.map(link => link.textContent));
+  const texts = links.map(link => link.textContent);
+  const hrefs = links.map(link => link.getAttribute("href"));
+  const previous = mapperTagHighlightSnapshot;
+  if (previous && previous.heading === heading && previous.report === gderReport &&
+      links.length === previous.links.length && links.every((link, index) =>
+        link === previous.links[index] && texts[index] === previous.texts[index] && hrefs[index] === previous.hrefs[index])) return;
+  mapperTagHighlightSnapshot = { heading, links, texts, hrefs, report: gderReport };
+  const categories = matchMapperTagCategories(texts);
   const rolesByTag = getGderTagRoles(gderReport);
   const matches = new Map();
   links.forEach((link, index) => {

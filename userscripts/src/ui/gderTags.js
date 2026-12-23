@@ -121,6 +121,31 @@ function disposeGderUi() {
   gderUi.dialog.remove(); gderUi.button.remove(); gderUi = null;
 }
 
+let gderPageJsonSnapshot = { text: null, signature: "" };
+
+function getGderPageSignature(heading) {
+  const text = document.querySelector("#json-beatmapset")?.textContent || "";
+  if (text !== gderPageJsonSnapshot.text) {
+    let signature = text;
+    try {
+      const set = JSON.parse(text);
+      const identity = user => user && [user.id, user.username, user.is_deleted];
+      signature = JSON.stringify([set.id, set.user_id, identity(set.user),
+        set.related_users?.map(identity), set.tags, set.genre_id, set.genre, set.language_id, set.language, set.track_id,
+        set.beatmaps?.map(map => [map.id, map.user_id, map.owners?.map(identity)])]);
+    } catch { /* A missing or incomplete page JSON must not prevent DOM updates. */ }
+    gderPageJsonSnapshot = { text, signature };
+  }
+  const values = nodes => [...nodes].map(node => [node.textContent, node.getAttribute("href")]);
+  return JSON.stringify([
+    values(heading.parentElement.querySelectorAll("a.beatmapset-info__link")),
+    values(document.querySelectorAll(".beatmapset-info__row--half a.beatmapset-info__link")),
+    values(document.querySelectorAll(".beatmapset-header .beatmapset-mapping__user, .beatmapset-header__diff-extra a[href*='/users/']")),
+    document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "",
+    gderPageJsonSnapshot.signature,
+  ]);
+}
+
 function mountGderTags() {
   mountGenreLanguageSettings();
   const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
@@ -128,10 +153,7 @@ function mountGderTags() {
   if (!heading) mountMapperTagHighlights(null);
   if (!match) { disposeGderUi(); return; }
   if (!heading) { disposeGderUi(); return; }
-  const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
-    ...document.querySelectorAll(".beatmapset-info__row--half")]
-    .map(link => link.textContent).join("\n") + "\n" +
-    (document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "");
+  const signature = getGderPageSignature(heading);
   const currentReport = gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button) &&
     gderUi.signature === signature && !gderUi.loading && !gderUi.error ? gderUi.report : null;
   mountMapperTagHighlights(heading, currentReport);

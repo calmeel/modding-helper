@@ -36,6 +36,92 @@ const highlighted = f => f.links.map(link => link.classes.has('mh-fa-tag'));
 const gderResult = (role, required, optional = [], reason = null) => ({ role, reason,
   fields: { required: [{ tags: required }], optional: [{ tags: optional }] } });
 
+test('tag definitions are prepared once and reused for different visible words', () => {
+  const f = fixture([]);
+  let reads = 0;
+  const categories = [{ id: 'custom', get tags() { reads++; return ['LONG phrase', 'short']; } }];
+  assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(['long', 'phrase'], categories), c => c?.id), ['custom', 'custom']);
+  assert.deepEqual(Array.from(f.scope.matchMapperTagCategories(['other', 'short'], categories), c => c?.id ?? null), [null, 'custom']);
+  assert.equal(reads, 1, 'definition parsing and sorting should happen once per category list');
+});
+
+test('unchanged tags and report skip classification; edits, replacement elements and report changes update it', () => {
+  const f = fixture(['fa']);
+  let classifications = 0;
+  const original = f.scope.matchMapperTagCategories;
+  f.scope.matchMapperTagCategories = (...args) => { classifications++; return original(...args); };
+  f.mount(); f.mount(); f.mount();
+  assert.equal(classifications, 1);
+  f.links[0].textContent = 'rock';
+  f.mount();
+  assert.equal(classifications, 2);
+  assert.equal(f.links[0].getAttribute('title'), 'Genre');
+  const previousLink = f.links[0];
+  f.links[0] = { ...previousLink };
+  f.mount();
+  assert.equal(classifications, 3, 'same text on a replacement element must be decorated');
+  const report = { results: [gderResult('host', ['rock'])] };
+  f.mount(f.heading, report); f.mount(f.heading, report);
+  assert.equal(classifications, 4);
+  assert.equal(f.links[0].getAttribute('title'), 'Host username\nGenre');
+  f.mount();
+  assert.equal(classifications, 5);
+  assert.equal(f.links[0].getAttribute('title'), 'Genre');
+  f.mount(null); f.mount(null);
+  assert.equal(classifications, 6);
+});
+
+test('page signature tracks setting IDs, creator names and IDs, and page ownership data but ignores unrelated JSON', () => {
+  const f = fixture(['custom']);
+  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/ui/gderTags.js'), 'utf8'), f.scope);
+  const setting = { textContent: 'Setting', href: '/beatmapsets?g=1', getAttribute() { return this.href; } };
+  const creator = { textContent: 'Host', href: '/users/1', getAttribute() { return this.href; } };
+  const set = { id: 20, user_id: 1, user: { id: 1, username: 'Host' },
+    related_users: [{ id: 2, username: 'Guest' }], beatmaps: [{ id: 100, owners: [{ id: 2, username: 'Guest' }] }] };
+  const script = { textContent: JSON.stringify(set) };
+  f.scope.document.querySelector = selector => selector === '#json-beatmapset' ? script : null;
+  f.scope.document.querySelectorAll = selector => selector.includes('row--half') ? [setting] : [creator];
+  const signature = () => f.scope.getGderPageSignature(f.heading);
+  let previous = signature();
+  const changed = () => { const next = signature(); assert.notEqual(next, previous); previous = next; };
+  setting.href = '/beatmapsets?g=10'; changed();
+  creator.href = '/users/3'; changed();
+  creator.textContent = 'New Host'; changed();
+  set.beatmaps[0].owners[0].id = 4; script.textContent = JSON.stringify(set); changed();
+  set.related_users[0].username = 'Renamed Guest'; script.textContent = JSON.stringify(set); changed();
+  set.play_count = 100; script.textContent = JSON.stringify(set);
+  assert.equal(signature(), previous, 'unrelated counters must not trigger another check');
+});
+
+test('page remount skips checks for unchanged input and refreshes on settings or creator changes', () => {
+  const f = fixture(['fa']);
+  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/src/ui/gderTags.js'), 'utf8'), f.scope);
+  const setting = { textContent: 'Same name', href: '/beatmapsets?l=1', getAttribute() { return this.href; } };
+  const creator = { textContent: 'Host', href: '/users/1', getAttribute() { return this.href; } };
+  f.heading.contains = () => true;
+  f.scope.testHeading = f.heading;
+  f.scope.document.querySelector = () => null;
+  f.scope.document.querySelectorAll = selector => selector.includes('row--half') ? [setting] : [creator];
+  let refreshes = 0;
+  f.scope.refreshGderTags = state => { refreshes++; state.loading = true; };
+  vm.runInContext(`
+    mountGenreLanguageSettings = () => {};
+    findGderTagsHeading = () => testHeading;
+    gderUi = { setId: 20, button: {}, signature: getGderPageSignature(testHeading), report: null };
+  `, f.scope);
+  f.scope.mountGderTags(); f.scope.mountGderTags();
+  assert.equal(refreshes, 0);
+  setting.href = '/beatmapsets?l=3';
+  f.scope.mountGderTags(); f.scope.mountGderTags();
+  assert.equal(refreshes, 1);
+  creator.textContent = 'Renamed Host';
+  f.scope.mountGderTags(); f.scope.mountGderTags();
+  assert.equal(refreshes, 2);
+  creator.href = '/users/2';
+  f.scope.mountGderTags();
+  assert.equal(refreshes, 3);
+});
+
 test('GDer colours only current-mapset required and optional tokens and deduplicates role titles', () => {
   for (const language of ['ja', 'en']) {
     const f = fixture(['host_tag', 'GUEST_TAG', 'shared', 'optional', 'foreign', 'guest_tag_extra'], language);
@@ -157,7 +243,7 @@ test('page remount keeps current GDer highlights but discards them when visible 
     document.querySelectorAll = () => [];
     document.querySelector = () => null;
     refreshGderTags = () => {};
-    gderUi = { setId: 20, button: {}, signature: 'custom\\n', report: testReport };
+    gderUi = { setId: 20, button: {}, signature: getGderPageSignature(testHeading), report: testReport };
     mountGderTags();
     mountGderTags();
   `, f.scope);
@@ -505,7 +591,7 @@ test('page mount refreshes highlights before the existing UI early return and cl
     testHeading.contains = () => true;
     document.querySelectorAll = () => [];
     document.querySelector = () => null;
-    gderUi = { setId: 20, button: {}, signature: 'fa\\n' };
+    gderUi = { setId: 20, button: {}, signature: getGderPageSignature(testHeading) };
     disposeGderUi = () => { gderUi = null; };
     mountGderTags();
   `, f.scope);

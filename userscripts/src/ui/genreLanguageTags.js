@@ -1,9 +1,16 @@
 // osu-web's metadata links encode the current setting as g/l, regardless of locale.
+let genreLanguageSettingsSnapshot = null;
+
 function mountGenreLanguageSettings() {
   const className = "mh-unspecified-setting";
   const onBeatmapset = /^\/beatmapsets\/\d+\/?$/.test(location.pathname);
-  const links = document.querySelectorAll(
-    `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`);
+  const links = [...document.querySelectorAll(
+    `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`)];
+  const hrefs = links.map(link => link.href);
+  const previous = genreLanguageSettingsSnapshot;
+  if (previous && previous.onBeatmapset === onBeatmapset && links.length === previous.links.length &&
+      links.every((link, index) => link === previous.links[index] && hrefs[index] === previous.hrefs[index])) return;
+  genreLanguageSettingsSnapshot = { onBeatmapset, links, hrefs };
   for (const link of links) {
     let unspecified = false;
     if (onBeatmapset && link.closest(".beatmapset-info__half-entry")) {
