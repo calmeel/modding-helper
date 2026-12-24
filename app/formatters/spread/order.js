@@ -29,7 +29,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   const widths = {
     order: Math.max(visibleWidth(headers.order), ...rows.map(r => visibleWidth(r.order))),
     // 操作部品は枠・余白・ドロップダウン矢印の分も列幅に含める。
-    move: Math.max(visibleWidth(headers.move), visibleWidth("↑ ↓") + 2),
+    move: Math.max(visibleWidth(headers.move), visibleWidth("↑ ↓") + 4),
     diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
     category: Math.max(visibleWidth(headers.category), ...rows.map(r => visibleWidth(r.categoryLabel) + 3)),
     estimated: Math.max(visibleWidth(headers.estimated), ...rows.map(r => visibleWidth(r.estimated)))

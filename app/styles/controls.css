@@ -65,8 +65,27 @@
   background: rgba(255, 107, 107, 0.1);
 }
 
+/* Match full-width fallback glyphs to two Consolas cells (0.55em each). */
+@font-face {
+  font-family: "Modding Helper CJK";
+  src: local("Meiryo");
+  size-adjust: 110%;
+}
+
+@font-face {
+  font-family: "Modding Helper CJK Fallback";
+  src: local("Yu Gothic UI");
+  size-adjust: 110%;
+}
+
+@font-face {
+  font-family: "Modding Helper Emoji";
+  src: local("Segoe UI Emoji");
+  size-adjust: 80%;
+}
+
 pre {
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: Consolas, "Modding Helper CJK", "Modding Helper CJK Fallback", "Modding Helper Emoji", monospace;
 }
 
 .tab-visibility-settings {

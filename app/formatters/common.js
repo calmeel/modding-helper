@@ -178,10 +178,34 @@ function escapeHtml(text) {
     .replaceAll("'", "&#039;");
 }
 
+const visualWidthSegments = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** 等幅テキストの列数。結合文字は基底文字に含め、欧文・記号は1列、全角文字は2列。 */
 function visibleWidth(text) {
-  return [...String(text)].reduce((sum, ch) => {
-    return sum + (/[^\x00-\xff†‘’≥∞]/.test(ch) ? 2 : 1);
-  }, 0);
+  let width = 0;
+  for (const { segment } of visualWidthSegments.segment(String(text).normalize("NFC"))) {
+    // Emoji sequences (ZWJ, skin tones, flags and keycaps) occupy one wide cell.
+    if (/\p{Emoji_Presentation}|\p{Regional_Indicator}|\u20e3/u.test(segment) ||
+        (/\p{Extended_Pictographic}/u.test(segment) && segment.includes("\ufe0f"))) {
+      width += 2;
+      continue;
+    }
+    for (const ch of segment) {
+      if (/[\p{Mark}\p{Default_Ignorable_Code_Point}\p{Control}]/u.test(ch)) continue;
+      const code = ch.codePointAt(0);
+      const wide =
+        (code >= 0x1100 && code <= 0x115f) || code === 0x2329 || code === 0x232a ||
+        (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||
+        (code >= 0xa960 && code <= 0xa97c) || (code >= 0xac00 && code <= 0xd7a3) ||
+        (code >= 0xf900 && code <= 0xfaff) || (code >= 0xfe10 && code <= 0xfe19) ||
+        (code >= 0xfe30 && code <= 0xfe6f) || (code >= 0xff01 && code <= 0xff60) ||
+        (code >= 0xffe0 && code <= 0xffe6) || (code >= 0x16fe0 && code <= 0x18dff) ||
+        (code >= 0x1aff0 && code <= 0x1b2ff) || (code >= 0x1f200 && code <= 0x1f2ff) ||
+        (code >= 0x20000 && code <= 0x3fffd);
+      width += wide ? 2 : 1;
+    }
+  }
+  return width;
 }
 
 function padEndVisual(text, width) {

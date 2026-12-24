@@ -16,13 +16,13 @@
       }
 
       pre {
-        font-family: "Consolas", "Meiryo", "Yu Gothic UI", monospace !important;
+        font-family: "Consolas", "Modding Helper CJK", "Modding Helper CJK Fallback", "Modding Helper Emoji", monospace !important;
       }
 
       /* <code>（タグ候補等）も pre と同じフォントに揃える
          （既定の Consolas のみだと日本語がシステム既定の旧 monospace になるため） */
       code {
-        font-family: "Consolas", "Meiryo", "Yu Gothic UI", monospace !important;
+        font-family: "Consolas", "Modding Helper CJK", "Modding Helper CJK Fallback", "Modding Helper Emoji", monospace !important;
       }
 
       /* Chromium既定色ではなく、Electronテーマに合わせたキーボード用リング。 */
