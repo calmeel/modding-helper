@@ -291,7 +291,7 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
     min: "Min px/s",
     max: "Max px/s",
     p90: "90% px/s",
-    delta: "Delta",
+    delta: "Max - Min (px/s)",
     ratio: "Ratio",
     sv: "SV range",
     sm: "SliderMultiplier",
@@ -406,7 +406,7 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
 
       return [
         `<span class="result-warn">${formatTimestampLink(change.fromTime)} -> ${formatTimestampLink(change.toTime)}`,
-        formatResultCell(`${speedText} px/s`, 0, t), formatResultCell(`Δ ${deltaText}`, 0, t),
+        formatResultCell(`${speedText} px/s`, 0, t), formatResultCell(`Δ Scroll ${deltaText} px/s`, 0, t),
         formatResultCell(ratioText, 0, t), `${change.gapMs} ms</span>`
       ];
     });
@@ -532,7 +532,7 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results, t) {
     diff: "Diff",
     before: "Before",
     after: "After",
-    delta: "Δ px/s",
+    delta: "Δ Scroll (px/s)",
     interval: "Note Interval"
   };
 
@@ -618,7 +618,7 @@ function formatSpreadScrollChangeConsistencyTable(group, results, t) {
 
   const headers = {
     diff: "Diff",
-    delta: "Δ px/s",
+    delta: "Δ Scroll (px/s)",
     speed: "Speed Multiplier",
     interval: "Note Interval"
   };

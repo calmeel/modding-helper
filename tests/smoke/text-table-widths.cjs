@@ -16,7 +16,8 @@ const source = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = ["app/i18n.js", "app/formatters/common.js", "checks/spread/difficulty.js",
   "checks/spread/scrollSpeedCheck.js", "app/formatters/spread/order.js",
   "app/formatters/spread/scroll.js", "app/formatters/misc/file.js", "app/formatters/kiai/compare.js",
-  "app/formatters/misc/earlyNote.js", "app/formatters/sv/sliderSettings.js", "app/formatters/volume/compare.js"];
+  "app/formatters/misc/earlyNote.js", "app/formatters/sv/sliderSettings.js", "app/formatters/volume/compare.js",
+  "checks/sv/barlineCheck.js", "app/formatters/sv/barline.js", "app/formatters/sv/unappliedSv.js"];
 
 function renderAndMeasure() {
   const names = ["Kantan", "Δ–— Ω ё Ł", "e\u0301 Oni", "日本語の難易度", "ｶﾝﾀﾝ", "👩‍💻 Oni"];
@@ -50,6 +51,22 @@ function renderAndMeasure() {
     ["Scroll speed: data and calculation errors", formatSpreadScrollSpeedSummaryTable([
       { fileName: "[Kantan].osu", scrollSpeed: { sliderMultiplier: 1.4, summary: null, summaryUnavailableReason: "noObjects" } },
       { fileName: "[Oni].osu", scrollSpeed: { sliderMultiplier: 1.4, summary: null, summaryUnavailableReason: "timingUnavailable" } }
+    ], t)],
+    ["Rapid scroll change labels", formatSpreadRapidScrollChanges([
+      { fileName: "[Kantan].osu", scrollSpeed: { rapidChanges: [
+        { fromTime: 1000, toTime: 1001, beforeSpeed: 100, afterSpeed: 300, delta: 200, absDelta: 200, ratio: 3, gapMs: 1 },
+        { fromTime: 2000, toTime: 2100, beforeSpeed: 1200, afterSpeed: 2000, delta: 800, absDelta: 800, ratio: 1.67, gapMs: 100 }
+      ] } }
+    ], t)],
+    ["Barline scroll difference labels", formatBarlineNoteBarlineSeparationLines({ detachedBarlines: [
+      { barlineTime: 1000, noteTime: 1001, barlineSpeed: 20, noteSpeed: 25, delta: 5, clients: ["stable"] },
+      { barlineTime: 2000.25, noteTime: 2001, barlineSpeed: 200.25, noteSpeed: 300.5, delta: 100.25, clients: ["stable", "lazer"] }
+    ] }, t).join("\n")],
+    ["Unapplied SV difference labels", formatMultipleUnappliedSvResults([
+      { fileName: "[Oni].osu", barlineIssues: [], noteIssues: [
+        { targetType: "note", targetTime: 1000, greenTime: 1001, offset: 1, targetGreenLine: { beatLength: -100 }, greenLine: { beatLength: -80 } },
+        { targetType: "note", targetTime: 2000.25, greenTime: 2012, offset: 11.75, targetGreenLine: { beatLength: -50 }, greenLine: { beatLength: -100 } }
+      ] }
     ], t)]
   ];
   for (const [title, html] of cases) {

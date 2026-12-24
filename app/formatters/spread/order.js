@@ -296,9 +296,9 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
   const headers = {
     diff: "Diff",
     od: "OD",
-    odDelta: "Delta OD",
+    odDelta: "Δ OD",
     hp: "HP",
-    hpDelta: "Delta HP",
+    hpDelta: "Δ HP",
     rule: "Rule",
     status: "Status"
   };
@@ -449,7 +449,7 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
   const headers = {
     diff: "Diff",
     notes: "Notes",
-    delta: "Delta prev",
+    delta: "Δ Notes",
     ratio: "Ratio",
     status: "Status"
   };
