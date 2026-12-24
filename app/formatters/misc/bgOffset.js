@@ -234,7 +234,7 @@ function formatBgOffsetTable(rows, t) {
       `${formatBgTableCell(actualText, widths.actual, row.imageTypeMismatch ? "warn" : null)} | ` +
       `${formatBgTableCell(row.xOffset, widths.xOffset, xWarning ? "warn" : null, true)} | ` +
       `${formatBgTableCell(row.yOffset, widths.yOffset, yWarning ? "warn" : null, true)} | ` +
-      `${formatBgTableCell(status, widths.status, level)}`
+      `${formatStatusCell(status, widths.status, level)}`
     );
   }
 

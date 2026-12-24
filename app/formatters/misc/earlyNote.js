@@ -37,37 +37,21 @@ function formatEarlyNoteSummaryTable(results, t) {
   const rows = results.map(result => {
     const diff = getDifficultyNameText(result.fileName);
 
-    const firstNote =
-      result.firstHitTime === null
-        ? "N/A"
-        : msToTimestamp(result.firstHitTime);
+    const noTarget = result.level === "none" && result.firstHitTime === null;
+    const calculate = (value, format) => noTarget ? "-"
+      : formatResultNumber(value, t, format, "resultCalculationError");
+    const firstNote = noTarget ? "-" : formatResultNumber(result.firstHitTime, t, msToTimestamp);
+    const bpm = calculate(result.bpm, value => value.toFixed(3));
+    const sv = calculate(result.sv, value => value.toFixed(3));
+    const visibleTime = calculate(result.visibleTime, value => `${Math.round(value)} ms`);
+    const position = calculate(result.positionPercent, value => `${value.toFixed(1)}%`);
 
-    const bpm =
-      result.bpm === null
-        ? "N/A"
-        : result.bpm.toFixed(3);
-
-    const sv =
-      result.sv === null
-        ? "N/A"
-        : result.sv.toFixed(3);
-
-    const visibleTime =
-      result.visibleTime === null
-        ? "N/A"
-        : `${Math.round(result.visibleTime)} ms`;
-
-    const position =
-      result.positionPercent === null
-        ? "N/A"
-        : `${result.positionPercent.toFixed(1)}%`;
-
-    const status =
+    const status = noTarget ? "-" : getResultValueError([firstNote, bpm, sv, visibleTime, position], t) ?? (
       result.level === "error"
         ? t("summaryError")
         : result.level === "warn"
           ? t("summaryWarning")
-          : "OK";
+          : "OK");
 
     return {
       result,
@@ -110,7 +94,7 @@ function formatEarlyNoteSummaryTable(results, t) {
     `${padStartVisual(headers.sv, widths.sv)} | ` +
     `${padStartVisual(headers.visibleTime, widths.visibleTime)} | ` +
     `${padStartVisual(headers.position, widths.position)} | ` +
-    `${padStartVisual(headers.status, widths.status)}`
+    `${padEndVisual(headers.status, widths.status)}`
   );
 
   lines.push(
@@ -128,22 +112,15 @@ function formatEarlyNoteSummaryTable(results, t) {
       getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
-    const statusPadded = padStartVisual(row.status, widths.status);
-
-    const statusText =
-      row.result.level === "error"
-        ? `<span class="result-error">${escapeHtml(statusPadded)}</span>`
-        : row.result.level === "warn"
-          ? `<span class="result-warn">${escapeHtml(statusPadded)}</span>`
-          : `<span class="ok">${escapeHtml(statusPadded)}</span>`;
+    const statusText = formatResultCell(row.status, widths.status, t, row.result.level);
 
     lines.push(
       `${diffText} | ` +
-      `${padStartVisual(row.firstNote, widths.firstNote)} | ` +
-      `${padStartVisual(row.bpm, widths.bpm)} | ` +
-      `${padStartVisual(row.sv, widths.sv)} | ` +
-      `${padStartVisual(row.visibleTime, widths.visibleTime)} | ` +
-      `${padStartVisual(row.position, widths.position)} | ` +
+      `${formatResultCell(row.firstNote, widths.firstNote, t, null, true)} | ` +
+      `${formatResultCell(row.bpm, widths.bpm, t, null, true)} | ` +
+      `${formatResultCell(row.sv, widths.sv, t, null, true)} | ` +
+      `${formatResultCell(row.visibleTime, widths.visibleTime, t, null, true)} | ` +
+      `${formatResultCell(row.position, widths.position, t, null, true)} | ` +
       `${statusText}`
     );
   }
@@ -169,7 +146,7 @@ function formatEarlyNoteIssueDetail(result, t) {
     lines.push(
       `<span class="${cls}">${escapeHtml(t("earlyNoteBeforeFirstRedLine"))}</span>`
     );
-    lines.push(`${t("earlyNotePosition")}: N/A`);
+    lines.push(`${t("earlyNotePosition")}: ${formatResultCell(t("resultCalculationError"), 0, t)}`);
     lines.push("");
     lines.push(
       `<span class="${cls}">${escapeHtml(t("earlyNoteRecommendation"))}</span>`
@@ -179,9 +156,9 @@ function formatEarlyNoteIssueDetail(result, t) {
   }
 
   const positionText =
-    result.positionPercent === null
-      ? "N/A"
-      : `${t("earlyNotePositionSuffix")} ${result.positionPercent.toFixed(1)}%`;
+    Number.isFinite(result.positionPercent)
+      ? `${t("earlyNotePositionSuffix")} ${result.positionPercent.toFixed(1)}%`
+      : formatResultCell(t("resultCalculationError"), 0, t);
 
   lines.push(
     `<span class="${cls}">${t("earlyNotePosition")}: ${positionText}</span>`

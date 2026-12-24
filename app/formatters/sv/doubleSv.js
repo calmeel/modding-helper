@@ -27,8 +27,9 @@ function formatDoubleSvResult(result, t) {
     return group.items.map(item => ({
       time: item.time,
       count: counts.get(item.time),
-      svText: `SV x${formatSvValue(item.beatLength)}`,
-      volumeText: `vol ${item.volume}`
+      svText: formatSvValue(item.beatLength) === "N/A"
+        ? t("resultCalculationError") : `SV x${formatSvValue(item.beatLength)}`,
+      volumeText: `vol ${formatResultNumber(item.volume, t)}`
     }));
   });
   const allItems = rowGroups.flat();
@@ -67,8 +68,8 @@ function formatDoubleSvResult(result, t) {
       lines.push(
         `<span class="${item.count > 1 ? "result-error" : "result-warn"}">` +
         `${timeText}${timePadding} | ` +
-        `${padEndVisual(svText, svWidth)} | ` +
-        `${padEndVisual(volumeText, volumeWidth)}${message}</span>`
+        `${formatResultCell(svText, svWidth, t)} | ` +
+        `${formatResultCell(volumeText, volumeWidth, t)}${message}</span>`
       );
     }
 

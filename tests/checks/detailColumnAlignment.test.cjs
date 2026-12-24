@@ -54,6 +54,17 @@ test("column padding counts rendered text, preserves HTML, and treats literal pi
 });
 
 for (const lang of ["ja", "en"]) {
+  test(`${lang} preview OK is gray while warning details retain yellow delimiters and wording`, () => {
+    const ctx = runtime(lang);
+    const ok = ctx.formatPreviewPointSingleResult({ previewTime: 1000, snap: "1/1", diff: 0, level: "ok" }, ctx.t);
+    assert.ok(ok.includes('<span class="ok">OK</span>'));
+    const warn = ctx.formatPreviewPointSingleResult({ previewTime: 1000, snap: "1/3", diff: -4, level: "warn",
+      supplementalSnaps: [{ snap: "1/32", diff: -1 }] }, ctx.t);
+    assert.match(warn, /^<span class="result-warn">.* \| 1\/3 snap \| -4 ms \| /);
+    assert.ok(warn.includes(ctx.t("previewPointSnapWarning")));
+    assert.ok(!warn.includes('class="ok"'));
+  });
+
   test(`${lang} unapplied SV aligns varying SV values, offsets, client names and fractional times`, () => {
     const ctx = runtime(lang);
     for (const targetType of ["note", "barline"]) {

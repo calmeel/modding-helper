@@ -64,20 +64,20 @@ function formatBarlineDoubleBarlineLines(result, t) {
           .replace(
             "{gap}",
             formatBarlinePreciseNumber(
-              Math.abs(item.redLineTime - item.barlineTime)
+              Math.abs(item.redLineTime - item.barlineTime), t
             )
           );
     const timestamps = isSameTime
-      ? formatBarlineTimestampLink(item.barlineTime)
-      : `${formatBarlineTimestampLink(item.barlineTime)} -> ` +
-        `${formatBarlineTimestampLink(item.redLineTime)}`;
+      ? formatBarlineTimestampLink(item.barlineTime, t)
+      : `${formatBarlineTimestampLink(item.barlineTime, t)} -> ` +
+        `${formatBarlineTimestampLink(item.redLineTime, t)}`;
     const classAttribute = isBothClients
       ? ` class="result-error"`
       : "";
 
     return [
       `<span${classAttribute}>${formatBarlineClientScope(item, t)}${timestamps}`,
-      `${escapeHtml(message)}</span>`
+      `${formatResultCell(message, 0, t)}</span>`
     ];
   }));
 }
@@ -89,7 +89,7 @@ function formatBarlineNegativeStartWarningLines(result, t) {
 
   return formatAlignedDetailRows(result.negativeStartBarlineWarnings.map(item => [
     `<span class="result-warn">${formatBarlineClientScope(item, t)}` +
-      formatBarlineTimestampLink(item.nextRedLineTime),
+      formatBarlineTimestampLink(item.nextRedLineTime, t),
     `${escapeHtml(t(item.stableLazerMessageKey))}</span>`
   ]));
 }
@@ -124,18 +124,18 @@ function getBarlineDetachedBarlineCells(item, t) {
   return [
     `<span class="result-warn">` +
     `${formatBarlineClientScope(item, t)}` +
-    `${formatBarlineTimestampLink(item.barlineTime)} ` +
-    `${escapeHtml(t("barlineGeneratedBarline"))}: ${formatBarlineSpeed(item.barlineSpeed)} px/s`,
+    `${formatBarlineTimestampLink(item.barlineTime, t)} ` +
+    `${escapeHtml(t("barlineGeneratedBarline"))}: ${formatBarlineSpeed(item.barlineSpeed, t)} px/s`,
     `${formatTimestampLink(item.noteTime)} ` +
-    `${escapeHtml(objectLabel)}: ${formatBarlineSpeed(item.noteSpeed)} px/s`,
-    `${escapeHtml(t("barlineDelta"))}: ${deltaSign}${formatBarlineSpeed(item.delta)} px/s` +
+    `${escapeHtml(objectLabel)}: ${formatBarlineSpeed(item.noteSpeed, t)} px/s`,
+    `${escapeHtml(t("barlineDelta"))}: ${deltaSign}${formatBarlineSpeed(item.delta, t)} px/s` +
     `</span>`
   ];
 }
 
-function formatBarlineSpeed(value) {
-  if (!Number.isFinite(value)) return "N/A";
-  return (Math.round(value * 100) / 100).toString();
+function formatBarlineSpeed(value, t) {
+  return formatResultCell(formatResultNumber(value, t,
+    number => (Math.round(number * 100) / 100).toString(), "resultCalculationError"), 0, t);
 }
 
 function formatBarlineClientScope(item, t) {
@@ -155,8 +155,8 @@ function formatBarlineClientScope(item, t) {
   return `[${labels.join(", ")}] `;
 }
 
-function formatBarlineTimestampLink(time) {
-  if (!Number.isFinite(time)) return "N/A";
+function formatBarlineTimestampLink(time, t) {
+  if (!Number.isFinite(time)) return formatResultCell(t("resultCalculationError"), 0, t);
 
   const integerTime = Math.trunc(time);
   const link = formatTimestampLink(integerTime);
@@ -167,10 +167,9 @@ function formatBarlineTimestampLink(time) {
   }
 
   const sign = fraction > 0 ? "+" : "";
-  return `${link} (${sign}${formatBarlinePreciseNumber(fraction)} ms)`;
+  return `${link} (${sign}${formatBarlinePreciseNumber(fraction, t)} ms)`;
 }
 
-function formatBarlinePreciseNumber(value) {
-  if (!Number.isFinite(value)) return "N/A";
-  return (Math.round(value * 1000) / 1000).toString();
+function formatBarlinePreciseNumber(value, t) {
+  return formatResultNumber(value, t, number => (Math.round(number * 1000) / 1000).toString(), "resultCalculationError");
 }

@@ -195,7 +195,7 @@ function getPreviewPointResultCells(item, t) {
     `<span class="${levelClass}">${formatTimestampLink(item.previewTime)}`,
     item.snap ? `${item.snap} snap` : "-", diffText
   ];
-  if (item.level !== "warn") cells.push(escapeHtml(t("sourceOk")));
+  if (item.level !== "warn") cells.push(formatStatusCell(t("sourceOk")));
   if (note) cells.push(escapeHtml(note));
   else if (item.level === "warn") cells.push(escapeHtml(t("previewPointSnapWarning")));
   cells[cells.length - 1] += (supplemental ? ` ${escapeHtml(supplemental)}` : "") + "</span>";

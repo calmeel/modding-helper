@@ -224,8 +224,8 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     const prev = sortedResults[index - 1];
 
     const diff = getDifficultyNameText(result.fileName);
-    const od = formatSpreadValue(result.od);
-    const hp = formatSpreadValue(result.hp);
+    const od = formatResultNumber(result.od, t);
+    const hp = formatResultNumber(result.hp, t);
 
     const category = getSpreadEffectiveCategory(result, manualCategories);
     const rule = formatSpreadOdHpRuleText(category, t);
@@ -242,6 +242,12 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
         hpDelta = result.hp - prev.hp;
       }
     }
+
+    const deltaText = (value, current, previous) => !prev ? "-"
+      : current === null || current === undefined || previous === null || previous === undefined
+        ? t("resultDataUnavailable") : formatResultNumber(value, t, formatSpreadDelta);
+    const odDeltaText = deltaText(odDelta, result.od, prev?.od);
+    const hpDeltaText = deltaText(hpDelta, result.hp, prev?.hp);
 
     const ruleLevel = getSpreadOdHpLevel(result, manualCategories);
     const odLevel = getSpreadOdLevel(result, manualCategories);
@@ -264,7 +270,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
         ? "warn"
         : "ok";
 
-    const status = formatSpreadOdHpStatus(statusLevel, t);
+    const status = getResultValueError([od, hp, odDeltaText, hpDeltaText], t) ?? formatSpreadOdHpStatus(statusLevel, t);
 
     return {
       result,
@@ -273,6 +279,8 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
       hp,
       odDelta,
       hpDelta,
+      odDeltaText,
+      hpDeltaText,
       category,
       rule,
       ruleLevel,
@@ -298,9 +306,9 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
   const widths = {
     diff: Math.max(visibleWidth(headers.diff), ...rows.map(r => visibleWidth(r.diff))),
     od: Math.max(visibleWidth(headers.od), ...rows.map(r => visibleWidth(r.od))),
-    odDelta: Math.max(visibleWidth(headers.odDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.odDelta)))),
+    odDelta: Math.max(visibleWidth(headers.odDelta), ...rows.map(r => visibleWidth(r.odDeltaText))),
     hp: Math.max(visibleWidth(headers.hp), ...rows.map(r => visibleWidth(r.hp))),
-    hpDelta: Math.max(visibleWidth(headers.hpDelta), ...rows.map(r => visibleWidth(formatSpreadDelta(r.hpDelta)))),
+    hpDelta: Math.max(visibleWidth(headers.hpDelta), ...rows.map(r => visibleWidth(r.hpDeltaText))),
     rule: Math.max(visibleWidth(headers.rule), ...rows.map(r => visibleWidth(r.rule))),
     status: Math.max(visibleWidth(headers.status), ...rows.map(r => visibleWidth(r.status)))
   };
@@ -315,7 +323,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     `${padStartVisual(headers.hp, widths.hp)} | ` +
     `${padStartVisual(headers.hpDelta, widths.hpDelta)} | ` +
     `${padEndVisual(headers.rule, widths.rule)} | ` +
-    `${padStartVisual(headers.status, widths.status)}`
+    `${padEndVisual(headers.status, widths.status)}`
   );
 
   // 区切り線：1回だけ
@@ -334,21 +342,21 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     const diffText = getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
-    const odText = padStartVisual(row.od, widths.od);
-    const odDeltaText = padStartVisual(formatSpreadDelta(row.odDelta), widths.odDelta);
-    const hpText = padStartVisual(row.hp, widths.hp);
-    const hpDeltaText = padStartVisual(formatSpreadDelta(row.hpDelta), widths.hpDelta);
+    const odText = formatResultCell(row.od, widths.od, t, row.odLevel, true);
+    const odDeltaText = formatResultCell(row.odDeltaText, widths.odDelta, t, row.odDeltaLevel, true);
+    const hpText = formatResultCell(row.hp, widths.hp, t, row.hpLevel, true);
+    const hpDeltaText = formatResultCell(row.hpDeltaText, widths.hpDelta, t, row.hpDeltaLevel, true);
     const ruleText = padEndVisual(row.rule, widths.rule);
-    const statusText = padStartVisual(row.status, widths.status);
+    const statusText = formatResultCell(row.status, widths.status, t, row.statusLevel);
 
     lines.push(
       `${diffText} | ` +
-      `${wrapSpreadLevel(odText, row.odLevel)} | ` +
-      `${wrapSpreadLevel(odDeltaText, row.odDeltaLevel)} | ` +
-      `${wrapSpreadLevel(hpText, row.hpLevel)} | ` +
-      `${wrapSpreadLevel(hpDeltaText, row.hpDeltaLevel)} | ` +
+      `${odText} | ` +
+      `${odDeltaText} | ` +
+      `${hpText} | ` +
+      `${hpDeltaText} | ` +
       `${wrapSpreadLevel(ruleText, row.ruleLevel)} | ` +
-      `${wrapSpreadLevel(statusText, row.statusLevel)}`
+      statusText
     );
   }
 
@@ -362,20 +370,21 @@ function sortSpreadResults(results) {
   return sortResultsForDisplay(results, []);
 }
 
-function formatSpreadValue(value) {
-  return value === null || value === undefined ? "N/A" : String(value);
+function formatSpreadValue(value, t) {
+  return formatResultNumber(value, t);
 }
 
 function formatSpreadDelta(delta) {
-  if (delta === null || delta === undefined) return "N/A";
+  if (delta === null || delta === undefined) return "-";
 
   const rounded = Math.round(delta * 100) / 100;
   const text = Number.isInteger(rounded) ? String(rounded) : String(rounded);
   return rounded >= 0 ? `+${text}` : text;
 }
 
-function formatSpreadRatio(ratio) {
-  if (ratio === null || ratio === undefined) return "N/A";
+function formatSpreadRatio(ratio, t) {
+  if (ratio === null || ratio === undefined) return "-";
+  if (!Number.isFinite(ratio)) return t("resultCalculationError");
   return `x${ratio.toFixed(2)}`;
 }
 
@@ -415,13 +424,13 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
       ratio = prevNotes > 0 ? notes / prevNotes : null;
     }
 
-    const deltaText = formatSpreadDelta(delta);
-    const ratioText = formatSpreadRatio(ratio);
+    const deltaText = !prev ? "-" : formatResultNumber(delta, t, formatSpreadDelta);
+    const ratioText = !prev || (prev.noteCount ?? 0) === 0 ? "-" : formatResultNumber(ratio, t, formatSpreadRatio);
     const level = getSpreadNoteRatioLevel(ratio, prev, result, manualCategories);
     const rule = ratio !== null && ratio !== undefined && Number.isFinite(ratio)
       ? getSpreadNoteRatioRule(prev, result, manualCategories)
       : null;
-    const statusText = formatSpreadNoteStatus(level, rule, t);
+    const statusText = getResultValueError([deltaText, ratioText], t) ?? formatSpreadNoteStatus(level, rule, t);
 
     return {
       result,
@@ -460,7 +469,7 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
     `${padStartVisual(headers.notes, widths.notes)} | ` +
     `${padStartVisual(headers.delta, widths.delta)} | ` +
     `${padStartVisual(headers.ratio, widths.ratio)} | ` +
-    `${padStartVisual(headers.status, widths.status)}`
+    `${padEndVisual(headers.status, widths.status)}`
   );
 
   lines.push(
@@ -475,14 +484,14 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
     const diffText = getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
-    const statusText = row.statusText;
+    const statusText = formatResultCell(row.statusText, widths.status, t, row.level);
 
     lines.push(
       `${diffText} | ` +
       `${padStartVisual(String(row.notes), widths.notes)} | ` +
-      `${wrapSpreadLevel(padStartVisual(row.deltaText, widths.delta), row.level)} | ` +
-      `${wrapSpreadLevel(padStartVisual(row.ratioText, widths.ratio), row.level)} | ` +
-      `${wrapSpreadLevel(padStartVisual(statusText, widths.status), row.level)}`
+      `${formatResultCell(row.deltaText, widths.delta, t, row.level, true)} | ` +
+      `${formatResultCell(row.ratioText, widths.ratio, t, row.level, true)} | ` +
+      statusText
     );
   }
 
@@ -491,12 +500,12 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
 
 function formatSpreadNoteStatus(level, rule = null, t) {
   if (level === "ok") return "OK";
-  if (level === "none") return "N/A";
+  if (level === "none") return "-";
 
   const base =
     level === "error" ? t("summaryError") :
     level === "warn" ? t("summaryWarning") :
-    "N/A";
+    t("resultCalculationError");
 
   if (!rule) return base;
 

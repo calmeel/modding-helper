@@ -259,6 +259,38 @@ function formatWarningCount(count, width, warn) {
     ? `<span class="result-warn">${text}</span>` : text);
 }
 
+/** Status列は左揃え。OKだけ灰色、警告・エラーは従来の判定色。 */
+function formatStatusCell(value, width = visibleWidth(value), level = null) {
+  const text = String(value);
+  const className = text === "OK" || text === "-" ? "ok"
+    : level === "warn" ? "result-warn" : level === "error" ? "result-error" : "";
+  const html = className ? `<span class="${className}">${escapeHtml(text)}</span>` : escapeHtml(text);
+  return html + " ".repeat(Math.max(0, width - visibleWidth(text)));
+}
+
+/** 値の欠落と計算不能を、列幅の計算にも使えるプレーンテキストで区別する。 */
+function formatResultNumber(value, t, format = String, missingKey = "resultDataUnavailable") {
+  if (value === null || value === undefined) return t(missingKey);
+  if (!Number.isFinite(value)) return t("resultCalculationError");
+  const text = format(value);
+  return /NaN|Infinity/.test(String(text)) ? t("resultCalculationError") : text;
+}
+
+function formatResultCell(value, width, t, level = null, alignRight = false) {
+  const text = String(value);
+  const invalid = text.includes(t("resultDataUnavailable")) || text.includes(t("resultCalculationError"));
+  const className = invalid ? "result-error" : text === "-" || text === "OK" ? "ok"
+    : level === "error" ? "result-error" : level === "warn" ? "result-warn" : "";
+  const html = className ? `<span class="${className}">${escapeHtml(text)}</span>` : escapeHtml(text);
+  const padding = " ".repeat(Math.max(0, width - visibleWidth(text)));
+  return alignRight ? padding + html : html + padding;
+}
+
+function getResultValueError(values, t) {
+  return [t("resultCalculationError"), t("resultDataUnavailable")]
+    .find(label => values.some(value => String(value).includes(label))) ?? null;
+}
+
 function formatSectionTitle(text) {
   return `<h3 class="result-section-title">${escapeHtml(text)}</h3>`;
 }

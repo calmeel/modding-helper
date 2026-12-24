@@ -15,7 +15,8 @@ const browser = process.argv[2] || "C:/Program Files/Google/Chrome/Application/c
 const source = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = ["app/i18n.js", "app/formatters/common.js", "checks/spread/difficulty.js",
   "checks/spread/scrollSpeedCheck.js", "app/formatters/spread/order.js",
-  "app/formatters/spread/scroll.js", "app/formatters/misc/file.js", "app/formatters/kiai/compare.js"];
+  "app/formatters/spread/scroll.js", "app/formatters/misc/file.js", "app/formatters/kiai/compare.js",
+  "app/formatters/misc/earlyNote.js", "app/formatters/sv/sliderSettings.js", "app/formatters/volume/compare.js"];
 
 function renderAndMeasure() {
   const names = ["Kantan", "Δ–— Ω ё Ł", "e\u0301 Oni", "日本語の難易度", "ｶﾝﾀﾝ", "👩‍💻 Oni"];
@@ -26,12 +27,30 @@ function renderAndMeasure() {
   const group = { items: results.slice(1).map(result => ({ fileName: result.fileName, event })) };
   const t = key => window.i18n[document.documentElement.lang][key];
   const cases = [
-    ["Scroll speed Progression", formatSpreadScrollSpeedProgressionEventTable(group, results)],
-    ["Scroll change consistency", formatSpreadScrollChangeConsistencyTable(group, results)],
+    ["Scroll speed Progression", formatSpreadScrollSpeedProgressionEventTable(group, results, t)],
+    ["Scroll change consistency", formatSpreadScrollChangeConsistencyTable(group, results, t)],
     ["Note counts and recommended ranges", formatSpreadNoteCountTable(results, t)],
     ["Unicode filenames", formatOsuFileNameSummaryTable(results, t)],
     ["Kiai duration lower bounds", formatKiaiDurationTable(results, t)],
-    ["Order with excluded difficulties", formatSpreadDiffOrderTable(results, t, null, {}, [results[1].fileName])]
+    ["Order with excluded difficulties", formatSpreadDiffOrderTable(results, t, null, {}, [results[1].fileName])],
+    ["Missing OD/HP and comparison targets", formatSpreadOdHpTable([
+      { fileName: "[Kantan].osu", od: 4, hp: 7 }, { fileName: "[Oni].osu", od: null, hp: Infinity }
+    ], t)],
+    ["Early note: no target versus calculation error", formatEarlyNoteSummaryTable([
+      { fileName: "[Kantan].osu", level: "none", firstHitTime: null, bpm: null, sv: null, visibleTime: null, positionPercent: null },
+      { fileName: "[Oni].osu", level: "error", firstHitTime: 1000, bpm: null, sv: null, visibleTime: null, positionPercent: null }
+    ], t)],
+    ["Slider settings: unavailable and invalid values", formatSliderSettingsSummaryTable([
+      { fileName: "[Kantan].osu", tripletRatio: 0, sliderMultiplier: null, sliderTickRate: NaN, expectedTickRate: 1, issues: [] },
+      { fileName: "[Oni].osu", tripletRatio: 0, sliderMultiplier: 1.4, sliderTickRate: 1, expectedTickRate: 1, issues: [] }
+    ], t)],
+    ["Volume: unavailable and invalid values", formatVolumeCompareResult({ results: [{ start: 0, end: 1000, diff: 100, states: [
+      { fileName: "[Kantan].osu", volume: null }, { fileName: "[Futsuu].osu", volume: 0 }, { fileName: "[Oni].osu", volume: Infinity }
+    ] }] }, t)],
+    ["Scroll speed: data and calculation errors", formatSpreadScrollSpeedSummaryTable([
+      { fileName: "[Kantan].osu", scrollSpeed: { sliderMultiplier: 1.4, summary: null, summaryUnavailableReason: "noObjects" } },
+      { fileName: "[Oni].osu", scrollSpeed: { sliderMultiplier: 1.4, summary: null, summaryUnavailableReason: "timingUnavailable" } }
+    ], t)]
   ];
   for (const [title, html] of cases) {
     const section = document.createElement("section");
@@ -60,17 +79,39 @@ function renderAndMeasure() {
         range.setEnd(entry.node, index - entry.offset + 1);
         return range.getBoundingClientRect();
       };
+      const styleErrors = [];
+      const colourAt = index => getComputedStyle(nodes.find(entry =>
+        entry.offset <= index && index < entry.offset + entry.node.length).node.parentElement).color;
+      const eventTable = /Scroll speed Progression|Scroll change consistency/.test(section.querySelector("h2").textContent);
+      if (eventTable) {
+        for (const span of pre.querySelectorAll(".ok")) {
+          if (span.textContent !== "-") styleErrors.push("Only missing hyphens should be gray");
+        }
+      }
       let start = 0;
       const rows = pre.textContent.split("\n").map(line => {
         const divider = /^-+(?:\+-+)+$/.test(line);
         const markers = Array.from(line.matchAll(divider ? /\+/g : /\|/g), match => rectAt(start + match.index).x);
+        for (const match of line.matchAll(/\bOK\b/g)) {
+          if (colourAt(start + match.index) !== "rgb(154, 160, 166)") styleErrors.push("OK is not gray");
+        }
+        for (const label of [t("resultDataUnavailable"), t("resultCalculationError")]) {
+          for (let index = line.indexOf(label); index !== -1; index = line.indexOf(label, index + label.length)) {
+            if (colourAt(start + index) !== "rgb(255, 107, 107)") styleErrors.push("Error message is not red");
+          }
+        }
+        if (eventTable) {
+          for (const match of line.matchAll(/\|/g)) {
+            if (colourAt(start + match.index) !== getComputedStyle(pre).color) styleErrors.push("Delimiter colour changed");
+          }
+        }
         start += line.length + 1;
         return { markers, divider };
       }).filter(row => row.markers.length);
       const reference = rows[0].markers;
       const errors = rows.flatMap(row => row.markers.map((x, i) => Math.abs(x - reference[i])));
       measurements.push({ title: section.querySelector("h2").textContent,
-        maxErrorPx: Math.max(...errors), rows: rows.length,
+        maxErrorPx: Math.max(...errors), rows: rows.length, styleErrors,
         font: getComputedStyle(pre).fontFamily, fontSize: getComputedStyle(pre).fontSize });
     }
     const result = document.createElement("script");
@@ -97,7 +138,7 @@ for (const mode of ["web", "electron"]) {
       fs.writeFileSync(file, html);
       const profile = fs.mkdtempSync(path.join(os.tmpdir(), "modding-table-test-"));
       const args = ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-        `--user-data-dir=${profile}`, "--virtual-time-budget=2000", "--window-size=1500,1700", "--dump-dom"];
+        `--user-data-dir=${profile}`, "--virtual-time-budget=2000", "--window-size=1500,3300", "--dump-dom"];
       if (mode === "electron" && lang === "ja" && size === 13) {
         args.push(`--screenshot=${path.join(out, "tables.png")}`);
       }
@@ -110,6 +151,7 @@ for (const mode of ["web", "electron"]) {
       for (const item of measurements) {
         console.log(`${name}: ${item.title}: ${item.maxErrorPx.toFixed(3)} px`);
         assert.ok(item.maxErrorPx <= 0.75, JSON.stringify(item));
+        assert.deepEqual(item.styleErrors, [], JSON.stringify(item));
       }
       fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify(measurements, null, 2));
     }

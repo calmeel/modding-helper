@@ -34,16 +34,16 @@ function formatMultipleSliderSettingsResults(results, t) {
 function formatSliderSettingsSummaryTable(results, t) {
   const rows = results.map(result => {
     const diff = getDifficultyNameText(result.fileName);
-    const ratio = `${(result.tripletRatio * 100).toFixed(1)}%`;
-    const smValue = formatSliderSettingValue(result.sliderMultiplier);
+    const ratio = formatResultNumber(result.tripletRatio, t, value => `${(value * 100).toFixed(1)}%`);
+    const smValue = formatSliderSettingValue(result.sliderMultiplier, t);
     const smSuffix = " (Expected: 1.4)";
     const sm = `${smValue}${smSuffix}`;
-    const strValue = formatSliderSettingValue(result.sliderTickRate);
-    const strSuffix = ` (Expected: ${result.expectedTickRate})`;
+    const strValue = formatSliderSettingValue(result.sliderTickRate, t);
+    const strSuffix = ` (Expected: ${formatResultNumber(result.expectedTickRate, t)})`;
     const str = `${strValue}${strSuffix}`;
     const hasSmIssue = result.issues.some(issue => issue.type === "sliderMultiplier");
     const hasStrIssue = result.issues.some(issue => issue.type === "sliderTickRate");
-    const status = result.issues.length ? t("summaryWarning") : "OK";
+    const status = getResultValueError([ratio, sm, str], t) ?? (result.issues.length ? t("summaryWarning") : "OK");
 
     return {
       result,
@@ -84,7 +84,7 @@ function formatSliderSettingsSummaryTable(results, t) {
     `${padStartVisual(headers.ratio, widths.ratio)} | ` +
     `${padStartVisual(headers.sm, widths.sm)} | ` +
     `${padStartVisual(headers.str, widths.str)} | ` +
-    `${padStartVisual(headers.status, widths.status)}`
+    `${padEndVisual(headers.status, widths.status)}`
   );
 
   lines.push(
@@ -99,26 +99,23 @@ function formatSliderSettingsSummaryTable(results, t) {
     const diffText = getDifficultyName(row.result.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
-    const statusPadded = padStartVisual(row.status, widths.status);
-    const statusText = row.result.issues.length
-      ? `<span class="result-warn">${escapeHtml(statusPadded)}</span>`
-      : `<span class="ok">${escapeHtml(statusPadded)}</span>`;
+    const statusText = formatResultCell(row.status, widths.status, t, row.result.issues.length ? "warn" : null);
     const smText = formatSliderSettingsSummaryValue(
       row.smValue,
       row.smSuffix,
       widths.sm,
-      row.hasSmIssue
+      row.hasSmIssue, t
     );
     const strText = formatSliderSettingsSummaryValue(
       row.strValue,
       row.strSuffix,
       widths.str,
-      row.hasStrIssue
+      row.hasStrIssue, t
     );
 
     lines.push(
       `${diffText} | ` +
-      `${padStartVisual(row.ratio, widths.ratio)} | ` +
+      `${formatResultCell(row.ratio, widths.ratio, t, null, true)} | ` +
       `${smText} | ` +
       `${strText} | ` +
       `${statusText}`
@@ -128,12 +125,10 @@ function formatSliderSettingsSummaryTable(results, t) {
   return lines.join("\n");
 }
 
-function formatSliderSettingsSummaryValue(value, suffix, width, isWarning) {
+function formatSliderSettingsSummaryValue(value, suffix, width, isWarning, t) {
   const plainText = `${value}${suffix}`;
   const padding = " ".repeat(Math.max(0, width - visibleWidth(plainText)));
-  const valueText = isWarning
-    ? `<span class="result-warn">${escapeHtml(value)}</span>`
-    : escapeHtml(value);
+  const valueText = formatResultCell(value, visibleWidth(value), t, isWarning ? "warn" : null);
 
   return `${padding}${valueText}${escapeHtml(suffix)}`;
 }
@@ -149,14 +144,14 @@ function formatSliderSettingsIssueDetail(result, t) {
     if (issue.type === "sliderMultiplier") {
       rows.push([
         `<span class="result-warn">${escapeHtml(t("sliderMultiplierIssue"))}`,
-        `${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
+        `${formatResultCell(formatSliderSettingValue(issue.value, t), 0, t)} (${t("expected")}: ${issue.expected})</span>`
       ]);
     }
 
     if (issue.type === "sliderTickRate") {
       rows.push([
         `<span class="result-warn">${escapeHtml(t("sliderTickRateIssue"))}`,
-        `${formatSliderSettingValue(issue.value)} (${t("expected")}: ${issue.expected})</span>`
+        `${formatResultCell(formatSliderSettingValue(issue.value, t), 0, t)} (${t("expected")}: ${issue.expected})</span>`
       ]);
     }
   }
@@ -165,6 +160,6 @@ function formatSliderSettingsIssueDetail(result, t) {
   return lines.join("\n");
 }
 
-function formatSliderSettingValue(value) {
-  return value === null || value === undefined ? "N/A" : String(value);
+function formatSliderSettingValue(value, t) {
+  return formatResultNumber(value, t);
 }

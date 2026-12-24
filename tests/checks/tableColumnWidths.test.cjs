@@ -25,6 +25,15 @@ function tableFits(ctx, html) {
   const widths = lines[dividerIndex].split("-+-").map(cell => cell.length);
   const rows = [lines[dividerIndex - 1], ...lines.slice(dividerIndex + 1)
     .filter(line => line.includes(" | "))].map(line => line.split(" | "));
+  if (rows[0].at(-1).trim() === "Status") {
+    for (const row of rows) assert.equal(row.at(-1), row.at(-1).trimStart(), "Status must be left aligned");
+    for (const line of html.split("\n").filter(line => line.includes(" | "))) {
+      const cell = line.split(" | ").at(-1);
+      if (cell.replace(/<[^>]*>/g, "").trim() === "OK") {
+        assert.match(cell, /<span class="ok">OK\s*<\/span>/);
+      }
+    }
+  }
   widths.forEach((width, index) => {
     assert.equal(width, Math.max(...rows.map(row => ctx.getDetailCellWidth(row[index].trim()))), html);
     for (const row of rows) {
@@ -35,6 +44,22 @@ function tableFits(ctx, html) {
 }
 
 for (const lang of ["ja", "en"]) {
+  test(`${lang} missing scroll events gray only the hyphens, keeping delimiters outside colour spans`, () => {
+    const ctx = runtime(lang);
+    const items = [{ fileName: "[Kantan].osu" }, { fileName: "[Oni].osu" }];
+    const group = { items: [{ fileName: items[1].fileName, event: {
+      beforeSpeed: 932, afterSpeed: 1720, delta: 788, ratio: 1.845, gapMs: 684
+    } }] };
+    for (const format of ["formatSpreadScrollSpeedProgressionEventTable", "formatSpreadScrollChangeConsistencyTable"]) {
+      const html = ctx[format](group, items, ctx.t);
+      const rows = html.split("\n").slice(2);
+      const cells = rows[0].split(" | ").slice(1);
+      for (const cell of cells) assert.equal(cell.trim(), '<span class="ok">-</span>');
+      assert.ok(!rows[1].includes('class="ok"'));
+      for (const span of html.matchAll(/<span[^>]*>(.*?)<\/span>/g)) assert.ok(!span[1].includes("|"));
+    }
+  });
+
   test(`${lang} all text tables size dividers and padding to headings and complete data`, () => {
     const ctx = runtime(lang);
     // The short-only case also detects arbitrary minimum widths.
@@ -69,8 +94,8 @@ for (const lang of ["ja", "en"]) {
         ctx.formatSpreadOdHpTable(items, ctx.t),
         ctx.formatSpreadNoteCountTable(items, ctx.t),
         ctx.formatSpreadScrollSpeedSummaryTable(items, ctx.t),
-        ctx.formatSpreadScrollChangeConsistencyTable(group, items),
-        ctx.formatSpreadScrollSpeedProgressionEventTable(group, items),
+        ctx.formatSpreadScrollChangeConsistencyTable(group, items, ctx.t),
+        ctx.formatSpreadScrollSpeedProgressionEventTable(group, items, ctx.t),
         ctx.formatSpreadFinisherTimeTable([1000, 6000000], items),
         ctx.formatKiaiMismatchTable([{ start: 1, end: 6000000,
           states: items.map(item => ({ fileName: item.fileName, kiai: false })) }], items, ctx.t),

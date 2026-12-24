@@ -61,6 +61,7 @@ function analyzeSpreadScrollSpeed(text, difficulty = null) {
       sliderMultiplier,
       samples: [],
       summary: null,
+      summaryUnavailableReason: !redLines.length ? "timingUnavailable" : "noObjects",
       rapidChanges: [],
       linearGradients: [],
       geometricGradients: [],

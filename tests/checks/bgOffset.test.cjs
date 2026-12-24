@@ -34,7 +34,7 @@ test("BG status ends the table and equivalent JPG/JPEG types are ok", () => {
   const { table, cells } = render([map("Oni")]);
   assert.deepEqual(table[0].split("|").map(cell => cell.trim()),
     ["Diff", "File", "Type", "Actual", "xOffset", "yOffset", "Status"]);
-  assert.equal(cells[0][6], "OK");
+  assert.equal(cells[0][6], '<span class="ok">OK</span>');
   assert.equal(context.getBgOffsetIssueLevel([map("Oni")]), "none");
 });
 
@@ -59,7 +59,7 @@ test("offset differences highlight only the differing axis within the same BG", 
     assert.equal(cells[index][4], "0");
     assert.equal(cells[index][5], warn(value));
   }
-  assert.equal(cells[2][6], "OK");
+  assert.equal(cells[2][6], '<span class="ok">OK</span>');
   assert.equal(context.getBgOffsetIssueLevel(results), "warn");
   const separatorPositions = line => [...plain(line)].flatMap((char, index) => char === "|" ? [index] : []);
   for (const line of table.slice(2)) assert.deepEqual(separatorPositions(line), separatorPositions(table[0]));
@@ -77,7 +77,7 @@ test("matching nonzero xOffsets still warn, while a yOffset alone does not", () 
     assert.ok(!output.includes(t("bgOffsetNoIssues")));
     assert.equal(context.getBgOffsetIssueLevel(results), "warn");
   }
-  assert.equal(render([map("Oni", { yOffset: 12 })]).cells[0][6], "OK");
+  assert.equal(render([map("Oni", { yOffset: 12 })]).cells[0][6], '<span class="ok">OK</span>');
 });
 
 test("PNG and type mismatches warn and color only the applicable type cells", () => {

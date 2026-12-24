@@ -39,13 +39,11 @@ function formatVolumeCompareResult(result, t) {
     const timeHtml =
       `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)}`;
 
-    const diffText = `diff ${item.diff}%`;
+    const diffText = `${item.diff}%`;
 
     const values = diffHeaders.map(header => {
       const state = item.states.find(s => s.fileName === header.fileName);
-      return state?.volume === null || state?.volume === undefined
-        ? "N/A"
-        : `${state.volume}%`;
+      return formatResultNumber(state?.volume, t, value => `${value}%`);
     });
 
     return {
@@ -62,7 +60,7 @@ function formatVolumeCompareResult(result, t) {
   );
 
   const diffWidth = Math.max(
-    visibleWidth("Diff"),
+    visibleWidth("Difference"),
     ...rows.map(row => visibleWidth(row.diffText))
   );
 
@@ -78,7 +76,7 @@ function formatVolumeCompareResult(result, t) {
 
   lines.push(
     `${padEndVisual("Time", timeWidth)} | ` +
-    `${padEndVisual("Diff", diffWidth)} | ` +
+    `${padEndVisual("Difference", diffWidth)} | ` +
     diffHeaders.map((header, index) => {
       const padding = " ".repeat(colWidths[index] - visibleWidth(header.plain));
       return header.html + padding;
@@ -99,7 +97,7 @@ function formatVolumeCompareResult(result, t) {
       `${row.timeHtml}${timePadding} | ` +
       `${padEndVisual(row.diffText, diffWidth)} | ` +
       row.values.map((value, index) =>
-        padEndVisual(value, colWidths[index])
+        formatResultCell(value, colWidths[index], t)
       ).join(" | ")
     );
   }

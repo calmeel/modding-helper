@@ -158,13 +158,14 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
       `${msToTimestamp(gradient.startTime)} - ` +
       `${msToTimestamp(gradient.endTime)}`,
     sv:
-      `x${formatSpreadGradientSv(gradient.startSv)} -> ` +
-      `x${formatSpreadGradientSv(gradient.endSv)}`,
+      `x${formatSpreadGradientSv(gradient.startSv, t)} -> ` +
+      `x${formatSpreadGradientSv(gradient.endSv, t)}`,
     type: getSpreadSvGradientTypeLabel(gradient, t),
-    status:
-      gradient.status === "warn"
+    status: getResultValueError([
+      formatSpreadGradientSv(gradient.startSv, t), formatSpreadGradientSv(gradient.endSv, t)
+    ], t) ?? (gradient.status === "warn"
         ? t("summaryWarning")
-        : "OK"
+        : "OK")
   }));
 
   const headers = {
@@ -203,13 +204,11 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
   ];
 
   for (const row of rows) {
-    const status = row.gradient.status === "warn"
-      ? `<span class="result-warn">${padEndVisual(row.status, widths.status)}</span>`
-      : padEndVisual(row.status, widths.status);
+    const status = formatResultCell(row.status, widths.status, t, row.gradient.status);
 
     lines.push(
       `${row.time}${" ".repeat(widths.time - visibleWidth(row.timeText))} | ` +
-      `${padEndVisual(row.sv, widths.sv)} | ` +
+      `${formatResultCell(row.sv, widths.sv, t)} | ` +
       `${padEndVisual(row.type, widths.type)} | ` +
       status
     );
@@ -236,21 +235,20 @@ function formatSpreadLinearSvOutlierLine(outlier, t, widths) {
 
 function getSpreadLinearSvOutlierCells(outlier, t) {
   const errorText =
-    `${outlier.error >= 0 ? "+" : ""}${formatSpreadGradientSv(outlier.error)}`;
+    `${outlier.error >= 0 ? "+" : ""}${formatSpreadGradientSv(outlier.error, t)}`;
 
   return [
     `  <span class="result-warn">` +
     `${formatTimestampLink(outlier.time)}`,
-    `${t("spreadBrokenSvCurrent")}: x${formatSpreadGradientSv(outlier.actualSv)}`,
-    `${t("spreadBrokenSvExpected")}: x${formatSpreadGradientSv(outlier.expectedSv)}`,
-    `${t("spreadBrokenSvError")}: ${errorText}` +
+    formatResultCell(`${t("spreadBrokenSvCurrent")}: x${formatSpreadGradientSv(outlier.actualSv, t)}`, 0, t),
+    formatResultCell(`${t("spreadBrokenSvExpected")}: x${formatSpreadGradientSv(outlier.expectedSv, t)}`, 0, t),
+    formatResultCell(`${t("spreadBrokenSvError")}: ${errorText}`, 0, t) +
     `</span>`
   ];
 }
 
-function formatSpreadGradientSv(value) {
-  if (!Number.isFinite(value)) return "N/A";
-  return value.toFixed(3);
+function formatSpreadGradientSv(value, t) {
+  return formatResultNumber(value, t, number => number.toFixed(3), "resultCalculationError");
 }
 
 function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) {
@@ -261,23 +259,30 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
     const tooFastLevel = getSpreadTooFastScrollLevel(result.scrollSpeed, category);
     const limitValue = getSpreadTooFastScrollRule(category);
 
+    const unavailableKey = result.scrollSpeed?.summaryUnavailableReason === "timingUnavailable"
+      ? "resultCalculationError" : "resultDataUnavailable";
+    const summaryNumber = (value, format) => formatResultNumber(value, t, format, unavailableKey);
+    const min = summaryNumber(summary?.minSpeed, formatSpreadScrollSpeed);
+    const max = summaryNumber(summary?.maxSpeed, formatSpreadScrollSpeed);
+    const p90 = summaryNumber(summary?.percentile90Speed, formatSpreadScrollSpeed);
+    const delta = summaryNumber(summary?.deltaSpeed, formatSpreadScrollSpeed);
+    const ratio = summaryNumber(summary?.ratio, formatSpreadRatio);
+    const sv = summary
+      ? `${summaryNumber(summary.minSv, formatSpreadSv)} - ${summaryNumber(summary.maxSv, formatSpreadSv)}`
+      : t(unavailableKey);
+    const sm = formatResultNumber(result.scrollSpeed?.sliderMultiplier ?? result.sliderMultiplier, t);
+
     return {
       result,
       diff: getDifficultyNameText(result.fileName),
       category,
       categoryLabel: category,
-      min: summary ? formatSpreadScrollSpeed(summary.minSpeed) : "N/A",
-      max: summary ? formatSpreadScrollSpeed(summary.maxSpeed) : "N/A",
-      p90: summary ? formatSpreadScrollSpeed(summary.percentile90Speed) : "N/A",
+      min, max, p90,
       limitValue,
       tooFastLevel,
-      status: tooFastLevel === "warn" ? t("summaryWarning") : "OK",
-      delta: summary ? formatSpreadScrollSpeed(summary.deltaSpeed) : "N/A",
-      ratio: summary ? formatSpreadRatio(summary.ratio) : "N/A",
-      sv: summary
-        ? `${formatSpreadSv(summary.minSv)} - ${formatSpreadSv(summary.maxSv)}`
-        : "N/A",
-      sm: result.scrollSpeed?.sliderMultiplier ?? result.sliderMultiplier ?? "N/A"
+      status: getResultValueError([min, max, p90, delta, ratio, sv, sm], t)
+        ?? (tooFastLevel === "warn" ? t("summaryWarning") : "OK"),
+      delta, ratio, sv, sm
     };
   });
 
@@ -336,20 +341,14 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
 
     lines.push(
       `${getDifficultyName(row.result.fileName)}${" ".repeat(widths.diff - visibleWidth(row.diff))} | ` +
-      `${padStartVisual(row.min, widths.min)} | ` +
-      `${padStartVisual(row.max, widths.max)} | ` +
-      `${isWarn
-        ? `<span class="result-warn">${padStartVisual(row.p90, widths.p90)}</span>`
-        : padStartVisual(row.p90, widths.p90)
-      } | ` +
-      `${padStartVisual(row.delta, widths.delta)} | ` +
-      `${padStartVisual(row.ratio, widths.ratio)} | ` +
-      `${padEndVisual(row.sv, widths.sv)} | ` +
-      `${padStartVisual(String(row.sm), widths.sm)} | ` +
-      `${isWarn
-        ? `<span class="result-warn">${padEndVisual(row.status, widths.status)}</span>`
-        : padEndVisual(row.status, widths.status)
-      }`
+      `${formatResultCell(row.min, widths.min, t, null, true)} | ` +
+      `${formatResultCell(row.max, widths.max, t, null, true)} | ` +
+      `${formatResultCell(row.p90, widths.p90, t, isWarn ? "warn" : null, true)} | ` +
+      `${formatResultCell(row.delta, widths.delta, t, null, true)} | ` +
+      `${formatResultCell(row.ratio, widths.ratio, t, null, true)} | ` +
+      `${formatResultCell(row.sv, widths.sv, t)} | ` +
+      `${formatResultCell(row.sm, widths.sm, t, null, true)} | ` +
+      formatResultCell(row.status, widths.status, t, isWarn ? "warn" : null)
     );
   }
 
@@ -364,7 +363,7 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
         `<span class="result-warn">` +
         `${getDifficultyName(row.result.fileName)}: ` +
         `${row.categoryLabel} のスクロール速度が速すぎる可能性があります。` +
-        `90% px/s を ${formatSpreadScrollSpeed(row.limitValue)} 以下にすることを検討してください。` +
+        `90% px/s を ${formatSpreadScrollSpeed(row.limitValue, t)} 以下にすることを検討してください。` +
         `</span>`
       );
     }
@@ -397,17 +396,18 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
 
     const detailRows = warned.map(change => {
       const speedText =
-        `${formatSpreadScrollSpeed(change.beforeSpeed)} -> ${formatSpreadScrollSpeed(change.afterSpeed)}`;
+        `${formatSpreadScrollSpeed(change.beforeSpeed, t)} -> ${formatSpreadScrollSpeed(change.afterSpeed, t)}`;
 
       const deltaText =
-        `${change.delta >= 0 ? "+" : ""}${formatSpreadScrollSpeed(change.delta)}`;
+        `${change.delta >= 0 ? "+" : ""}${formatSpreadScrollSpeed(change.delta, t)}`;
 
       const ratioText =
-        formatSpreadRatio(change.ratio);
+        formatSpreadRatio(change.ratio, t);
 
       return [
         `<span class="result-warn">${formatTimestampLink(change.fromTime)} -> ${formatTimestampLink(change.toTime)}`,
-        `${speedText} px/s`, `Δ ${deltaText}`, ratioText, `${change.gapMs} ms</span>`
+        formatResultCell(`${speedText} px/s`, 0, t), formatResultCell(`Δ ${deltaText}`, 0, t),
+        formatResultCell(ratioText, 0, t), `${change.gapMs} ms</span>`
       ];
     });
     lines.push(...formatAlignedDetailRows(detailRows));
@@ -422,20 +422,12 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
 }
 
 /** スクロール Progression */
-function formatSpreadScrollSpeed(value) {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "N/A";
-  }
-
-  return String(Math.round(value));
+function formatSpreadScrollSpeed(value, t) {
+  return formatResultNumber(value, t, number => String(Math.round(number)), "resultCalculationError");
 }
 
-function formatSpreadSv(value) {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "N/A";
-  }
-
-  return value.toFixed(2);
+function formatSpreadSv(value, t) {
+  return formatResultNumber(value, t, number => number.toFixed(2), "resultCalculationError");
 }
 
 /** スクロール変化量 */
@@ -456,7 +448,7 @@ function formatSpreadScrollChangeConsistency(results, t, manualCategories = {}) 
     lines.push("");
     lines.push(`${formatTimestampLink(group.time)}`);
 
-    lines.push(formatSpreadScrollChangeConsistencyTable(group, results));
+    lines.push(formatSpreadScrollChangeConsistencyTable(group, results, t));
 
     lines.push("");
     lines.push(t("spreadScrollChangeConsistencyReview"));
@@ -466,7 +458,7 @@ function formatSpreadScrollChangeConsistency(results, t, manualCategories = {}) 
         lines.push(
           `<span class="result-warn">` +
           `${getDifficultyName(issue.lower.fileName)} ${t("spreadHasStrongerScrollChangeThan")} ${getDifficultyName(issue.higher.fileName)} ` +
-          `(|Δ| ${formatSpreadScrollSpeed(issue.lower.event.absDelta)} > ${formatSpreadScrollSpeed(issue.higher.event.absDelta)})` +
+          `(|Δ| ${formatSpreadScrollSpeed(issue.lower.event.absDelta, t)} > ${formatSpreadScrollSpeed(issue.higher.event.absDelta, t)})` +
           `</span>`
         );
       }
@@ -502,7 +494,7 @@ function formatSpreadScrollSpeedProgressionByEvent(results, t, manualCategories 
     lines.push("");
     lines.push(`${formatTimestampLink(group.time)}`);
 
-    lines.push(formatSpreadScrollSpeedProgressionEventTable(group, results));
+    lines.push(formatSpreadScrollSpeedProgressionEventTable(group, results, t));
 
     lines.push("");
     lines.push(t("spreadScrollSpeedProgressionReview"));
@@ -511,7 +503,7 @@ function formatSpreadScrollSpeedProgressionByEvent(results, t, manualCategories 
       lines.push(
         `<span class="result-warn">` +
         `${getDifficultyName(issue.prev.fileName)} -> ${getDifficultyName(issue.cur.fileName)}: ` +
-        `${formatSpreadScrollSpeed(issue.prev.event.afterSpeed)} -> ${formatSpreadScrollSpeed(issue.cur.event.afterSpeed)} px/s ` +
+        `${formatSpreadScrollSpeed(issue.prev.event.afterSpeed, t)} -> ${formatSpreadScrollSpeed(issue.cur.event.afterSpeed, t)} px/s ` +
         `(${issue.prevDirection} -> ${issue.curDirection})` +
         `</span>`
       );
@@ -521,7 +513,7 @@ function formatSpreadScrollSpeedProgressionByEvent(results, t, manualCategories 
   return lines.join("\n");
 }
 
-function formatSpreadScrollSpeedProgressionEventTable(group, results) {
+function formatSpreadScrollSpeedProgressionEventTable(group, results, t) {
   const byFileName = new Map(
     group.items.map(item => [item.fileName, item.event])
   );
@@ -559,10 +551,10 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results) {
 
     return {
       ...row,
-      before: `${formatSpreadScrollSpeed(row.event.beforeSpeed)}`,
-      after: `${formatSpreadScrollSpeed(row.event.afterSpeed)}`,
-      delta: `${sign}${formatSpreadScrollSpeed(row.event.delta)}`,
-      interval: `${row.event.gapMs} ms`
+      before: `${formatSpreadScrollSpeed(row.event.beforeSpeed, t)}`,
+      after: `${formatSpreadScrollSpeed(row.event.afterSpeed, t)}`,
+      delta: `${sign}${formatSpreadScrollSpeed(row.event.delta, t)}`,
+      interval: formatResultNumber(row.event.gapMs, t, value => `${value} ms`)
     };
   });
 
@@ -597,23 +589,19 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results) {
       getDifficultyName(row.fileName) +
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
-    const cls = row.event ? "" : "ok";
-
     lines.push(
-      `<span class="${cls}">` +
       `${diffText} | ` +
-      `${padStartVisual(row.before, widths.before)} | ` +
-      `${padStartVisual(row.after, widths.after)} | ` +
-      `${padStartVisual(row.delta, widths.delta)} | ` +
-      `${padStartVisual(row.interval, widths.interval)}` +
-      `</span>`
+      `${formatSpreadScrollEventCell(row.before, widths.before, true, t)} | ` +
+      `${formatSpreadScrollEventCell(row.after, widths.after, true, t)} | ` +
+      `${formatSpreadScrollEventCell(row.delta, widths.delta, true, t)} | ` +
+      `${formatSpreadScrollEventCell(row.interval, widths.interval, true, t)}`
     );
   }
 
   return lines.join("\n");
 }
 
-function formatSpreadScrollChangeConsistencyTable(group, results) {
+function formatSpreadScrollChangeConsistencyTable(group, results, t) {
   const byFileName = new Map(
     group.items.map(item => [item.fileName, item.event])
   );
@@ -649,12 +637,12 @@ function formatSpreadScrollChangeConsistencyTable(group, results) {
 
     return {
       ...row,
-      delta: `${sign}${formatSpreadScrollSpeed(row.event.delta)}`,
+      delta: `${sign}${formatSpreadScrollSpeed(row.event.delta, t)}`,
       speed:
-        `${formatSpreadScrollSpeed(row.event.beforeSpeed)} -> ` +
-        `${formatSpreadScrollSpeed(row.event.afterSpeed)} ` +
-        `(${formatSpreadRatio(row.event.ratio)})`,
-      interval: `${row.event.gapMs} ms`
+        `${formatSpreadScrollSpeed(row.event.beforeSpeed, t)} -> ` +
+        `${formatSpreadScrollSpeed(row.event.afterSpeed, t)} ` +
+        `(${formatSpreadRatio(row.event.ratio, t)})`,
+      interval: formatResultNumber(row.event.gapMs, t, value => `${value} ms`)
     };
   });
 
@@ -684,13 +672,18 @@ function formatSpreadScrollChangeConsistencyTable(group, results) {
   for (const row of rowTexts) {
     lines.push(
       `${getDifficultyName(row.fileName)}${" ".repeat(widths.diff - visibleWidth(row.diff))} | ` +
-      `${padStartVisual(row.delta, widths.delta)} | ` +
-      `${padEndVisual(row.speed, widths.speed)} | ` +
-      `${padStartVisual(row.interval, widths.interval)}`
+      `${formatSpreadScrollEventCell(row.delta, widths.delta, true, t)} | ` +
+      `${formatSpreadScrollEventCell(row.speed, widths.speed, false, t)} | ` +
+      `${formatSpreadScrollEventCell(row.interval, widths.interval, true, t)}`
     );
   }
 
   return lines.join("\n");
+}
+
+/** イベントなしのハイフンだけを灰色にし、空白・区切り文字には着色しない。 */
+function formatSpreadScrollEventCell(value, width, alignRight = true, t) {
+  return formatResultCell(value, width, t, null, alignRight);
 }
 
 /** ノーツ密度 */
