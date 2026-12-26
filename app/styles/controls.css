@@ -88,6 +88,32 @@ pre {
   font-family: Consolas, "Modding Helper CJK", "Modding Helper CJK Fallback", "Modding Helper Emoji", monospace;
 }
 
+/* 通常のUIはArialとメイリオ、表・出力欄はConsolasとメイリオを使う。 */
+html:lang(ja) body,
+html:lang(ja) button,
+html:lang(ja) input,
+html:lang(ja) select,
+html:lang(ja) textarea {
+  font-family: Arial, Meiryo, "Yu Gothic UI", "Hiragino Sans", sans-serif !important;
+}
+
+html:lang(ja) :is(pre, code, table, .timeline-measure, .bn-timeline-block, .osu-timing-value),
+html:lang(ja) :is(pre, code, table, .timeline-measure, .bn-timeline-block, .osu-timing-value) * {
+  font-family: Consolas, Meiryo, "Yu Gothic UI", "Modding Helper Emoji", monospace !important;
+}
+
+/* 字形はそのまま、表示枠の余白で半角1列・全角2列に揃える。 */
+html:lang(ja) .text-grid-cell {
+  display: inline-block;
+  text-align: center;
+  line-height: 1;
+}
+
+/* タイムラインとメモ帳は、それぞれの描画に合わせた行高を使う。 */
+html:lang(ja) pre:not(.timeline-measure pre):not(#etb-notepad pre) {
+  line-height: 1.4;
+}
+
 .tab-visibility-settings {
   margin: 0;
 }

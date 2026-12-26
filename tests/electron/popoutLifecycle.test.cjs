@@ -100,7 +100,7 @@ test('realtime panel applies compact mode and restores wide mode while open', ()
   vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
     URLSearchParams,
     location: { search: '?panel=timing&lang=ja' },
-    document: { getElementById: id => id === 'root' ? root : { addEventListener() {} } },
+    document: { documentElement: {}, getElementById: id => id === 'root' ? root : { addEventListener() {} } },
     window: { electronAPI: { onViewMode: callback => { onViewMode = callback; } } },
   });
   onViewMode('compact');

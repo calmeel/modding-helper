@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function fixture() {
   const scope = vm.createContext({});
   scope.window = scope;
-  for (const file of ['app/parsers/osuParser.js', 'checks/sv/barlineTiming.js',
+  for (const file of ['app/formatters/common.js', 'app/parsers/osuParser.js', 'checks/sv/barlineTiming.js',
     'app/electron/taikoTiming.js', 'app/electron/taikoNotes.js',
     'app/electron/taikoSpreadView.js', 'electron/inject/previewGridTiming.js',
     'electron/inject/previewDiffData.js']) {

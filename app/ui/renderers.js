@@ -1,26 +1,26 @@
 function renderCoordinateResult(results, dom, t) {
   if (!dom.coordinateOutput) return;
-  dom.coordinateOutput.innerHTML = results
+  setResultHtml(dom.coordinateOutput, results
     ? formatMultipleCoordinateResults(results, t)
-    : escapeHtml(t("noFileLoaded"));
+    : escapeHtml(t("noFileLoaded")));
 }
 
 function renderClapWhistleResult(results, dom, t) {
   if (!results || !dom.output) return;
 
-  dom.output.innerHTML = formatMultipleResults(
+  setResultHtml(dom.output, formatMultipleResults(
     results,
     t,
     dom.showClap,
     dom.showWhistle
-  );
+  ));
 }
 
 function renderOffsetResultFromSources(sources, dom, t) {
   if (!dom.shiftOutput) return null;
 
   if (!sources) {
-    dom.shiftOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.shiftOutput, t("noFileLoaded"));
     return null;
   }
 
@@ -34,7 +34,7 @@ function renderOffsetResultFromSources(sources, dom, t) {
     })
   );
 
-  dom.shiftOutput.innerHTML = formatMultipleShiftResults(results, t);
+  setResultHtml(dom.shiftOutput, formatMultipleShiftResults(results, t));
 
   return results;
 }
@@ -43,12 +43,12 @@ function renderDoubleSvResultFromSources(sources, dom, t) {
   if (!dom.doubleSvOutput) return;
 
   if (!sources) {
-    dom.doubleSvOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.doubleSvOutput, t("noFileLoaded"));
     return null;
   }
 
   const results = analyzeDoubleSvSourcesFromSources(sources, dom);
-  dom.doubleSvOutput.innerHTML = formatMultipleDoubleSvResults(results, t);
+  setResultHtml(dom.doubleSvOutput, formatMultipleDoubleSvResults(results, t));
 
   return results;
 }
@@ -57,7 +57,7 @@ function renderBarlineResultFromSources(sources, dom, t) {
   if (!dom.barlineOutput) return;
 
   if (!sources) {
-    dom.barlineOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.barlineOutput, t("noFileLoaded"));
     return null;
   }
 
@@ -65,7 +65,7 @@ function renderBarlineResultFromSources(sources, dom, t) {
     runBarlineCheck(source.text, source.fileName)
   );
 
-  dom.barlineOutput.innerHTML = formatMultipleBarlineResults(results, t);
+  setResultHtml(dom.barlineOutput, formatMultipleBarlineResults(results, t));
 
   return results;
 }
@@ -74,11 +74,11 @@ function renderUnappliedSvResultFromResults(results, dom, t) {
   if (!dom.unappliedSvOutput) return;
 
   if (!results) {
-    dom.unappliedSvOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.unappliedSvOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.unappliedSvOutput.innerHTML = formatMultipleUnappliedSvResults(results, t);
+  setResultHtml(dom.unappliedSvOutput, formatMultipleUnappliedSvResults(results, t));
 }
 
 function renderOffsetWaveformResultFromSources(sources, dom, t) {
@@ -92,12 +92,12 @@ function renderKiaiCompareResult(results, dom, t) {
   if (!dom.kiaiOutput) return;
 
   if (!results) {
-    dom.kiaiOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.kiaiOutput, t("noFileLoaded"));
     renderKiaiCompareChart(null, dom, t);
     return;
   }
 
-  dom.kiaiOutput.innerHTML = formatKiaiCompareResult(results, t);
+  setResultHtml(dom.kiaiOutput, formatKiaiCompareResult(results, t));
   renderKiaiCompareChart(results, dom, t);
 }
 
@@ -105,11 +105,11 @@ function renderKiaiSnapResultFromResults(results, dom, t) {
   if (!dom.kiaiSnapOutput) return;
 
   if (!results) {
-    dom.kiaiSnapOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.kiaiSnapOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.kiaiSnapOutput.innerHTML = formatMultipleKiaiSnapResults(results, t);
+  setResultHtml(dom.kiaiSnapOutput, formatMultipleKiaiSnapResults(results, t));
 }
 
 function analyzeDoubleSvSourcesFromSources(sources, dom) {
@@ -130,7 +130,7 @@ function renderSvVolumeResultFromSources(sources, dom, t) {
   if (!dom.svVolumeOutput) return;
 
   if (!sources) {
-    dom.svVolumeOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.svVolumeOutput, t("noFileLoaded"));
     return null;
   }
 
@@ -150,7 +150,7 @@ function renderSvVolumeResultFromSources(sources, dom, t) {
     })
   );
   
-  dom.svVolumeOutput.innerHTML = formatMultipleSvVolumeResults(results, t);
+  setResultHtml(dom.svVolumeOutput, formatMultipleSvVolumeResults(results, t));
 
   return results;
 }
@@ -159,29 +159,29 @@ function renderRedGreenMatchResultFromResults(results, dom, t) {
   if (!dom.redGreenMatchOutput) return;
 
   if (!results) {
-    dom.redGreenMatchOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.redGreenMatchOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.redGreenMatchOutput.innerHTML = formatMultipleRedGreenMatchResults(results, t);
+  setResultHtml(dom.redGreenMatchOutput, formatMultipleRedGreenMatchResults(results, t));
 }
 
 function renderSampleSetResultFromResults(results, dom, t) {
   if (!dom.sampleSetOutput) return;
 
   if (!results) {
-    dom.sampleSetOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.sampleSetOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.sampleSetOutput.innerHTML = formatMultipleSampleSetResults(results, t);
+  setResultHtml(dom.sampleSetOutput, formatMultipleSampleSetResults(results, t));
 }
 
 function renderVolumeCompareResultFromSources(sources, dom, t) {
   if (!dom.volumeCompareOutput) return null;
 
   if (!sources) {
-    dom.volumeCompareOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.volumeCompareOutput, t("noFileLoaded"));
     renderVolumeCompareChart(null, dom, t);
     return null;
   }
@@ -193,7 +193,7 @@ function renderVolumeCompareResultFromSources(sources, dom, t) {
     minDurationMs: 50
   });
 
-  dom.volumeCompareOutput.innerHTML = formatVolumeCompareResult(result, t);
+  setResultHtml(dom.volumeCompareOutput, formatVolumeCompareResult(result, t));
   renderVolumeCompareChart(result, dom, t);
 
   return result;
@@ -203,22 +203,22 @@ function renderTagResultFromResults(results, dom, t) {
   if (!dom.tagOutput) return;
 
   if (!results) {
-    dom.tagOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.tagOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.tagOutput.innerHTML = formatMultipleTagResults(results, t);
+  setResultHtml(dom.tagOutput, formatMultipleTagResults(results, t));
 }
 
 function renderSourceResultFromResults(results, dom, t) {
   if (!dom.sourceOutput) return;
 
   if (!results) {
-    dom.sourceOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.sourceOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.sourceOutput.innerHTML = formatMultipleSourceResults(results, t);
+  setResultHtml(dom.sourceOutput, formatMultipleSourceResults(results, t));
 }
 
 function renderContentPermissionResultFromResults(results, dom, t) {
@@ -230,30 +230,30 @@ function renderContentPermissionResultFromResults(results, dom, t) {
     return;
   }
 
-  dom.contentPermissionOutput.innerHTML =
-    formatMultipleContentPermissionResults(results, t);
+  setResultHtml(dom.contentPermissionOutput,
+    formatMultipleContentPermissionResults(results, t));
 }
 
 function renderSliderSettingsResultFromResults(results, dom, t) {
   if (!dom.sliderSettingsOutput) return;
 
   if (!results) {
-    dom.sliderSettingsOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.sliderSettingsOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.sliderSettingsOutput.innerHTML = formatMultipleSliderSettingsResults(results, t);
+  setResultHtml(dom.sliderSettingsOutput, formatMultipleSliderSettingsResults(results, t));
 }
 
 function renderEarlyNoteResultFromResults(results, dom, t) {
   if (!dom.earlyNoteOutput) return;
 
   if (!results) {
-    dom.earlyNoteOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.earlyNoteOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.earlyNoteOutput.innerHTML = formatMultipleEarlyNoteResults(results, t);
+  setResultHtml(dom.earlyNoteOutput, formatMultipleEarlyNoteResults(results, t));
 }
 
 /** スプレッドタブ */
@@ -262,14 +262,14 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
 
   if (!results) {
     updateSpreadSubtabIssueStates(spreadState);
-    if (dom.spreadOrderOutput && !dom.spreadOrderOutput.inert) dom.spreadOrderOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadOdHpOutput) dom.spreadOdHpOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadScrollSpeedOutput) dom.spreadScrollSpeedOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadNoteCountOutput) dom.spreadNoteCountOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadDensityOutput) dom.spreadDensityOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadRestMomentsOutput) dom.spreadRestMomentsOutput.innerHTML = t("noFileLoaded");
-    if (dom.spreadRestThresholdTable) dom.spreadRestThresholdTable.innerHTML = "";
-    if (dom.spreadFinishersOutput) dom.spreadFinishersOutput.innerHTML = t("noFileLoaded");
+    if (dom.spreadOrderOutput && !dom.spreadOrderOutput.inert) setResultHtml(dom.spreadOrderOutput, t("noFileLoaded"));
+    if (dom.spreadOdHpOutput) setResultHtml(dom.spreadOdHpOutput, t("noFileLoaded"));
+    if (dom.spreadScrollSpeedOutput) setResultHtml(dom.spreadScrollSpeedOutput, t("noFileLoaded"));
+    if (dom.spreadNoteCountOutput) setResultHtml(dom.spreadNoteCountOutput, t("noFileLoaded"));
+    if (dom.spreadDensityOutput) setResultHtml(dom.spreadDensityOutput, t("noFileLoaded"));
+    if (dom.spreadRestMomentsOutput) setResultHtml(dom.spreadRestMomentsOutput, t("noFileLoaded"));
+    if (dom.spreadRestThresholdTable) setResultHtml(dom.spreadRestThresholdTable, "");
+    if (dom.spreadFinishersOutput) setResultHtml(dom.spreadFinishersOutput, t("noFileLoaded"));
     renderSpreadScrollChart(null, dom, t);
     renderSpreadDensityChart(null, dom, t);
     if (typeof renderSpreadRestMomentBpmChart === "function") {
@@ -282,13 +282,13 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
   const restResults = applySpreadRestMomentOptions(results, restMomentOptions);
 
   if (dom.spreadOrderOutput && !dom.spreadOrderOutput.inert) {
-    dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(
+    setResultHtml(dom.spreadOrderOutput, formatSpreadDiffOrderTable(
       spreadState.allResults || results,
       t,
       spreadState.diffOrder,
       spreadState.manualCategories,
       spreadState.excludedDiffs
-    );
+    ));
   }
 
   if (!results.length && spreadState.allResults?.length) {
@@ -296,7 +296,7 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
       "spreadDensityOutput", "spreadRestMomentsOutput", "spreadFinishersOutput"]) {
       if (dom[key]) dom[key].textContent = t("noAnalysisDiffs");
     }
-    if (dom.spreadRestThresholdTable) dom.spreadRestThresholdTable.innerHTML = "";
+    if (dom.spreadRestThresholdTable) setResultHtml(dom.spreadRestThresholdTable, "");
     renderSpreadScrollChart(null, dom, t);
     renderSpreadDensityChart(null, dom, t);
     if (typeof renderSpreadRestMomentBpmChart === "function") renderSpreadRestMomentBpmChart(null, dom, t);
@@ -305,21 +305,21 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
   }
 
   if (dom.spreadOdHpOutput) {
-    dom.spreadOdHpOutput.innerHTML = formatSpreadOdHpTable(
+    setResultHtml(dom.spreadOdHpOutput, formatSpreadOdHpTable(
       results,
       t,
       spreadState.diffOrder,
       spreadState.manualCategories
-    );
+    ));
   }
 
   if (dom.spreadNoteCountOutput) {
-    dom.spreadNoteCountOutput.innerHTML = formatSpreadNoteCountTable(
+    setResultHtml(dom.spreadNoteCountOutput, formatSpreadNoteCountTable(
       results,
       t,
       spreadState.diffOrder,
       spreadState.manualCategories
-    );
+    ));
   }
 
   if (dom.spreadDensityOutput) {
@@ -334,7 +334,7 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
         : 1
     );
 
-    dom.spreadDensityOutput.innerHTML = formatSpreadDensityResult(
+    setResultHtml(dom.spreadDensityOutput, formatSpreadDensityResult(
       results,
       t,
       spreadState.diffOrder,
@@ -342,15 +342,15 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
       dom.spreadDensityMinDiff
         ? parseInt(dom.spreadDensityMinDiff.value, 10)
         : 1
-    );
+    ));
   }
 
   if (dom.spreadFinishersOutput) {
-    dom.spreadFinishersOutput.innerHTML = formatSpreadFinishersTable(
+    setResultHtml(dom.spreadFinishersOutput, formatSpreadFinishersTable(
       results,
       t,
       spreadState.diffOrder
-    );
+    ));
   }
 
   if (dom.spreadRestMomentsOutput) {
@@ -365,20 +365,20 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
     }
 
     if (dom.spreadRestThresholdTable) {
-      dom.spreadRestThresholdTable.innerHTML = formatSpreadRestThresholdTable(
+      setResultHtml(dom.spreadRestThresholdTable, formatSpreadRestThresholdTable(
         restResults,
         t,
         spreadState.diffOrder,
         restMomentOptions
-      );
+      ));
     }
 
-    dom.spreadRestMomentsOutput.innerHTML = formatSpreadRestMomentsResult(
+    setResultHtml(dom.spreadRestMomentsOutput, formatSpreadRestMomentsResult(
       restResults,
       t,
       spreadState.diffOrder,
       spreadState.manualCategories
-    );
+    ));
   }
 
   if (dom.spreadScrollSpeedOutput) {
@@ -397,14 +397,14 @@ function renderSpreadResultFromResults(spreadState, dom, t) {
       spreadState.manualCategories
     );
 
-    dom.spreadScrollSpeedOutput.innerHTML = formatSpreadScrollSpeedResult(
+    setResultHtml(dom.spreadScrollSpeedOutput, formatSpreadScrollSpeedResult(
       results,
       t,
       spreadState.diffOrder,
       spreadState.manualCategories,
       scrollGradientMode,
       scrollIgnoreFinishers
-    );
+    ));
   }
 
   updateSpreadSubtabIssueStates({
@@ -421,10 +421,10 @@ function renderFileCheckResultFromResults(results, dom, t) {
     return;
   }
 
-  dom.fileCheckOutput.innerHTML = formatFileCheckResult(
+  setResultHtml(dom.fileCheckOutput, formatFileCheckResult(
     results,
     t
-  );
+  ));
 }
 
 /** その他タブ：プレビューポイント */
@@ -432,11 +432,11 @@ function renderPreviewPointResultFromResults(results, dom, t) {
   if (!dom.previewPointOutput) return;
 
   if (!results) {
-    dom.previewPointOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.previewPointOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.previewPointOutput.innerHTML = formatPreviewPointResult(results, t);
+  setResultHtml(dom.previewPointOutput, formatPreviewPointResult(results, t));
 }
 
 /** その他タブ：BGオフセット */
@@ -444,11 +444,11 @@ function renderBgOffsetResultFromResults(results, dom, t) {
   if (!dom.bgOffsetOutput) return;
 
   if (!results) {
-    dom.bgOffsetOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.bgOffsetOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.bgOffsetOutput.innerHTML = formatBgOffsetResult(results, t);
+  setResultHtml(dom.bgOffsetOutput, formatBgOffsetResult(results, t));
 }
 
 /** その他タブ：てんかん警告 */
@@ -456,11 +456,11 @@ function renderEpilepsyWarningResultFromResults(results, dom, t) {
   if (!dom.epilepsyWarningOutput) return;
 
   if (!results) {
-    dom.epilepsyWarningOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.epilepsyWarningOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.epilepsyWarningOutput.innerHTML = formatMultipleEpilepsyWarningResults(results, t);
+  setResultHtml(dom.epilepsyWarningOutput, formatMultipleEpilepsyWarningResults(results, t));
 }
 
 /** アーティスト・タイトル */
@@ -468,22 +468,22 @@ function renderArtistResultFromResults(results, dom, t) {
   if (!dom.artistOutput) return;
 
   if (!results) {
-    dom.artistOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.artistOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.artistOutput.innerHTML = formatMultipleArtistResults(results, t);
+  setResultHtml(dom.artistOutput, formatMultipleArtistResults(results, t));
 }
 
 function renderTitleResultFromResults(results, dom, t) {
   if (!dom.titleOutput) return;
 
   if (!results) {
-    dom.titleOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.titleOutput, t("noFileLoaded"));
     return;
   }
 
-  dom.titleOutput.innerHTML = formatMultipleTitleResults(results, t);
+  setResultHtml(dom.titleOutput, formatMultipleTitleResults(results, t));
 }
 
 /** タイムライン表示 */
@@ -491,7 +491,7 @@ function renderTimelineResultFromSources(sources, dom, t, options = {}) {
   if (!dom.timelineOutput) return null;
 
   if (!sources) {
-    dom.timelineOutput.innerHTML = t("noFileLoaded");
+    setResultHtml(dom.timelineOutput, t("noFileLoaded"));
     return null;
   }
 
@@ -499,7 +499,7 @@ function renderTimelineResultFromSources(sources, dom, t, options = {}) {
     diffOrder: options.diffOrder ?? []
   });
 
-  dom.timelineOutput.innerHTML = formatTimelineResult(result, t);
+  setResultHtml(dom.timelineOutput, formatTimelineResult(result, t));
 
   return result;
 }

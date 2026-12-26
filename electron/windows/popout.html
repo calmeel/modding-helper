@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>panel</title>
+<link rel="stylesheet" href="../../app/styles/controls.css">
 <style>
   html, body {
     margin: 0; height: 100%;
@@ -40,6 +41,7 @@
       var params = new URLSearchParams(location.search);
       if (params.get('panel') !== 'timing') return;
       var isEn = (params.get('lang') || 'ja') === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'ja';
       var root = document.getElementById('root');
       document.title = isEn ? 'Real-time' : 'リアルタイム表示';
       root.innerHTML =

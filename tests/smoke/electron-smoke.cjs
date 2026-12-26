@@ -178,6 +178,15 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang].electronSkinUsing`), 'restored selected skin');
   console.log('PASS local skin folder dialog, formats, fallback, cancellation and recovery');
+  for (const language of ['ja', 'en', 'ja']) {
+    const fonts = await evaluate(main, `(() => {
+      document.getElementById(${JSON.stringify(language === 'ja' ? 'langJa' : 'langEn')}).click();
+      return ['body', '#etb-title', '#etb-title-suffix', '#langJa', '#etb-tab-main', '#etb-sound-skin', '#shiftOutput'].map(selector =>
+        getComputedStyle(document.querySelector(selector)).fontFamily.split(',')[0].replaceAll('"', '').trim());
+    })()`);
+    assert.deepEqual(fonts, [...Array(6).fill('Arial'), 'Consolas'], `UI and output fonts in ${language}`);
+  }
+  console.log('PASS Japanese UI font and unchanged English fonts across language switches');
   await evaluate(main, `document.getElementById('langJa').click(); document.getElementById('toggleTabSettings').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('electron-layout').classList.contains('etb-settings') && document.getElementById('etb-osu-folder-choose').textContent === 'フォルダを選択'`), 'localized sound settings');
   // A first capture also requests painting for the hidden test window.
@@ -403,6 +412,9 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'document.getElementById("tab-srCalculator")'), null);
   assert.equal(await evaluate(main, `document.querySelector('.tab-button[data-tab="spectrogram"]').hasAttribute("data-electron-only")`), false);
   console.log('PASS file loading, clipboard IPC and desktop tools');
+  assert.equal(await evaluate(main, `document.querySelector('#spreadOrderOutput > table')?.classList.contains('etb-order-table')`), true);
+  assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('#spreadOrderOutput th, #spreadOrderOutput .diff-name, #spreadOrderOutput button, #spreadOrderOutput select')).map(el =>
+    getComputedStyle(el).fontFamily.split(',')[0].replaceAll('"', '').trim())`).then(fonts => [...new Set(fonts)]), ['Arial']);
   await evaluate(main, `(() => {
     const sr = 44100, length = sr * 3;
     const wav = new ArrayBuffer(44 + length * 4), view = new DataView(wav);
@@ -994,6 +1006,8 @@ app.whenReady().then(async () => {
     assert.equal(win.webContents.getLastWebPreferences().sandbox, true);
   }
   const timing = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('panel=timing'));
+  assert.equal(await evaluate(timing, `document.documentElement.lang`), 'ja');
+  assert.equal(await evaluate(timing, `getComputedStyle(document.getElementById('osu-t-meter')).fontFamily.includes('Consolas') && getComputedStyle(document.getElementById('osu-t-meter')).fontFamily.includes('Meiryo')`), true);
   popouts.broadcastOsuData('osu-timing-info', { time: 1234, meter: 3, bpm: 180, sv: 1, vbpm: 180, volume: 80 });
   await until(async () => await evaluate(timing, `document.getElementById('osu-t-timing').textContent === '00:01:234'`), 'realtime timing update');
   assert.equal(await evaluate(timing, `document.getElementById('osu-t-meter').textContent`), '3/4');
@@ -1219,7 +1233,13 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(main, `document.querySelectorAll('.etb-songs-option').length === 1`), 'wide Songs popup');
   await main.webContents.capturePage();
   fs.writeFileSync(path.join(output, 'songs-search-wide.png'), (await main.webContents.capturePage()).toPNG());
+  const orderBeforeCompact = await evaluate(main, `({ order: window.__loadedDiffOrder,
+    categories: Array.from(document.querySelectorAll('#spreadOrderOutput select'), el => el.value) })`);
   await evaluate(main, `const compact = document.getElementById('etb-viewmode'); compact.value = 'compact'; compact.dispatchEvent(new Event('change')); true`);
+  assert.equal(await evaluate(main, `!!document.querySelector('#spreadOrderOutput > pre') && !document.querySelector('#spreadOrderOutput table') && document.getElementById('spreadOrderOutput').textContent.includes('Estimated')`), true);
+  assert.deepEqual(await evaluate(main, `({ order: window.__loadedDiffOrder,
+    categories: Array.from(document.querySelectorAll('#spreadOrderOutput select'), el => el.value) })`), orderBeforeCompact);
+  assert.equal(await evaluate(main, `getComputedStyle(document.querySelector('#spreadOrderOutput pre')).fontFamily.split(',')[0].replaceAll('"', '').trim()`), 'Consolas');
   await typeSongQuery();
   await until(async () => await evaluate(main, `!document.getElementById('etb-songs-popup').hidden && document.querySelectorAll('.etb-songs-option').length === 1`), 'compact Songs popup');
   assert.equal(await evaluate(main, `document.getElementById('etb-songs-search').parentElement.id`), 'etb-compact-bar');
@@ -1237,6 +1257,8 @@ app.whenReady().then(async () => {
   await selectFile(main, oszFile, 'Archive [Oni].osu');
   assert.equal(await evaluate(main, `document.getElementById('osuSourceSelect').value`), 'file');
   await evaluate(main, `const wide = document.getElementById('etb-viewmode'); wide.value = 'wide'; wide.dispatchEvent(new Event('change')); true`);
+  assert.equal(await evaluate(main, `!!document.querySelector('#spreadOrderOutput > table.etb-order-table') && !document.querySelector('#spreadOrderOutput pre')`), true);
+  assert.equal(await evaluate(main, `getComputedStyle(document.querySelector('#spreadOrderOutput .diff-name')).fontFamily.split(',')[0].replaceAll('"', '').trim()`), 'Arial');
   console.log('PASS Songs search, taiko-only index, Unicode candidates, compact placement, BG, folder action, live updates and file fallback');
 
   await evaluate(main, `window.electronAPI.clearSkinOsuFolder()`);
@@ -1530,7 +1552,7 @@ app.whenReady().then(async () => {
   for (const result of notepadLinePositions) {
     assert.ok(result.ratios.every(ratio => Math.abs(ratio - (result.upper ? 0.2 : 0.5)) < 0.005));
     assert.equal(result.exact, true);
-    assert.equal(result.gap, true);
+    assert.equal(result.gap, true, JSON.stringify(result));
     assert.equal(result.coversBottom, true, 'upper line renders rows to the bottom of the viewport');
   }
   console.log('PASS upper and centered notepad lines, exact times, gaps and visible rows in both layouts');

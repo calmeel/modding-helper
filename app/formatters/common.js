@@ -179,8 +179,23 @@ function escapeHtml(text) {
 }
 
 const visualWidthSegments = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const japaneseUiFontFamily = 'Consolas, Meiryo, "Yu Gothic UI", "Modding Helper Emoji", monospace';
 
-/** 等幅テキストの列数。結合文字は基底文字に含め、欧文・記号は1列、全角文字は2列。 */
+function usesJapaneseUiFont() {
+  return typeof document !== "undefined" && document.documentElement?.lang === "ja";
+}
+
+/** Canvasも表示言語に合わせ、サイズ・太さを保ってフォントを切り替える。 */
+function getAppCanvasFont(font, family = japaneseUiFontFamily) {
+  return usesJapaneseUiFont() ? font.replace(/(px\s+).+$/, `$1${family}`) : font;
+}
+
+/** プレビューとスペクトログラムの描画文字は通常のUIと同じ書体を使う。 */
+function getAppCanvasUiFont(font) {
+  return getAppCanvasFont(font, 'Arial, Meiryo, "Yu Gothic UI", "Hiragino Sans", sans-serif');
+}
+
+/** 等幅テキストの列数。結合文字は基底文字に含め、全角文字は2列。 */
 function visibleWidth(text) {
   let width = 0;
   for (const { segment } of visualWidthSegments.segment(String(text).normalize("NFC"))) {
@@ -206,6 +221,48 @@ function visibleWidth(text) {
     }
   }
   return width;
+}
+
+/** 元の文字列と色・リンクを保ち、pre内の文字をConsolasの列幅に揃える。 */
+function applyMonospaceTextLayout(root) {
+  if (!usesJapaneseUiFont() || typeof root?.querySelectorAll !== "function") return;
+  const pres = root.matches?.("pre") ? [root] : Array.from(root.querySelectorAll("pre"));
+  for (const pre of pres) {
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/[^\x00-\x7f]/.test(node.data) &&
+          !node.parentElement.closest(".text-grid-cell, button, select, textarea, script, style")) nodes.push(node);
+    }
+    for (const textNode of nodes) {
+      const fragment = document.createDocumentFragment();
+      let plain = "";
+      for (const { segment } of visualWidthSegments.segment(textNode.data)) {
+        const width = /[^\x00-\x7f]/.test(segment) ? visibleWidth(segment) : 0;
+        if (!width) {
+          plain += segment;
+          continue;
+        }
+        if (plain) {
+          fragment.appendChild(document.createTextNode(plain));
+          plain = "";
+        }
+        const cell = document.createElement("span");
+        cell.className = "text-grid-cell";
+        cell.style.width = `${width}ch`;
+        cell.textContent = segment;
+        fragment.appendChild(cell);
+      }
+      if (plain) fragment.appendChild(document.createTextNode(plain));
+      textNode.replaceWith(fragment);
+    }
+  }
+}
+
+function setResultHtml(element, html) {
+  element.innerHTML = html;
+  applyMonospaceTextLayout(element);
 }
 
 function padEndVisual(text, width) {

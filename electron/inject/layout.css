@@ -145,6 +145,10 @@
       .etb-order-reset-icon { flex-shrink: 0; }
       #spreadResetOrderButton:not(.etb-map-action) .etb-order-reset-icon { display: none; }
       .etb-order-table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+      #etb-card-difforder .etb-order-table,
+      #etb-card-difforder .etb-order-table * {
+        font-family: Arial, "Meiryo", "Yu Gothic UI", "Hiragino Sans", sans-serif !important;
+      }
       .etb-order-table th, .etb-order-table td {
         padding: 2px; text-align: left; vertical-align: middle; border: none;
         overflow-wrap: anywhere;

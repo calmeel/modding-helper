@@ -80,6 +80,7 @@ test('Kiai glow draws without a skin image and retains lane clipping and fade ti
     document: { baseURI: 'file:///test/index.html' },
     Image: function () { throw new Error('Kiai glow must not load a skin image'); },
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/formatters/common.js'), 'utf8'), scope);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/electron/taikoSpreadView.js'), 'utf8'), scope);
   const fills = [], clips = [], arcs = [];
   const ctx = new Proxy({
@@ -218,7 +219,7 @@ test('preview data uses Version and preserves note start and end times', () => {
 test('selected notes share a yellow bounding frame while drag selection has only a pale white fill', () => {
   const scope = vm.createContext({});
   scope.window = scope;
-  for (const file of ['app/electron/taikoTiming.js', 'app/electron/taikoNotes.js', 'app/electron/taikoSpreadView.js']) {
+  for (const file of ['app/formatters/common.js', 'app/electron/taikoTiming.js', 'app/electron/taikoNotes.js', 'app/electron/taikoSpreadView.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
   }
   const frames = [], fills = [], strokes = [];

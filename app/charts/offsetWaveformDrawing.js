@@ -110,7 +110,7 @@ function drawOffsetWaveformChart() {
 }
 
 function drawOffsetWaveformGrid(ctx, plot, viewStart, viewEnd, xForTime) {
-  ctx.font = "12px Arial, sans-serif";
+  ctx.font = getAppCanvasFont("12px Arial, sans-serif");
   ctx.lineWidth = 1;
 
   const centerY = plot.top + plot.height / 2;

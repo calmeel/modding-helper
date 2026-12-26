@@ -30,8 +30,8 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     dom.spreadOrderOutput.inert = true;
     if (dom.spreadResetOrderButton) dom.spreadResetOrderButton.disabled = true;
     dom.spreadOrderOutput.setAttribute('aria-busy', 'true');
-    dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(results, t,
-      restored.diffOrder, restored.manualCategories, restored.excludedDiffs);
+    setResultHtml(dom.spreadOrderOutput, formatSpreadDiffOrderTable(results, t,
+      restored.diffOrder, restored.manualCategories, restored.excludedDiffs));
   }
   function finishEarlyDiffOrder(success) {
     if (!earlyDiffOrderVisible || !dom.spreadOrderOutput) return;
@@ -40,8 +40,8 @@ function createFileSessionController({ state, dom, t, isChartPopout,
     if (dom.spreadResetOrderButton) dom.spreadResetOrderButton.disabled = false;
     dom.spreadOrderOutput.removeAttribute('aria-busy');
     if (success && state.spread.results) {
-      dom.spreadOrderOutput.innerHTML = formatSpreadDiffOrderTable(state.spread.allResults || state.spread.results, t,
-        state.spread.diffOrder, state.spread.manualCategories, state.spread.excludedDiffs);
+      setResultHtml(dom.spreadOrderOutput, formatSpreadDiffOrderTable(state.spread.allResults || state.spread.results, t,
+        state.spread.diffOrder, state.spread.manualCategories, state.spread.excludedDiffs));
     } else dom.spreadOrderOutput.textContent = t('osuSourceNoMap');
   }
   // プレビュー側はファイル名を使い、永続化時にDiff順と同じVersionキーへ変換する。

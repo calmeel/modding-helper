@@ -37,7 +37,7 @@ function drawTaikoSnapFractions(ctx, text, x, y, radius) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = baseSize + 'px sans-serif';
+  ctx.font = getAppCanvasUiFont(baseSize + 'px sans-serif');
   const widths = denominators.map(value => ctx.measureText(value).width + baseSize * 0.2);
   const gap = baseSize * 0.3;
   const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
@@ -50,11 +50,11 @@ function drawTaikoSnapFractions(ctx, text, x, y, radius) {
   for (let i = 0; i < denominators.length; i++) {
     const width = widths[i] * scale;
     const center = left + width / 2;
-    ctx.font = numeratorSize + 'px sans-serif';
+    ctx.font = getAppCanvasUiFont(numeratorSize + 'px sans-serif');
     ctx.fillText('1', center, y - height / 2 + numeratorSize / 2);
     ctx.fillRect(left, y - height / 2 + numeratorSize + denominatorSize * 0.1,
       width, Math.max(0.5, denominatorSize * 0.04));
-    ctx.font = denominatorSize + 'px sans-serif';
+    ctx.font = getAppCanvasUiFont(denominatorSize + 'px sans-serif');
     ctx.fillText(denominators[i], center, y + height / 2 - denominatorSize / 2);
     left += width + gap * scale;
   }
@@ -141,7 +141,7 @@ function drawTaikoGameSwell(ctx, x, y, radius, laneH, note, currentTime, display
 
   const digits = String(remaining).length;
   const fontScale = digits >= 3 ? 0.7 : digits === 2 ? 0.9 : 1.15;
-  ctx.font = "bold " + Math.max(8, Math.round(radius * fontScale)) + "px sans-serif";
+  ctx.font = getAppCanvasUiFont("bold " + Math.max(8, Math.round(radius * fontScale)) + "px sans-serif");
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffffff";
@@ -441,7 +441,7 @@ function drawTaikoWaveformLane(ctx, waveform, currentTime, judgmentX, pxPerMs, x
       }, start, end);
     }
   } else {
-    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.font = getAppCanvasUiFont('12px sans-serif'); ctx.fillStyle = '#999';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const text = waveform.status === 'loading' ? opts.waveformLoadingText
       : waveform.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
@@ -477,7 +477,7 @@ function drawTaikoOnsetLane(ctx, onset, currentTime, judgmentX, pxPerMs, x0, x1,
       ctx.fillStyle = 'rgba(255, 192, 110, 0.9)'; ctx.fill();
     }
   } else {
-    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.font = getAppCanvasUiFont('12px sans-serif'); ctx.fillStyle = '#999';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const text = onset.status === 'loading' ? opts.onsetLoadingText
       : onset.status === 'error' ? opts.waveformErrorText : opts.waveformMissingText;
@@ -534,7 +534,7 @@ function drawTaikoSpectrogramLane(ctx, spectrogram, currentTime, judgmentX, pxPe
   if (!state.overview && !state.tiles.length && state.status !== 'ready') {
     ctx.save();
     ctx.beginPath(); ctx.rect(x0, y, x1 - x0, laneH); ctx.clip();
-    ctx.font = '12px sans-serif'; ctx.fillStyle = '#999';
+    ctx.font = getAppCanvasUiFont('12px sans-serif'); ctx.fillStyle = '#999';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const text = state.status === 'loading'
       ? state.decoding ? opts.waveformLoadingText : opts.spectrogramLoadingText
@@ -615,7 +615,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     spreadGeom.hits = hits;
     spreadGeom.playX0 = playX0;
     canvas.__spreadGeom = spreadGeom;
-    ctx.fillStyle = "#666"; ctx.font = "15px sans-serif";
+    ctx.fillStyle = "#666"; ctx.font = getAppCanvasUiFont("15px sans-serif");
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(opts.emptyText || "譜面が読み込まれていません", cssW / 2, cssH / 2);
     return;
@@ -996,7 +996,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
             if (visR >= visL) {
               tx = Math.max(visL, Math.min(visR, tx));
               ctx.save();
-              ctx.font = "bold " + Math.max(9, Math.round(r * 1.05)) + "px sans-serif";
+              ctx.font = getAppCanvasUiFont("bold " + Math.max(9, Math.round(r * 1.05)) + "px sans-serif");
               ctx.textAlign = "center"; ctx.textBaseline = "middle";
               ctx.fillStyle = TAIKO_COLORS.dendenText;
               ctx.fillText(String(note.requiredHits), tx, yMid + 0.5);
@@ -1056,12 +1056,12 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
         const lines = text.split('\n');
         let fontSize = Math.max(1, Math.min(24, hit.r * 1.05) * 0.85);
         if (lines.length > 1) fontSize = Math.min(fontSize, hit.r * 1.65 / (lines.length * 1.1));
-        ctx.font = fontSize + 'px sans-serif';
+        ctx.font = getAppCanvasUiFont(fontSize + 'px sans-serif');
         const width = Math.max(...lines.map(line => ctx.measureText(line).width));
         const maxWidth = hit.r * 1.65 * 0.85;
         if (width > maxWidth) {
           fontSize = Math.max(1, fontSize * maxWidth / width);
-          ctx.font = fontSize + 'px sans-serif';
+          ctx.font = getAppCanvasUiFont(fontSize + 'px sans-serif');
         }
         const lineHeight = fontSize * 1.1;
         for (let line = 0; line < lines.length; line++) {
@@ -1107,7 +1107,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     ctx.beginPath(); ctx.moveTo(diffLabelW, 0); ctx.lineTo(diffLabelW, cssH); ctx.stroke();
   }
   ctx.beginPath(); ctx.moveTo(labelW, 0); ctx.lineTo(labelW, cssH); ctx.stroke();
-  ctx.font = "13px sans-serif";
+  ctx.font = getAppCanvasUiFont("13px sans-serif");
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   const labelLineH = 16;               // 折り返し1行の高さ
   for (let i = 0; i < n; i++) {
@@ -1151,7 +1151,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       );
       const tx = diffLabelW + timingInfoW / 2;
       let infoY = yMid - infoLineH;
-      ctx.font = infoFontPx + "px sans-serif";
+      ctx.font = getAppCanvasUiFont(infoFontPx + "px sans-serif");
       ctx.textAlign = "center";
       ctx.fillStyle = "#dfb3b3";
       ctx.fillText(info ? formatTaikoTimingBpm(info.bpm) : "—", tx, infoY);
@@ -1161,13 +1161,13 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
       infoY += infoLineH;
       ctx.fillStyle = "#c4b3df";
       ctx.fillText(info && info.volume != null ? Math.round(info.volume) + "%" : "—", tx, infoY);
-      ctx.font = "13px sans-serif";
+      ctx.font = getAppCanvasUiFont("13px sans-serif");
       ctx.textAlign = "left";
     }
   }
 
   if (waveform) {
-    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#fff'; ctx.font = getAppCanvasUiFont('13px sans-serif');
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const lines = taikoWrapLines(ctx, opts.waveformLabel || 'lazer waveform', diffLabelW - 16,
       Math.max(1, Math.floor((laneH - 2) / labelLineH)));
@@ -1175,7 +1175,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
   }
   if (onset) {
-    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#fff'; ctx.font = getAppCanvasUiFont('13px sans-serif');
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const lines = taikoWrapLines(ctx, opts.onsetLabel || 'Onset waveform', diffLabelW - 16,
       Math.max(1, Math.floor((laneH - 2) / labelLineH)));
@@ -1183,7 +1183,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
     lines.forEach((line, i) => ctx.fillText(line, 10, yMid + (i - (lines.length - 1) / 2) * labelLineH));
   }
   if (spectrogram) {
-    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#fff'; ctx.font = getAppCanvasUiFont('13px sans-serif');
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const lines = taikoWrapLines(ctx, opts.spectrogramLabel || 'Spectrogram', diffLabelW - 16,
       Math.max(1, Math.floor((spectrumH - 2) / labelLineH)));
@@ -1192,7 +1192,7 @@ function drawTaikoSpread(canvas, diffs, currentTime, opts) {
   }
 
   if (!playable) {
-    ctx.fillStyle = "#777"; ctx.font = "14px sans-serif";
+    ctx.fillStyle = "#777"; ctx.font = getAppCanvasUiFont("14px sans-serif");
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
     ctx.fillText(opts.idleText || "osu! を再生すると流れます", (labelW + cssW) / 2, cssH - 6);
   }

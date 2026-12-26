@@ -52,7 +52,7 @@ function drawingFixture() {
   }, { get: (target, key) => key in target ? target[key] : () => {} });
   const scope = vm.createContext({});
   scope.window = scope;
-  for (const file of ['app/electron/taikoTiming.js', 'app/electron/taikoSpreadView.js',
+  for (const file of ['app/formatters/common.js', 'app/electron/taikoTiming.js', 'app/electron/taikoSpreadView.js',
     'app/charts/offsetWaveformData.js', 'app/charts/offsetWaveformDrawing.js']) load(scope, file);
   const canvas = { clientWidth: 800, clientHeight: 300, getContext: () => ctx };
   const samples = new Float32Array(1000).fill(0.75);

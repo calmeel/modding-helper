@@ -244,7 +244,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   ctx.fillRect(plot.left, plot.top, plot.width, plot.height);
 
   if (!data || !data.cols) {
-    ctx.fillStyle = "#666"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#666"; ctx.font = getAppCanvasUiFont("13px sans-serif");
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(opts.emptyText || "No audio", cssW / 2, cssH / 2);
     present();
@@ -281,7 +281,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
 
   // 周波数の目盛り（横のうすい線＋「20 kHz」形式のラベル）。
   // 最上端はナイキスト周波数（=表示上限。44.1k→22.05kHz / 48k→24kHz）を必ず打つ。
-  ctx.font = "12px sans-serif";
+  ctx.font = getAppCanvasUiFont("12px sans-serif");
   ctx.textBaseline = "middle";
   ctx.lineWidth = 1;
   const stepHz = maxFreq > 12000 ? 5000 : (maxFreq > 4000 ? 2000 : 1000);
@@ -330,7 +330,7 @@ function drawTaikoSpectrogram(canvas, data, opts) {
   ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
   ctx.strokeRect(barX + 0.5, barTop + 0.5, barW, barH);
   ctx.fillStyle = "#b8b8c2";
-  ctx.font = "10px sans-serif";
+  ctx.font = getAppCanvasUiFont("10px sans-serif");
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   const dbStep = 20;
   for (let db = data.ceilDb; db >= data.floorDb - 1; db -= dbStep) {

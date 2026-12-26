@@ -332,7 +332,7 @@ function getVisibleVolumeCompareSections(result, visibleFiles) {
 }
 
 function drawVolumeCompareGrid(ctx, plot, viewStart, viewEnd, xForTime, yForVolume) {
-  ctx.font = "12px Arial, sans-serif";
+  ctx.font = getAppCanvasFont("12px Arial, sans-serif");
   ctx.lineWidth = 1;
 
   for (let volume = 0; volume <= 100; volume += 20) {

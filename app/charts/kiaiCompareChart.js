@@ -119,7 +119,7 @@ function drawKiaiCompareChart() {
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssWidth, cssHeight);
-  ctx.font = '12px "JetBrains Mono", Consolas, monospace';
+  ctx.font = getAppCanvasFont('12px "JetBrains Mono", Consolas, monospace');
 
   const labelWidth = getKiaiCompareLabelWidth(ctx, sortedResults, cssWidth);
   const plot = {

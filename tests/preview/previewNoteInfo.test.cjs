@@ -74,6 +74,7 @@ test('note labels stay centered and opaque after all bodies, with translucent he
   scope.window = scope;
   load(scope, 'app/electron/taikoTiming.js');
   load(scope, 'app/electron/taikoNotes.js');
+  load(scope, 'app/formatters/common.js');
   load(scope, 'app/electron/taikoSpreadView.js');
   const events = [], states = [];
   let state = { globalAlpha: 1 };
@@ -81,7 +82,7 @@ test('note labels stay centered and opaque after all bodies, with translucent he
     save() { states.push({ ...state }); },
     restore() { state = states.pop(); },
     fill() { events.push({ type: 'fill', alpha: state.globalAlpha }); },
-    fillText(text, x, y) { events.push({ type: 'text', text, x, y, alpha: state.globalAlpha }); },
+    fillText(text, x, y) { events.push({ type: 'text', text, x, y, alpha: state.globalAlpha, font: ctx.font }); },
     measureText: text => ({ width: text.length * 7 }),
   }, {
     get: (target, key) => key in target ? target[key] : key in state ? state[key] : () => {},
@@ -125,10 +126,20 @@ test('note labels stay centered and opaque after all bodies, with translucent he
     assert.ok(labels.every(e => Math.abs(e.x - hit.x) < hit.r && e.y > hit.y && e.y < hit.y + hit.r));
     assert.ok(Math.abs((labels[0].x + labels.at(-1).x) / 2 - hit.x) < 1e-9);
   }
+  scope.document = { documentElement: { lang: 'ja' } };
+  events.length = 0;
+  scope.drawTaikoSpread(canvas, [diff], 1000, { noteInfo: 'combo' });
+  assert.ok(events.some(event => event.text === 'Oni'));
+  assert.ok(events.filter(event => event.type === 'text').every(event => event.font.includes('Arial') && !event.font.includes('Consolas')));
+  scope.document.documentElement.lang = 'en';
+  events.length = 0;
+  scope.drawTaikoSpread(canvas, [diff], 1000, { noteInfo: 'combo' });
+  assert.equal(events.find(event => event.text === 'Oni').font, '13px sans-serif');
 });
 
 test('Snap fractions use equal numerator and denominator sizes and horizontal bars within the note', () => {
   const scope = vm.createContext({});
+  load(scope, 'app/formatters/common.js');
   load(scope, 'app/electron/taikoSpreadView.js');
   const text = [], bars = [];
   const ctx = {

@@ -398,7 +398,7 @@ function drawSpreadScrollDeltaGrid(
   xForTime,
   yForDelta
 ) {
-  ctx.font = "12px Arial, sans-serif";
+  ctx.font = getAppCanvasFont("12px Arial, sans-serif");
   ctx.lineWidth = 1;
 
   for (const ratio of [-1, -0.5, 0, 0.5, 1]) {
@@ -578,7 +578,7 @@ function drawSpreadScrollGrid(
   xForTime,
   yForSpeed
 ) {
-  ctx.font = "12px Arial, sans-serif";
+  ctx.font = getAppCanvasFont("12px Arial, sans-serif");
   ctx.lineWidth = 1;
 
   const yTickCount = 5;

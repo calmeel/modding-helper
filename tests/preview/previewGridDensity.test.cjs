@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const scope = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/formatters/common.js'), 'utf8'), scope);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/electron/taikoSpreadView.js'), 'utf8'), scope);
 
 function draw(snap, beatWidth, left = 0, right = beatWidth) {

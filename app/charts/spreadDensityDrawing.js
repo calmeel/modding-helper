@@ -173,7 +173,7 @@ function drawSpreadDensityGrid(
   xForTime,
   yForDensity
 ) {
-  ctx.font = "12px Arial, sans-serif";
+  ctx.font = getAppCanvasFont("12px Arial, sans-serif");
   ctx.lineWidth = 1;
 
   const yTickCount = Math.min(5, maxDensity);

@@ -6,7 +6,7 @@ const { test } = require('node:test');
 
 function fixture() {
   const scope = vm.createContext({ getDifficultyNameText: name => name });
-  for (const file of ['checks/kiai/kiaiCompareCheck.js', 'app/charts/kiaiCompareChart.js']) {
+  for (const file of ['app/formatters/common.js', 'checks/kiai/kiaiCompareCheck.js', 'app/charts/kiaiCompareChart.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
   }
   vm.runInContext('kiaiCompareChartState.t = key => key', scope);

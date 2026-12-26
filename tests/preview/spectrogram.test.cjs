@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const core = vm.createContext({ Date, setTimeout });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/formatters/common.js'), 'utf8'), core);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../app/electron/spectrogram.js'), 'utf8'), core);
 const buffer = (channels, sampleRate = 44100) => ({ sampleRate, length: channels[0].length,
   numberOfChannels: channels.length, getChannelData: i => channels[i] });
@@ -101,20 +102,23 @@ test('async analysis matches synchronous results and can cancel stale work', asy
 test('renderer includes Nyquist, uses nearest-neighbor scaling, and keeps seek geometry', () => {
   let bitmap, scaling;
   const events = [], presentations = [];
+  const labels = [];
   const ctx = new Proxy({
     createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
     putImageData: img => { bitmap = img; events.push('pixels-ready'); },
-    drawImage: (...args) => { scaling = args; }
+    drawImage: (...args) => { scaling = args; },
+    fillText: text => { labels.push({ text, font: ctx.font }); }
   }, { get: (obj, key) => key in obj ? obj[key] : () => {} });
   core.window = { devicePixelRatio: 2 };
-  core.document = { createElement: () => ({ getContext: () => ctx }) };
+  core.document = { documentElement: { lang: 'ja' }, createElement: () => ({ getContext: () => ctx }) };
   const visible = new Proxy({ drawImage: (...args) => { presentations.push(args); events.push('present'); },
     clearRect: () => assert.fail('the visible canvas must not be cleared while preparing a frame') },
     { get: (obj, key) => key in obj ? obj[key] : () => {} });
   const canvas = { clientWidth: 600, clientHeight: 300, getContext: () => visible,
     set width(value) { this._width = value; events.push('resize'); }, get width() { return this._width; } };
-  core.drawTaikoSpectrogram(canvas, { cols: 2, bins: 3, nyquist: 22050, duration: 2,
-    floorDb: -120, ceilDb: 0, mag: [0, 0, 1, 0, 0, 0] });
+  const data = { cols: 2, bins: 3, nyquist: 22050, duration: 2,
+    floorDb: -120, ceilDb: 0, mag: [0, 0, 1, 0, 0, 0] };
+  core.drawTaikoSpectrogram(canvas, data);
   assert.equal(bitmap.height, 3);
   assert.deepEqual(Array.from(bitmap.data.slice(0, 4)), [255, 255, 255, 255]);
   assert.equal(ctx.imageSmoothingEnabled, false);
@@ -127,6 +131,16 @@ test('renderer includes Nyquist, uses nearest-neighbor scaling, and keeps seek g
   assert.equal(canvas.__playheadGeom.viewEnd, 2000);
   assert.equal(core.taikoSpectrogramColumns(canvas), 448);
   assert.ok(Math.abs(canvas.__playheadGeom.plot.width / canvas.__playheadGeom.plot.height - 5 / 3) < 1e-12);
+  assert.ok(labels.some(label => label.text === '22.05 kHz'));
+  assert.ok(labels.some(label => label.text === '00:00'));
+  assert.ok(labels.some(label => label.text === '0 dB'));
+  assert.ok(labels.every(label => label.font.includes('Arial') && !label.font.includes('Consolas')));
+  core.document.documentElement.lang = 'en';
+  labels.length = 0;
+  core.drawTaikoSpectrogram(canvas, data);
+  assert.equal(labels.find(label => label.text === '22.05 kHz').font, '12px sans-serif');
+  assert.equal(labels.find(label => label.text === '00:00').font, '12px sans-serif');
+  assert.equal(labels.find(label => label.text === '0 dB').font, '10px sans-serif');
 });
 
 test('spectrogram height follows width at a fixed 5:3 plot ratio, independently of bitmap or viewport height', () => {

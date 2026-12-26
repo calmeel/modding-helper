@@ -17,7 +17,9 @@ const files = ["app/i18n.js", "app/formatters/common.js", "checks/spread/difficu
   "checks/spread/scrollSpeedCheck.js", "app/formatters/spread/order.js",
   "app/formatters/spread/scroll.js", "app/formatters/misc/file.js", "app/formatters/kiai/compare.js",
   "app/formatters/misc/earlyNote.js", "app/formatters/sv/sliderSettings.js", "app/formatters/volume/compare.js",
-  "checks/sv/barlineCheck.js", "app/formatters/sv/barline.js", "app/formatters/sv/unappliedSv.js"];
+  "checks/sv/barlineCheck.js", "app/formatters/sv/barline.js", "app/formatters/sv/unappliedSv.js",
+  "app/electron/taikoTiming.js", "app/electron/taikoNotes.js",
+  "app/electron/taikoSpreadView.js", "app/electron/spectrogram.js"];
 
 function renderAndMeasure() {
   const names = ["Kantan", "Δ–— Ω ё Ł", "e\u0301 Oni", "日本語の難易度", "ｶﾝﾀﾝ", "👩‍💻 Oni"];
@@ -75,12 +77,86 @@ function renderAndMeasure() {
     heading.textContent = title;
     section.append(heading);
     const content = document.createElement("div");
-    content.innerHTML = html.startsWith("<pre>") ? html : `<pre>${html}</pre>`;
+    setResultHtml(content, html.startsWith("<pre>") ? html : `<pre>${html}</pre>`);
     section.append(content);
     document.body.append(section);
   }
   document.fonts.ready.then(() => {
     const measurements = [];
+    const japanese = document.documentElement.lang === "ja";
+    const fontErrors = [];
+    const probe = document.createElement("div");
+    probe.innerHTML = '<span id="etb-title">osu!taiko Modding Helper<span id="etb-title-suffix"> for Desktop</span></span><div id="etb-nav"><button>Check</button></div><h3>表示 ABC</h3><button>ボタン ABC</button><input><select><option>選択 ABC</option></select><textarea></textarea>';
+    document.body.append(probe);
+    for (const element of [document.body, ...probe.querySelectorAll("*")]) {
+      const family = getComputedStyle(element).fontFamily;
+      const mixed = family.includes("Consolas") && family.includes("Meiryo");
+      if (japanese ? !family.startsWith("Arial") : mixed) fontErrors.push(`Unexpected UI font on ${element.tagName}`);
+    }
+    probe.remove();
+    if (getAppCanvasFont("bold 12px Arial, sans-serif").includes("Meiryo") !== japanese) {
+      fontErrors.push("Canvas font does not follow the language");
+    }
+    const canvasLabels = [];
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+      canvasLabels.push({ text: String(text), font: this.font });
+      return originalFillText.call(this, text, ...args);
+    };
+    try {
+      const canvas = document.createElement("canvas");
+      Object.defineProperties(canvas, { clientWidth: { value: 900 }, clientHeight: { value: 300 } });
+      drawTaikoSpread(canvas, [{ name: 'Preview Oni', red: [], notes: [
+        { time: 1000, kind: 'don', combo: 1, vel: 0.3 }
+      ] }], 1000, { noteInfo: 'combo' });
+      drawTaikoSpectrogram(canvas, { cols: 2, bins: 3, nyquist: 22050, duration: 2,
+        floorDb: -120, ceilDb: 0, mag: [0, 0, 1, 0, 0, 0] });
+    } finally {
+      CanvasRenderingContext2D.prototype.fillText = originalFillText;
+    }
+    for (const text of ['Preview Oni', '22.05 kHz', '00:00', '0 dB']) {
+      const label = canvasLabels.find(label => label.text === text);
+      if (!label) fontErrors.push(`Missing Canvas label: ${text}`);
+      else if (japanese && (!label.font.includes('Arial') || label.font.includes('Consolas'))) {
+        fontErrors.push(`Canvas label is not Arial: ${text}`);
+      } else if (!japanese && !label.font.endsWith('sans-serif')) {
+        fontErrors.push(`English Canvas font changed: ${text}`);
+      }
+    }
+    const language = document.documentElement.lang;
+    document.documentElement.lang = "ja";
+    if (visibleWidth("Δ") !== 1 || visibleWidth("ABC日本語") !== 9) fontErrors.push("Japanese glyph widths are incorrect");
+    document.documentElement.lang = "en";
+    if (visibleWidth("Δ") !== 1 || visibleWidth("ABC日本語") !== 9) fontErrors.push("English glyph widths changed");
+    document.documentElement.lang = language;
+    const textProbe = document.createElement("pre");
+    document.body.append(textProbe);
+    const original = '日本語 ABC e\u0301 カ\u3099 👩‍💻 <&>';
+    setResultHtml(textProbe, `<span class="result-warn">${escapeHtml(original)}</span><a href="#copy">時刻</a>`);
+    if (!getComputedStyle(textProbe).fontFamily.replaceAll('"', '').startsWith("Consolas")) fontErrors.push("Output lost its Consolas font");
+    const expectedText = original + '時刻';
+    if (textProbe.textContent !== expectedText || textProbe.innerText !== expectedText) fontErrors.push("Display padding changed the text");
+    const selection = window.getSelection();
+    const selectedRange = document.createRange();
+    selectedRange.selectNodeContents(textProbe);
+    selection.removeAllRanges();
+    selection.addRange(selectedRange);
+    if (selection.toString() !== expectedText) fontErrors.push("Display padding changed copied text");
+    selection.removeAllRanges();
+    const cellCount = textProbe.querySelectorAll('.text-grid-cell').length;
+    applyMonospaceTextLayout(textProbe);
+    if (textProbe.querySelectorAll('.text-grid-cell').length !== cellCount) fontErrors.push("Repeated formatting nested cells");
+    if (japanese) {
+      const cell = textProbe.querySelector('.text-grid-cell');
+      const glyph = document.createRange();
+      glyph.selectNodeContents(cell);
+      const size = parseFloat(getComputedStyle(textProbe).fontSize);
+      if (Math.abs(glyph.getBoundingClientRect().width - size) > 0.2) fontErrors.push("Japanese glyph was resized");
+      if (cell.getBoundingClientRect().width <= glyph.getBoundingClientRect().width) fontErrors.push("Japanese cell has no padding");
+      if (getComputedStyle(cell).color !== 'rgb(251, 188, 4)') fontErrors.push("Cell lost its warning colour");
+      if (!textProbe.querySelector('a .text-grid-cell')) fontErrors.push("Link text was not padded");
+    } else if (cellCount) fontErrors.push("English output was padded");
+    textProbe.remove();
     for (const section of document.querySelectorAll("section")) {
       const pre = section.querySelector("pre");
       const nodes = [], walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
@@ -96,7 +172,7 @@ function renderAndMeasure() {
         range.setEnd(entry.node, index - entry.offset + 1);
         return range.getBoundingClientRect();
       };
-      const styleErrors = [];
+      const styleErrors = [...fontErrors];
       const title = section.querySelector("h2").textContent;
       const japanese = document.documentElement.lang === "ja";
       if (title === "Note counts and recommended ranges") {
@@ -121,6 +197,8 @@ function renderAndMeasure() {
       const rows = pre.textContent.split("\n").map(line => {
         const divider = /^-+(?:\+-+)+$/.test(line);
         const markers = Array.from(line.matchAll(divider ? /\+/g : /\|/g), match => rectAt(start + match.index).x);
+        const markerIndex = line.search(divider ? /\+/ : /\|/);
+        const y = markerIndex >= 0 ? rectAt(start + markerIndex).y : null;
         for (const match of line.matchAll(/\bOK\b/g)) {
           if (colourAt(start + match.index) !== "rgb(154, 160, 166)") styleErrors.push("OK is not gray");
         }
@@ -135,12 +213,17 @@ function renderAndMeasure() {
           }
         }
         start += line.length + 1;
-        return { markers, divider };
+        return { markers, divider, y };
       }).filter(row => row.markers.length);
+      const lineGaps = rows.slice(1).map((row, index) => row.y - rows[index].y);
+      if (japanese && title === "Note counts and recommended ranges" &&
+          Math.max(...lineGaps) - Math.min(...lineGaps) > 0.05) {
+        styleErrors.push(`Uneven Japanese row spacing: ${lineGaps}`);
+      }
       const reference = rows[0].markers;
       const errors = rows.flatMap(row => row.markers.map((x, i) => Math.abs(x - reference[i])));
       measurements.push({ title: section.querySelector("h2").textContent,
-        maxErrorPx: Math.max(...errors), rows: rows.length, styleErrors,
+        maxErrorPx: Math.max(...errors), rows: rows.length, styleErrors, lineGaps,
         font: getComputedStyle(pre).fontFamily, fontSize: getComputedStyle(pre).fontSize });
     }
     const result = document.createElement("script");
@@ -159,7 +242,7 @@ for (const mode of ["web", "electron"]) {
       const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8">
         <title>Plain text table alignment</title>
         <style>${source("app/main.css")}${source("app/styles/controls.css")}${source("app/styles/comparisons.css")}
-        ${mode === "electron" ? source("electron/inject/base.css") : ""}
+        ${mode === "electron" ? ["base.css", "titlebar.css", "titlebarOverrides.css"].map(file => source(`electron/inject/${file}`)).join("\n") : ""}
         body{padding:16px}pre{font-size:${size}px;white-space:pre;margin:0}h2{font-size:16px;margin:16px 0 8px}
         section{margin-bottom:20px}section+section{border-top:1px solid #555}</style>
         <script>${files.map(source).join("\n").replaceAll("</script>", "<\\/script>")}</script>

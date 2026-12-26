@@ -31,6 +31,7 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
   var notepadStatus = notepadPanel.querySelector('#etb-notepad-status');
   var notepadViews = Array.from(notepadPanel.querySelectorAll('.etb-notepad-viewport'));
   var notepadPre = notepadViews.map(function(view) { return view.querySelector('pre'); });
+  var notepadPlayheads = notepadViews.map(function(view) { return view.querySelector('.etb-notepad-playhead'); });
   var notepadRanges = [];
   var notepadRawRef = null, notepadSource = null, notepadSelectedFile = null;
   var notepadOrderRef = null, notepadOrderedDiffs = [];
@@ -254,7 +255,9 @@ function createElectronNotepad({ container, settingsBody, text: electronText, ge
       if (notepadRenderKeys[side] === key) return;
       notepadRenderKeys[side] = key;
       var pre = notepadPre[side];
-      var judgementY = height * (upperJudgementLine ? 0.2 : 0.5);
+      // 行と判定線を同じピクセル位置に置き、割合指定の端数差を避ける。
+      var judgementY = Math.round(height * (upperJudgementLine ? 0.2 : 0.5));
+      notepadPlayheads[side].style.top = judgementY + 'px';
       var before = Math.ceil(judgementY / 24) + 1;
       var after = Math.ceil((height - judgementY) / 24) + 1;
       var range = notepadRanges[side];

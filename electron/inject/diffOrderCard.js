@@ -13,6 +13,9 @@ function createElectronDiffOrderCard(electronText) {
   var orderHead = orderCard.querySelector('.etb-card-head');
   var orderReset = document.getElementById('spreadResetOrderButton');
   var orderActions = orderPanel && orderPanel.querySelector('.spread-order-actions');
+  var browserOrderFormatter = window.formatSpreadDiffOrderTable;
+  var compactMode = false;
+  var lastOrderArguments = null;
   if (orderReset) {
     orderReset.removeAttribute('data-i18n');
     orderReset.setAttribute('data-i18n-title', 'spreadAutoOrder');
@@ -22,8 +25,10 @@ function createElectronDiffOrderCard(electronText) {
       '<span data-i18n="spreadAutoOrder">' + electronText('spreadAutoOrder') + '</span>';
   }
 
-  /* Electronだけ表形式にする。ブラウザ用フォーマッターは変更しない。 */
+  /* ワイドはカード用の表、コンパクトはブラウザ版と同じ文字表を使う。 */
   window.formatSpreadDiffOrderTable = function(results, t, diffOrder, manualCategories, excludedDiffs) {
+    lastOrderArguments = [results, t, diffOrder, manualCategories, excludedDiffs];
+    if (compactMode) return browserOrderFormatter.apply(window, lastOrderArguments);
     if (!results.length) return t('noOsuFiles');
     var excluded = new Set(excludedDiffs || []);
     var sorted = getSpreadOrderRows(results, diffOrder, excludedDiffs);
@@ -48,6 +53,8 @@ function createElectronDiffOrderCard(electronText) {
   };
 
   function setCompact(compact) {
+    var changed = compactMode !== compact;
+    compactMode = compact;
     if (orderPanel && orderHome) {
       if (compact) {
         if (orderPanel.parentElement !== orderHome) orderHome.insertBefore(orderPanel, orderNext);
@@ -74,6 +81,12 @@ function createElectronDiffOrderCard(electronText) {
           if (nextEntry) nextEntry.click();
         }
       }
+    }
+    // 読込済みの内容も表示モードに合わせる。未読込・エラー表示は保持する。
+    var output = document.getElementById('spreadOrderOutput');
+    if (changed && lastOrderArguments && output &&
+        output.firstElementChild && output.firstElementChild.matches('pre, table.etb-order-table')) {
+      setResultHtml(output, window.formatSpreadDiffOrderTable.apply(window, lastOrderArguments));
     }
   }
   return { element: orderCard, setCompact };
