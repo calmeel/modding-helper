@@ -9,11 +9,7 @@ const userscripts = path.resolve(__dirname, '../../userscripts');
 const run = (directory, ...args) => spawnSync(process.execPath,
   [path.join(directory, 'build.cjs'), ...args], { encoding: 'utf8' });
 
-test('distributed userscript matches its sources', () => {
-  const result = run(userscripts, '--check');
-  assert.equal(result.status, 0, result.stderr);
-});
-
+// Test builds only in a temporary tree; tracked-output freshness belongs to test:artifacts.
 test('check detects missing or stale output without writing, and build regenerates it', t => {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'modding-helper-userscript-'));
   t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));

@@ -1,12 +1,36 @@
 # Userscript development
 
-Edit the files in `userscripts/src/`, then run these commands from the repository root:
+## Source changes
+
+Follow the repository's [work rules](../../AGENTS.md). For an ordinary fix, edit
+`userscripts/src/` or the relevant shared checker and its tests. Leave the
+distributed userscript and `userscripts/src/header.txt` version unchanged unless
+generation or a version change was explicitly requested for the current task.
+
+Run source tests from the repository root:
+
+```sh
+npm run test:userscript
+```
+
+This covers the userscript fragments, import bridge, GDer evaluator, library
+renderer, and generator behavior. Build/generator tests write only to temporary
+fixtures, leaving tracked outputs unchanged. Use an individual test file for a
+smaller change; see the [feature and test map](README.md#feature-and-test-map).
+Report source-only changes as not yet reflected in the distributed userscript.
+
+## Explicitly requested generation
+
+When generation is requested, run:
 
 ```sh
 npm run build:userscript
 npm run check:userscript
-node --test tests/files/websiteImport.test.cjs "tests/userscripts/*.test.cjs"
 ```
+
+Update `userscripts/src/header.txt` only when a version change is requested.
+The app and userscript have separate versions. For workbook updates, follow
+the [GDer generation workflow](gder-tags.md#requested-generation).
 
 The build uses Node.js without additional dependencies. `userscripts/build.cjs` lists the
 source files in execution order and combines them into one shared scope inside
@@ -41,11 +65,15 @@ an immediately invoked function. Add new fragments to that list as needed;
 - `userscripts/src/ui/button.js`: beatmapset button and import action.
 - `userscripts/src/main.js`: startup and page navigation handling.
 
-`userscripts/modding-helper.user.js` is the generated installation file. Keep it in Git
-alongside source changes so the installation URL serves the current build.
-Edit its version in `userscripts/src/header.txt`; the app and userscript have separate
-versions. `check:userscript` checks for missing or outdated output without
-writing files, and `npm test` includes this check. Line endings may be LF or CRLF.
+`userscripts/modding-helper.user.js` is the generated installation file, tracked
+in Git for the installation URL. Publish source changes to that file only through
+the explicitly requested generation workflow above.
+
+`check:userscript` checks for missing or outdated output without writing files.
+`npm run test:artifacts` includes this check and the GDer output checks; `npm test`
+and `npm run test:userscript` run source tests independently of output freshness.
+A stale artifact is a failed freshness check, not a reason to regenerate without
+authorization. Line endings may be LF or CRLF.
 
 For the existing real-browser integration checks, run:
 
@@ -56,3 +84,7 @@ node tests/smoke/userscript-gder-smoke.cjs
 
 This uses Chrome by default; an absolute Chrome or Edge executable path can be
 passed as its first argument.
+The userscript smoke test reads the distributed `modding-helper.user.js`, so it
+validates that file's version of the UI. It does not validate unbuilt source
+changes. Run it after authorized generation when checking the updated installation
+file; do not regenerate just to run a smoke test.

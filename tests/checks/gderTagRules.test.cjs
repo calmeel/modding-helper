@@ -2,10 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
-const { readSheet } = require('read-excel-file/node');
 const { buildRules, generate } = require('../../checks/metadata/data/generate-gder-tag-rules.cjs');
 
 const root = path.resolve(__dirname, '../..');
@@ -14,20 +12,6 @@ const header = ['username', 'link', 'Diff name prefix', 'Tags (must add when gd)
   'Tags (can add when host / gd)', 'maybe', 'Tags (should delete)'];
 const row = (changes = {}) => Object.assign(['Example', 'https://osu.ppy.sh/users/123',
   "Example's", 'ExAmPlE', null, null, null, null, null], changes);
-
-test('generated GDer rules match the workbook and load as a classic browser script', async () => {
-  const result = await generate({ check: true });
-  const rows = await readSheet(path.join(root, 'checks/metadata/data/GDer_tag.xlsx'),
-    { sheet: 'GDer', trim: false, worker: false });
-  const linkColumn = rows[0].indexOf('link');
-  const ids = new Set(rows.slice(1).filter(row => row[linkColumn])
-    .map(row => Number(new URL(row[linkColumn]).pathname.split('/')[2])));
-  assert.deepEqual(new Set(result.rules.map(rule => rule.userId)), ids);
-  const scope = vm.createContext({});
-  vm.runInContext(fs.readFileSync(path.join(root, 'checks/metadata/data/gderTagRules.js'), 'utf8'), scope);
-  const loaded = vm.runInContext('JSON.stringify(GDER_TAG_RULES)', scope);
-  assert.deepEqual(JSON.parse(loaded), result.rules);
-});
 
 test('display text is preserved while comparison tags ignore case and repeated occurrences', () => {
   const { rules: [rule] } = buildRules([header, row({
@@ -140,13 +124,10 @@ test('check never writes missing or stale output; build is deterministic and pre
   assert.equal(fs.readFileSync(englishHtmlOutput, 'utf8'), originalEnglishHtml);
 });
 
-test('CLI checks current output and rejects unsupported arguments', () => {
+test('CLI rejects unsupported arguments', () => {
   const run = (...args) => spawnSync(process.execPath,
     [path.join(root, 'checks/metadata/data/generate-gder-tag-rules.cjs'), ...args],
     { cwd: os.tmpdir(), encoding: 'utf8', windowsHide: true });
-  const checked = run('--check');
-  assert.equal(checked.status, 0, checked.stderr);
-  assert.match(checked.stdout, /Checked GDer tag rules/);
   const invalid = run('--unknown');
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Usage:/);

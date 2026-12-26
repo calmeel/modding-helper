@@ -3,7 +3,26 @@
 The generator is `checks/metadata/data/generate-gder-tag-rules.cjs`, located
 alongside the workbook and generated JavaScript data.
 
-Edit `checks/metadata/data/GDer_tag.xlsx`, then run from the repository root:
+## Source changes
+
+Follow the repository's [work rules](../../AGENTS.md). Change the workbook or
+evaluation rules only when the task requests those changes. For generator,
+checker, or library-page fixes, edit the relevant source and tests; the library
+HTML files are generated outputs and must not be edited directly.
+
+```sh
+node --test tests/checks/gderTagRules.test.cjs tests/checks/gderTagLibrary.test.cjs tests/checks/gderTagCheck.test.cjs
+```
+
+These tests exercise generation in temporary output directories and do not check
+the freshness of tracked outputs. Do not regenerate outputs solely to make a
+source test pass. See the [feature and test map](README.md#feature-and-test-map)
+and [userscript source workflow](userscripts.md#source-changes).
+
+## Requested generation
+
+When asked to reflect an updated `checks/metadata/data/GDer_tag.xlsx` in the
+userscript, run the complete sequence from the repository root:
 
 ```sh
 npm run generate:gder-tags
@@ -14,18 +33,26 @@ npm run check:userscript
 
 Install development dependencies with `npm ci` first. The generator uses
 `read-excel-file` in Node.js; Excel and Python are not required. It reads the
-workbook without modifying it. Commit the workbook and the generated
+workbook without modifying it. The generated data outputs are
 `checks/metadata/data/gderTagRules.js`, `docs/gderTagLibrary.html`, and
-`docs/gderTagLibrary.en.html` together.
+`docs/gderTagLibrary.en.html`.
 `generate:gder-tags` produces all three files from the same validated workbook data.
 `check:gder-tags` does not write files and reports either missing or outdated output.
-`npm test` also checks output freshness.
+`npm run test:artifacts` also checks output freshness without writing files.
+`npm test` runs source and generator-behavior tests independently of freshness.
+Report the user count, generated files, and verification results in chat.
+
+If the request limits generation to data/library outputs, run only
+`npm run generate:gder-tags` and `npm run check:gder-tags`; leave the distributed
+userscript and versions unchanged. Generation permission applies to the current
+task only. Report when the distributed userscript has not been updated.
 
 ## Public library page
 
 `checks/metadata/data/render-gder-tag-library.cjs` renders the validated rules as
 `docs/gderTagLibrary.html` and its English counterpart `docs/gderTagLibrary.en.html`.
-Edit the renderer to change the pages, then regenerate.
+Edit the renderer and its tests to change the pages; regenerate the pages when
+generation is requested.
 The static page lists all registered users in workbook order with profile links
 and a combined Tags column containing guest-only and shared required/optional tags.
 Tags are lowercase chips separated at ASCII spaces, with duplicate tags listed once.
@@ -99,9 +126,9 @@ This data generation command does not build or activate the checker UI.
 
 ## Userscript integration
 
-The userscript embeds `gderTagRules.js` at build time. After updating the workbook
-and regenerating the rules, run `npm run build:userscript` and
-`npm run check:userscript` to update the installable script.
+The userscript embeds `gderTagRules.js` at build time. Updating data outputs alone
+does not update the installable script. Use the [requested generation](#requested-generation)
+workflow when the current task also authorizes userscript generation.
 
 The GDer Tag check runs on osu! beatmapset pages and reads a fresh HTML snapshot
 using the existing request queue. It checks the published mapper Tags against

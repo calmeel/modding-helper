@@ -38,7 +38,8 @@ After opening the app, load a `.osu` or `.osz` file and select the checks you wa
 
 ## Development
 
-Developer documentation is collected in [`docs/development/`](docs/development/).
+Start with the [development guide and feature/test map](docs/development/README.md).
+Detailed documentation is collected in [`docs/development/`](docs/development/).
 
 Use Node.js 24.22.2 or newer (see `.node-version`).<br>
 The desktop app uses its own Node.js runtime bundled with Electron.
@@ -50,8 +51,14 @@ npm ci
 # Launch the desktop app
 npm start
 
-# Run unit tests
+# Run source unit tests (without checking tracked-output freshness)
 npm test
+
+# Run userscript and related source tests
+npm run test:userscript
+
+# Check tracked generated outputs without writing files
+npm run test:artifacts
 
 # Run Electron smoke tests
 npm run test:electron

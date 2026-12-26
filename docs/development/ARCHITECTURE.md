@@ -164,7 +164,17 @@ of the standalone tool.
 
 ## Verification
 
-- `npm test`: parser/check/order/persistence regression tests.
+See the [development guide](README.md) for command selection and the
+[feature and test map](README.md#feature-and-test-map) before broad repository searches.
+
+- `npm test`: source regression tests, including parser/check/order/persistence
+  and generator behavior in temporary fixtures. Tracked userscript and GDer
+  output freshness is checked separately.
+- `npm run test:userscript`: source tests for userscript fragments, the import
+  bridge, and related GDer checker/generator/library code.
+- `npm run test:artifacts`: read-only freshness checks for the distributed
+  userscript, GDer rules, and both library pages. Run for requested generation
+  or an explicit output-consistency audit. A failure does not authorize generation.
 - `npm run test:electron`: hidden Electron smoke test, including preview drawing,
   desktop cards, source modes, chart popouts, reload, and a browser-style window.
   Only realtime timing and graph popouts are supported; the retired metadata
