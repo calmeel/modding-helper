@@ -172,6 +172,11 @@ See the [development guide](README.md) for command selection and the
   output freshness is checked separately.
 - `npm run test:userscript`: source tests for userscript fragments, the import
   bridge, and related GDer checker/generator/library code.
+- `npm run test:userscript:browser`: headless Chrome integration tests of current
+  userscript sources, assembled in memory by `userscripts/build.cjs` and injected
+  into local fixtures without generating a distribution. See
+  [browser verification](userscripts.md#browser-verification) for browser selection
+  and the explicit `--distributed` mode.
 - `npm run test:artifacts`: read-only freshness checks for the distributed
   userscript, GDer rules, and both library pages. Run for requested generation
   or an explicit output-consistency audit. A failure does not authorize generation.

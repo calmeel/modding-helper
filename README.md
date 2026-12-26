@@ -57,6 +57,9 @@ npm test
 # Run userscript and related source tests
 npm run test:userscript
 
+# Verify userscript source UI in headless Chrome without generating a distribution
+npm run test:userscript:browser
+
 # Check tracked generated outputs without writing files
 npm run test:artifacts
 

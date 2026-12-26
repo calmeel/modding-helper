@@ -10,7 +10,7 @@ const run = (directory, ...args) => spawnSync(process.execPath,
   [path.join(directory, 'build.cjs'), ...args], { encoding: 'utf8' });
 
 // Test builds only in a temporary tree; tracked-output freshness belongs to test:artifacts.
-test('check detects missing or stale output without writing, and build regenerates it', t => {
+function fixture(t) {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'modding-helper-userscript-'));
   t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
   const directory = path.join(fixtureRoot, 'userscripts');
@@ -25,7 +25,11 @@ test('check detects missing or stale output without writing, and build regenerat
   fs.copyFileSync(path.join(userscripts, '../checks/metadata/data/genreLanguageTagRules.js'), path.join(dataDirectory, 'genreLanguageTagRules.js'));
   fs.copyFileSync(path.join(userscripts, '../checks/metadata/genreLanguageTagCheck.js'), path.join(dataDirectory, '../genreLanguageTagCheck.js'));
   const output = path.join(directory, 'modding-helper.user.js');
+  return { directory, dataDirectory, output };
+}
 
+test('check detects missing or stale output without writing, and build regenerates it', t => {
+  const { directory, dataDirectory, output } = fixture(t);
   assert.equal(run(directory, '--check').status, 1);
   assert.equal(fs.existsSync(output), false);
   assert.equal(run(directory).status, 0);
@@ -48,4 +52,27 @@ test('check detects missing or stale output without writing, and build regenerat
   assert.equal(run(directory).status, 0);
   assert.notEqual(fs.readFileSync(output, 'utf8'), updated);
   assert.equal(run(directory, '--check').status, 0);
+});
+
+test('import and in-memory assembly never create or update the distribution and reread changed sources', t => {
+  const { directory, output } = fixture(t);
+  const { assembleUserscript } = require(path.join(directory, 'build.cjs'));
+  assert.equal(fs.existsSync(output), false, 'import must not build the distribution');
+  const original = assembleUserscript();
+  assert.equal(fs.existsSync(output), false, 'assembly must work without a distribution');
+
+  // Even an invalid distribution must not be read as a fallback for source mode.
+  const staleOutput = 'This is not a valid JavaScript distribution';
+  fs.writeFileSync(output, staleOutput);
+  fs.appendFileSync(path.join(directory, 'src/main.js'), '\n// Latest source marker.\n');
+  const updated = assembleUserscript();
+  assert.notEqual(updated, original);
+  assert.ok(updated.includes('// Latest source marker.'));
+  assert.equal(fs.readFileSync(output, 'utf8'), staleOutput);
+  assert.equal(run(directory).status, 0);
+  assert.equal(fs.readFileSync(output, 'utf8'), updated, 'CLI and browser assembly must be identical');
+
+  fs.appendFileSync(path.join(directory, 'src/main.js'), '\nconst = ;\n');
+  assert.throws(() => assembleUserscript(), SyntaxError, 'invalid sources must fail before browser injection');
+  assert.equal(fs.readFileSync(output, 'utf8'), updated);
 });

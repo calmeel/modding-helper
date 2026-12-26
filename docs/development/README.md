@@ -14,7 +14,8 @@ Install dependencies with `npm ci` when needed.
 | Explicitly requested userscript/GDer generation or output-consistency audit | `npm run test:artifacts`, or the individual `check:userscript` / `check:gder-tags` commands |
 | Web layout, startup, or browser integration | `node tests/smoke/browser-smoke.cjs` |
 | Electron layout, IPC, or startup integration | `npm run test:electron` |
-| Generated userscript UI integration | `node tests/smoke/userscript-gder-smoke.cjs` after authorized generation |
+| Latest userscript source UI integration | `npm run test:userscript:browser` (assembles in memory) |
+| Existing distributed userscript UI integration | `node tests/smoke/userscript-gder-smoke.cjs --distributed` |
 
 `npm test` selects `tests/**/*.test.cjs`. Generator behavior tests use temporary
 fixtures; they do not rewrite tracked outputs. `npm run test:artifacts` explicitly
@@ -32,8 +33,12 @@ Select further tests based on shared dependencies and changed behavior. A check
 logic change usually starts with unit tests; DOM, CSS, load-order, or IPC changes
 can also require real-browser or Electron smoke tests. Smoke tests create isolated
 profiles, fixtures, and screenshots under `electron/dist-verify/`.
-The userscript smoke test reads the distributed file and cannot verify unbuilt
-source changes.
+The userscript smoke test defaults to current sources assembled in memory using
+the same assembly as the distribution build. It injects the script into local
+fixture pages without writing a `.user.js` file or changing versions.
+`--distributed` explicitly selects the existing distributed file instead. See
+[browser verification](userscripts.md#browser-verification) for browser selection,
+screenshots, and the scope of these checks.
 
 The Web app uses scripts directly, and Electron loads its injection sources at
 startup. Use `npm start` for desktop development. `npm run build` creates a Windows
@@ -64,9 +69,9 @@ In test columns, filenames after a directory prefix belong to that directory.
 | osu! monitoring and Songs search | `electron/osu/osuWatcher.js`, `osuMemory.ps1`, `mapsetWatcher.js`; `app/electron/osuSourceController.js`; `electron/services/songs*.js`; `electron/inject/songsSearch.js`, `.css` | `tests/electron/`: `osuWatcher.test.cjs`, `mapsetWatcher.test.cjs`, `osuSourceProgress.test.cjs`, `songsIndex.test.cjs`; [monitoring details](realtime-monitoring.md) |
 | Electron windows, injection, and IPC | `electron/main.js`, `preload.js`, `inject/bundle.js`, `inject/layout.js`, `inject/ui.js`; `electron/windows/`, `electron/services/windowLinks.js` | `tests/electron/`: `electronSecurity.test.cjs`, `popoutLifecycle.test.cjs`; `npm run test:electron` |
 | Userscript GDer identities and evaluation | `userscripts/src/gderTags.js`; `checks/metadata/gderTagCheck.js` | `tests/userscripts/gderTags.test.cjs`, `tests/checks/gderTagCheck.test.cjs` |
-| Userscript genre/language, FA, dialog, and highlights | `checks/metadata/genreLanguageTagCheck.js`, `data/genreLanguageTagRules.js`; `userscripts/src/faTags.js`, `src/ui/` | `tests/userscripts/`: `genreLanguageSettings.test.cjs`, `genreLanguageTags.test.cjs`, `faTags.test.cjs`, `tagButtonStatus.test.cjs`, `mapperTagHighlights.test.cjs` |
+| Userscript genre/language, FA, dialog, and highlights | `checks/metadata/genreLanguageTagCheck.js`, `data/genreLanguageTagRules.js`; `userscripts/src/faTags.js`, `src/ui/` | `tests/userscripts/`: `genreLanguageSettings.test.cjs`, `genreLanguageTags.test.cjs`, `faTags.test.cjs`, `tagButtonStatus.test.cjs`, `mapperTagHighlights.test.cjs`; `npm run test:userscript:browser` for source UI integration |
 | GDer workbook parsing and generated library layout | `checks/metadata/data/generate-gder-tag-rules.cjs`, `render-gder-tag-library.cjs`; `GDer_tag.xlsx` only for requested data changes | `tests/checks/`: `gderTagRules.test.cjs`, `gderTagLibrary.test.cjs`; use `check:gder-tags` for tracked-output freshness |
-| Userscript assembly | `userscripts/build.cjs`, `userscripts/src/`; `header.txt` version only when requested | `tests/userscripts/build.test.cjs` uses temporary fixtures; use `check:userscript` for the tracked distribution |
+| Userscript assembly | `userscripts/build.cjs` exports `assembleUserscript()` for builds and source browser tests; `userscripts/src/`; `header.txt` version only when requested | `tests/userscripts/build.test.cjs` uses temporary fixtures; `tests/smoke/userscript-gder-smoke.cjs` runs source/distributed UI checks; use `check:userscript` for tracked-output freshness |
 | Dependency notices and packaging | `package.json`, `third-party-licenses/scripts/`, `third-party/ffmpeg/` | `tests/licenses/thirdPartyNotices.test.cjs`; `npm run licenses:check`, `npm run ffmpeg:check`; [licensing workflow](licensing.md) |
 
 For a check's visible result, follow its evaluator in `checks/`, formatter in

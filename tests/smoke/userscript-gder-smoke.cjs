@@ -1,15 +1,26 @@
-// node tests/smoke/userscript-gder-smoke.cjs [absolute Chrome/Edge executable path]
+// node tests/smoke/userscript-gder-smoke.cjs [--source|--distributed] [absolute Chrome/Edge executable path]
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { assembleUserscript } = require('../../userscripts/build.cjs');
 const root = path.resolve(__dirname, '../..');
-const output = path.join(root, 'electron/dist-verify/userscript-gder');
+const args = process.argv.slice(2);
+const distributed = args[0] === '--distributed';
+if (distributed || args[0] === '--source') args.shift();
+if (args.length > 1 || args[0]?.startsWith('--')) {
+  throw new Error('Usage: node tests/smoke/userscript-gder-smoke.cjs [--source|--distributed] [absolute Chrome/Edge executable path]');
+}
+const mode = distributed ? 'distributed' : 'source';
+const executable = args[0] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const script = distributed
+  ? fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8')
+  : assembleUserscript();
+const output = path.join(root, `electron/dist-verify/userscript-gder-${mode}`);
 fs.mkdirSync(output, { recursive: true });
 const profile = fs.mkdtempSync(path.join(output, 'profile-'));
-const executable = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const script = fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8');
+console.log(`Testing userscript: ${distributed ? 'distributed file' : 'latest source assembled in memory'}`);
 // Match osu-web's Info component, including the separate user-tag search links.
 const mapperRow = `<div class="beatmapset-info__row" id="mapper-row">
   <h3 class="beatmapset-info__header">Tags du mappeur</h3>
@@ -23,7 +34,12 @@ const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta n
   <a class="beatmapset-info__link" href="/beatmapsets?q=tag%3D%22%22fast%22%22">fast</a></div>
   <div class="beatmapset-info__row"><h3 class="beatmapset-info__header">Source</h3>
   <a class="beatmapset-info__link" href="/beatmapsets?q=source%3D%22%22test%22%22">test</a></div>
-  <div class="beatmapset-info__row beatmapset-info__row--half"><h3 class="beatmapset-info__header">Genre</h3></div>
+  <div class="beatmapset-info__row beatmapset-info__row--half">
+    <div class="beatmapset-info__half-entry"><h3 class="beatmapset-info__header">Genre</h3>
+      <a id="fixture-genre" class="beatmapset-info__link" href="/beatmapsets?g=10">エレクトロニック</a></div>
+    <div class="beatmapset-info__half-entry"><h3 class="beatmapset-info__header">Language</h3>
+      <a id="fixture-language" class="beatmapset-info__link" href="/beatmapsets?l=3">日本語</a></div>
+  </div>
   ${mapperRow}</div><script id="json-beatmapset" type="application/json">{"id":999}</script></body></html>`;
 const host = { id: 13894938, username: '- Lenkon' };
 const initial = { id: 20, user_id: host.id, user: host, creator: 'Stale Name', track_id: null,
@@ -73,9 +89,15 @@ async function refresh(level) {
 async function run() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  let launchError;
+  let browserLog = '';
+  browser.on('error', error => { launchError = error; });
+  browser.stderr.on('data', data => { browserLog = (browserLog + data).slice(-2000); });
   for (let i = 0; !fs.existsSync(path.join(profile, 'DevToolsActivePort')); i++) {
-    if (i > 200) throw new Error('Browser debugger unavailable');
+    if (launchError || browser.exitCode !== null || browser.signalCode !== null || i > 200) {
+      throw new Error(`Browser debugger unavailable (${executable}): ${launchError?.message || browserLog || `exit=${browser.exitCode}, signal=${browser.signalCode}`}`);
+    }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
@@ -212,7 +234,10 @@ async function run() {
   const settingRequests = await evaluate('__requests.length');
   await evaluate(`__set.genre_id = 6; __set.genre.name = 'その他'; __set.language_id = 14; __set.language.name = 'その他';
     __set.tags = __set.tags.replace('japanese', 'conlang');
-    document.querySelector('.beatmapset-info__row--half h3').firstChild.data = 'その他'; true`);
+    document.getElementById('fixture-genre').href = '/beatmapsets?g=6';
+    document.getElementById('fixture-genre').textContent = 'その他';
+    document.getElementById('fixture-language').href = '/beatmapsets?l=14';
+    document.getElementById('fixture-language').textContent = 'その他'; true`);
   await until(`__requests.length > ${settingRequests} && ${button}.getAttribute('aria-busy') === 'false' && ${button}.dataset.level === 'ok'`, 'setting edit refresh');
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-warn').length`), 0);
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('tbody tr')[1].cells[3].textContent`), 'conlang');
@@ -336,7 +361,7 @@ async function run() {
   assert.equal(await evaluate(`${button}.title`), 'Changes are required');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['Electronic', 'Japanese']);
   assert.deepEqual(errors, []);
-  console.log('PASS Tags: genre/language rows, localized settings, colors, Other/Unspecified, excluded tags, setting edit refresh; GDer all modes, identity, SVG states, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; libraries, search, mobile scrolling, static HTML');
+  console.log(`PASS Tags (${mode}): genre/language rows, localized settings, colors, Other/Unspecified, excluded tags, setting edit refresh; GDer all modes, identity, SVG states, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; libraries, search, mobile scrolling, static HTML`);
 }
 const deadline = setTimeout(() => { console.error('GDer smoke timed out'); browser?.kill(); process.exit(1); }, 90000);
 run().catch(async error => {

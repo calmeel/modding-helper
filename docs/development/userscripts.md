@@ -75,16 +75,48 @@ and `npm run test:userscript` run source tests independently of output freshness
 A stale artifact is a failed freshness check, not a reason to regenerate without
 authorization. Line endings may be LF or CRLF.
 
-For the existing real-browser integration checks, run:
+## Browser verification
+
+For source UI changes, run the real-browser integration test without generating
+the distributed userscript:
 
 ```sh
-node tests/smoke/browser-smoke.cjs
-node tests/smoke/userscript-gder-smoke.cjs
+npm run test:userscript:browser
 ```
 
-This uses Chrome by default; an absolute Chrome or Edge executable path can be
-passed as its first argument.
-The userscript smoke test reads the distributed `modding-helper.user.js`, so it
-validates that file's version of the UI. It does not validate unbuilt source
-changes. Run it after authorized generation when checking the updated installation
-file; do not regenerate just to run a smoke test.
+This launches headless Chrome against local fixture pages with mocked osu!
+responses. It checks the dialog, tag colors, refresh and navigation behavior,
+Japanese/English labels, and desktop/mobile layouts. It does not contact the live
+osu! site or install a script into the user's browser profile.
+
+`userscripts/build.cjs` exports `assembleUserscript()`, which reads current
+fragments, combines them in the same order and scope as the distribution, validates
+JavaScript syntax, and returns the script string. Importing the module or calling
+this function does not write files. The browser test injects that string directly
+through the browser debugger; no assembled `.user.js` is saved. Source mode works
+with a missing or stale distributed file and is the default for direct invocation
+of `tests/smoke/userscript-gder-smoke.cjs`.
+
+Screenshots and a separate browser profile are written under
+`electron/dist-verify/userscript-gder-source/`. The test uses the existing GDer
+rule JS and library HTML; it does not regenerate Excel-derived outputs.
+
+To use Edge or a different Chrome installation:
+
+```sh
+npm run test:userscript:browser -- "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+```
+
+To verify an existing distributed userscript explicitly:
+
+```sh
+node tests/smoke/userscript-gder-smoke.cjs --distributed
+```
+
+Distributed mode uses the same assertions, reads `modding-helper.user.js`, and
+writes screenshots/profiles under `electron/dist-verify/userscript-gder-distributed/`.
+It accepts an optional browser executable path after `--distributed`.
+Neither mode generates the distribution or changes versions. These fixture checks
+do not replace verification of Tampermonkey behavior on the live site.
+
+For Web app/import integration, run `node tests/smoke/browser-smoke.cjs`.

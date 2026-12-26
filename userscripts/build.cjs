@@ -21,26 +21,38 @@ const sourceFiles = [
   'main.js',
 ];
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-const readSource = file => read(path.join(__dirname, 'src', file)).trimEnd();
-const body = sourceFiles.map(readSource).join('\n\n');
-const indented = body.split('\n').map(line => line ? '  ' + line : '').join('\n');
-const script = `${readSource('header.txt')}\n\n(() => {\n  "use strict";\n${indented}\n})();\n`;
 const output = path.join(__dirname, 'modding-helper.user.js');
 
-// Validate the complete program before writing or checking the artifact.
-new vm.Script(script, { filename: output });
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 1 || args[0] !== '--check')) {
-  console.error('Usage: node userscripts/build.cjs [--check]');
-  process.exitCode = 1;
-} else if (args[0] === '--check') {
-  if (!fs.existsSync(output) || read(output) !== script) {
-    console.error('Userscript is out of date. Run npm run build:userscript.');
-    process.exitCode = 1;
-  } else {
-    console.log('Userscript is up to date.');
-  }
-} else {
-  fs.writeFileSync(output, script);
-  console.log('Generated userscripts/modding-helper.user.js');
+// Share the exact assembly with browser tests without writing the distribution.
+// Read on each call so callers never reuse an earlier snapshot of the sources.
+function assembleUserscript() {
+  const readSource = file => read(path.join(__dirname, 'src', file)).trimEnd();
+  const body = sourceFiles.map(readSource).join('\n\n');
+  const indented = body.split('\n').map(line => line ? '  ' + line : '').join('\n');
+  const script = `${readSource('header.txt')}\n\n(() => {\n  "use strict";\n${indented}\n})();\n`;
+  new vm.Script(script, { filename: output });
+  return script;
 }
+
+function main(args) {
+  if (args.length && (args.length !== 1 || args[0] !== '--check')) {
+    console.error('Usage: node userscripts/build.cjs [--check]');
+    process.exitCode = 1;
+    return;
+  }
+  const script = assembleUserscript();
+  if (args[0] === '--check') {
+    if (!fs.existsSync(output) || read(output) !== script) {
+      console.error('Userscript is out of date. Run npm run build:userscript.');
+      process.exitCode = 1;
+    } else {
+      console.log('Userscript is up to date.');
+    }
+  } else {
+    fs.writeFileSync(output, script);
+    console.log('Generated userscripts/modding-helper.user.js');
+  }
+}
+
+if (require.main === module) main(process.argv.slice(2));
+module.exports = { assembleUserscript };
