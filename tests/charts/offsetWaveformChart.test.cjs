@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const { loadScripts } = require('../helpers/loadScripts.cjs');
+const { createChartCanvas } = require('../helpers/chartCanvas.cjs');
 
 function audioBuffer(duration = 2) {
   const left = new Float32Array(duration * 1000).fill(0.8);
@@ -18,29 +18,24 @@ function deferred() {
 function fixture() {
   const fills = [], strokes = [], errors = [];
   let currentPath = [];
-  const ctx = new Proxy({
+  const { wrap, canvas } = createChartCanvas({
     beginPath() { currentPath = []; },
     moveTo: (x, y) => currentPath.push([x, y]),
     lineTo: (x, y) => currentPath.push([x, y]),
     fill: () => fills.push(currentPath.slice()),
     stroke: () => strokes.push(currentPath.slice()),
-    measureText: text => ({ width: text.length * 6 })
-  }, { get: (object, key) => key in object ? object[key] : () => {} });
-  const wrap = { clientWidth: 600, clientHeight: 400, dataset: {}, hidden: false };
-  const classes = { add() {}, remove() {}, toggle() {} };
-  const canvas = { style: {}, parentElement: wrap, getContext: () => ctx, classList: classes };
+  });
+  const classes = canvas.classList;
   const tooltip = { style: {}, hidden: true };
   const dom = { offsetWaveformCanvas: canvas, offsetWaveformChartWrap: wrap,
     offsetWaveformTooltip: tooltip, offsetWaveformEstimate: { classList: classes },
     offsetWaveformEmpty: {}, offsetWaveformInfo: {} };
   const scope = vm.createContext({ window: { devicePixelRatio: 2 },
     console: { error: error => errors.push(error) }, buildOffsetWaveformBarlines: () => [] });
-  for (const file of ['app/formatters/common.js', 'checks/spread/difficulty.js',
+  loadScripts(scope, ['app/formatters/common.js', 'checks/spread/difficulty.js',
     'app/formatters/spread/order.js', 'app/charts/chartNavigation.js',
     'app/charts/offsetWaveformData.js', 'app/charts/offsetWaveformChart.js',
-    'app/charts/offsetWaveformDrawing.js', 'app/charts/offsetWaveformInput.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
-  }
+    'app/charts/offsetWaveformDrawing.js', 'app/charts/offsetWaveformInput.js']);
   const source = { fileName: 'song [Oni].osu', offsetWaveformBarlines: [{ time: 500 }, { time: 1500 }] };
   const state = vm.runInContext('offsetWaveformChartState', scope);
   const buffer = audioBuffer();

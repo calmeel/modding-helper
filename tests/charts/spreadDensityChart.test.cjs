@@ -1,30 +1,22 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const { loadScripts } = require('../helpers/loadScripts.cjs');
+const { createChartCanvas } = require('../helpers/chartCanvas.cjs');
 
 function fixture() {
   const bands = [];
-  const ctx = new Proxy({ fillRect: (...args) => bands.push(args),
-    measureText: text => ({ width: text.length * 6 })
-  }, { get: (object, key) => key in object ? object[key] : () => {} });
-  const wrap = { clientWidth: 600, clientHeight: 400, dataset: {}, hidden: false };
-  const canvas = { style: {}, parentElement: wrap, getContext: () => ctx,
-    classList: { toggle() {}, remove() {} },
-    getBoundingClientRect: () => ({ left: 10, top: 20 }) };
+  const { wrap, canvas } = createChartCanvas({ fillRect: (...args) => bands.push(args) });
   const tooltip = { style: {}, offsetWidth: 200, offsetHeight: 100,
     classList: { add() {} }, hidden: true };
   const dom = { spreadDensityChart: canvas, spreadDensityChartWrap: wrap,
     spreadDensityChartTooltip: tooltip, spreadDensityShowInversions: { checked: false } };
   const scope = vm.createContext({ window: { devicePixelRatio: 2, location: {} } });
-  for (const file of ['app/formatters/common.js', 'checks/spread/difficulty.js',
+  loadScripts(scope, ['app/formatters/common.js', 'checks/spread/difficulty.js',
     'app/formatters/spread/order.js', 'app/formatters/spread/density.js',
     'app/charts/chartNavigation.js', 'app/charts/volumeCompareDrawing.js',
     'app/charts/spreadDensityChart.js', 'app/charts/spreadDensityDrawing.js',
-    'app/charts/spreadDensityTooltip.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
-  }
+    'app/charts/spreadDensityTooltip.js']);
   const result = (name, counts) => {
     const fileName = `song [${name}].osu`;
     return { fileName, sortInfo: scope.getSpreadSortInfo(fileName), audioDurationMs: 3000,

@@ -14,7 +14,9 @@ npm run test:userscript
 ```
 
 This covers the userscript fragments, import bridge, GDer evaluator, library
-renderer, and generator behavior. Build/generator tests write only to temporary
+renderer, and generator behavior. The import unit tests use `assembleUserscript()`
+to evaluate current sources in memory, independently of the distributed file.
+Build/generator tests write only to temporary
 fixtures, leaving tracked outputs unchanged. Use an individual test file for a
 smaller change; see the [feature and test map](README.md#feature-and-test-map).
 Report source-only changes as not yet reflected in the distributed userscript.
@@ -100,6 +102,9 @@ of `tests/smoke/userscript-gder-smoke.cjs`.
 Screenshots and a separate browser profile are written under
 `electron/dist-verify/userscript-gder-source/`. The test uses the existing GDer
 rule JS and library HTML; it does not regenerate Excel-derived outputs.
+Section timings and a unique `report-*` directory are also produced. On failure,
+the report saves available screenshots, DOM and state with bounded capture waits;
+see [screen-test reports](screen-test-reports.md).
 
 To use Edge or a different Chrome installation:
 

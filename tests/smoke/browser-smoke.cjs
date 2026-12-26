@@ -6,12 +6,16 @@ const http = require('node:http');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { spawn } = require('node:child_process');
+const { withTimeout } = require('../helpers/wait.cjs');
+const { createSmokeReport, snapshotExpression } = require('../helpers/smokeReport.cjs');
 const JSZip = require('jszip');
 const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'electron', 'dist-verify', 'browser-smoke');
 fs.mkdirSync(output, { recursive: true });
 const profile = fs.mkdtempSync(path.join(output, 'profile-'));
 const executable = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const report = createSmokeReport({ output, name: 'browser', metadata: { executable, profile } });
+let failurePromise;
 const beatmap = `osu file format v14
 [General]
 AudioFilename: audio.ogg
@@ -91,6 +95,7 @@ async function selectFile(filePath, expectedName) {
   await until(async () => await evaluate('window.__loadedDiffs?.[0]?.fileName') === expectedName, expectedName);
 }
 async function run() {
+  report.checkpoint('browser/startup');
   const zip = new JSZip();
   zip.file('日本語テスト [Oni].osu', beatmap);
   zip.file('audio.ogg', fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'silence.ogg')));
@@ -130,6 +135,7 @@ async function run() {
     }`
   });
   for (const pageUrl of [`http://127.0.0.1:${server.address().port}/`, pathToFileURL(path.join(root, 'index.html')).href]) {
+    report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/startup-settings');
     await command('Page.navigate', { url: pageUrl });
     await until(async () => await evaluate(`document.readyState === 'complete' && typeof JSZip === 'function' && typeof window.__loadModdingHelperFile === 'function'`), 'web initialization and bundled ZIP library');
     assert.equal(await evaluate('typeof window.electronAPI'), 'undefined');
@@ -201,6 +207,7 @@ async function run() {
     assert.equal(await evaluate(`document.getElementById('tabSettingsModal').open`), false);
     await evaluate(`document.getElementById('langEn').click(); true`);
     console.log('PASS grouped settings dialog, saved visibility, close button, Escape and backdrop');
+    report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/files-charts');
     await selectFile(osuFile, path.basename(osuFile));
     await until(async () => await evaluate(`!document.getElementById('openBeatmapPage').disabled && document.getElementById('output').textContent.includes('Oni')`), 'osu results');
     assert.deepEqual(await evaluate(`document.getElementById('shiftOutput').textContent.split('\\n').find(line => line.startsWith('[Oni]') && line.includes(' | ')).split(' | ').slice(1, 4).map(cell => cell.trim())`), ['3', '0', '0']);
@@ -233,6 +240,7 @@ async function run() {
     }
     assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
     assert.equal(await evaluate('offsetWaveformChartState.audioContext'), null);
+    report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/drop-import');
     // Exercise browser drag-and-drop with an in-memory File (no native path).
     await evaluate(`(() => {
       const files = new DataTransfer();
@@ -302,13 +310,35 @@ async function run() {
   }
   assert.deepEqual(failedAssets, []);
   assert.deepEqual(errors, []);
+  if (failurePromise) return;
+  report.finish();
   console.log(JSON.stringify({ status: 'passed', browser: version.product, errors, failedAssets }));
 }
-const deadline = setTimeout(() => { console.error('Browser smoke test timed out'); browser?.kill(); process.exit(1); }, 120000);
-run().catch(error => { console.error(error); console.error(JSON.stringify({ errors, failedAssets })); process.exitCode = 1; })
-  .finally(async () => {
-    clearTimeout(deadline);
-    try { if (socket?.readyState === WebSocket.OPEN) { await command('Browser.close'); socket.close(); } } catch (_) {}
-    browser?.kill();
-    server.closeAllConnections(); server.close();
+function fail(error) {
+  if (failurePromise) return failurePromise;
+  process.exitCode = 1;
+  console.error(error);
+  console.error(JSON.stringify({ errors, failedAssets }));
+  failurePromise = report.saveFailure(error, {
+    details: { errors, failedAssets },
+    targets: socket?.readyState === WebSocket.OPEN ? [{
+      id: 'page', snapshot: () => evaluate(snapshotExpression),
+      screenshot: async () => Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
+    }] : [],
   });
+  return failurePromise;
+}
+const deadline = setTimeout(() => {
+  void fail(new Error('Browser smoke test timed out')).finally(() => { browser?.kill(); process.exit(1); });
+}, 120000);
+run().catch(fail).finally(async () => {
+  clearTimeout(deadline);
+  if (failurePromise) await failurePromise;
+  try {
+    if (socket?.readyState === WebSocket.OPEN) {
+      await withTimeout(() => command('Browser.close'), 1500, 'browser cleanup');
+    }
+  } catch (_) {}
+  socket?.close();
+  browser?.kill(); server.closeAllConnections(); server.close();
+});

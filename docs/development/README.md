@@ -34,6 +34,9 @@ Select further tests based on shared dependencies and changed behavior. A check
 logic change usually starts with unit tests; DOM, CSS, load-order, or IPC changes
 can also require real-browser or Electron smoke tests. Smoke tests create isolated
 profiles, fixtures, and screenshots under `electron/dist-verify/`.
+The three main screen tests display section timings and save screenshots, DOM,
+and state when they fail. See [screen-test reports](screen-test-reports.md) for
+report paths, capture limits, and deliberate failure checks.
 Electron suites can be selected individually or together; `npm run test:electron
 -- --list` lists their names. All suites run when no selection is supplied.
 The userscript smoke test defaults to current sources assembled in memory using
@@ -67,8 +70,8 @@ In test columns, filenames after a directory prefix belong to that directory.
 | Result rendering, settings, and shared styling | `app/ui/resultRenderer.js`, `renderers.js`, `setup.js`; `app/issues/tabs.js`; `index.html`, `app/main.css`, `app/styles/` | `tests/checks/`: `resultValueStates.test.cjs`, `noIssueGrouping.test.cjs`, `detailColumnAlignment.test.cjs`, `tableColumnWidths.test.cjs`, `textWidth.test.cjs`; browser/Electron smoke |
 | Language and update history | `app/i18n.js`, `app/ui/languageController.js`, `updateHistory.js`; labels in `index.html` and desktop components | `tests/ui/`: `languageController.test.cjs`, `updateHistory.test.cjs`; affected feature tests for translated results |
 | Diff order, exclusion, and desktop display modes | `app/ui/setup.js`, `app/files/fileSessionController.js`; `electron/inject/diffOrderCard.js`, `displayModes.js`; `electron/services/diffOrderPreferences.js` | `tests/ui/`: `diffOrder.test.cjs`, `displayModes.test.cjs`; `tests/files/analysisExclusion.test.cjs`; `tests/electron/`: `diffOrderCard.test.cjs`, `diffOrderPreferences.test.cjs` |
-| Desktop preview, timing grid, selection, and playback | `electron/inject/preview*.js`, `playheadController.js`; `app/electron/taikoNotes.js`, `taikoTiming.js`, `taikoProgress.js`, `taikoSpreadView.js` | Matching `tests/preview/preview*.test.cjs`, `playheadController.test.cjs`; `npm run test:electron -- --suite preview` for playback and layout integration |
-| Standalone notepad | `electron/inject/notepadController.js` | `npm run test:electron -- --suite notepad`; `preview` also checks the desktop notepad controls |
+| Desktop preview, timing grid, selection, and playback | `electron/inject/preview*.js`, `playheadController.js`; `app/electron/taikoNotes.js`, `taikoTiming.js`, `taikoProgress.js`, `taikoSpreadView.js` | Matching `tests/preview/preview*.test.cjs`, `playheadController.test.cjs`; select `preview-canvas`, `preview-waveform`, `preview-analysis`, `preview-input`, or `preview-settings`; `preview` runs all five |
+| Standalone notepad | `electron/inject/notepadController.js` | `npm run test:electron -- --suite notepad`; `preview-settings` checks the desktop notepad controls |
 | Preview sound, waveform, onset, and spectrogram | `electron/inject/previewAudio.js`, `previewHitSounds.js`, `previewWaveform.js`, `previewOnset.js`, `previewSpectrogram.js`, `spectrogram*.js`, `skinSoundSettings.js`; `app/electron/taikoAudio.js`, `spectrogram.js`; `electron/services/spectrogramAudio.js`, `sounds.js` | `tests/preview/`: `taikoAudio.test.cjs`, `fft.test.cjs`, `spectrogram.test.cjs`, `previewCore.test.cjs`, `previewHitSounds.test.cjs`, `previewWaveform.test.cjs`, `previewOnset.test.cjs`, `previewSpectrogram.test.cjs`; `tests/electron/`: `spectrogramAudio.test.cjs`, `skinSounds.test.cjs`; screen suites: `preview`, `spectrogram`, `skins` |
 | osu! monitoring and Songs search | `electron/osu/osuWatcher.js`, `osuMemory.ps1`, `mapsetWatcher.js`; `app/electron/osuSourceController.js`; `electron/services/songs*.js`; `electron/inject/songsSearch.js`, `.css` | `tests/electron/`: `osuWatcher.test.cjs`, `mapsetWatcher.test.cjs`, `osuSourceProgress.test.cjs`, `songsIndex.test.cjs`; screen suites: `sources`, `songs`; [monitoring details](realtime-monitoring.md) |
 | Electron windows, injection, and IPC | `electron/main.js`, `preload.js`, `inject/bundle.js`, `inject/layout.js`, `inject/ui.js`; `electron/windows/`, `electron/services/windowLinks.js` | `tests/electron/`: `electronSecurity.test.cjs`, `popoutLifecycle.test.cjs`; `npm run test:electron -- --suite windows` |
@@ -89,10 +92,28 @@ Start searches in the relevant source/test directories. Generated files such as
 `docs/gderTagLibrary*.html` are useful for output audits, but their implementation
 changes belong in the source/generator files listed above.
 
+## Shared unit-test helpers
+
+- `tests/helpers/loadScripts.cjs`: `loadScripts(scope, files)` executes one script
+  or an ordered array of repository-relative scripts in a caller-owned VM context.
+  Keep the dependency list and globals in the individual test. It does not create
+  contexts, inject browser mocks, cache runtimes, or write files. Script filenames
+  are included in error stacks.
+- `tests/helpers/chartCanvas.cjs`: `createChartCanvas(methods)` creates a fresh
+  minimal Canvas/context and 600-by-400 wrapper for the volume, density, and offset
+  waveform chart unit tests. Each test supplies its own drawing-recording methods,
+  tooltip, result data, and chart state. This helper is not a browser/Canvas emulator.
+
+The loader is used by the two tag consistency/grouping tests, the three chart
+tests above, and the waveform/note-info/spectrogram preview tests. Keep specialized
+DOM, audio and Electron setups local unless they have the same requirements.
+Run `npm test` when changing these helpers to check all source-test consumers.
+
 ## Detailed guides
 
 - [Architecture and script loading](ARCHITECTURE.md)
 - [Electron screen test suites](electron-tests.md)
+- [Screen-test timing and failure reports](screen-test-reports.md)
 - [Userscript development](userscripts.md)
 - [GDer tag data](gder-tags.md)
 - [Real-time osu! monitoring](realtime-monitoring.md)

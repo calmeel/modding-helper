@@ -1,36 +1,29 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const { loadScripts } = require('../helpers/loadScripts.cjs');
+const { createChartCanvas } = require('../helpers/chartCanvas.cjs');
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function fixture() {
   const paths = [], bands = [];
   let currentPath = [];
-  const ctx = new Proxy({
+  const { wrap, canvas } = createChartCanvas({
     beginPath() { currentPath = []; },
     moveTo(x, y) { currentPath.push(['move', x, y]); },
     lineTo(x, y) { currentPath.push(['line', x, y]); },
     stroke() { paths.push(currentPath.slice()); },
     fillRect(...rect) { bands.push(rect); },
-    measureText: text => ({ width: text.length * 6 })
-  }, { get: (object, key) => key in object ? object[key] : () => {} });
-  const wrap = { clientWidth: 600, clientHeight: 400, dataset: {}, hidden: false };
-  const canvas = { style: {}, parentElement: wrap, getContext: () => ctx,
-    classList: { toggle() {}, remove() {} },
-    getBoundingClientRect: () => ({ left: 10, top: 20 }) };
+  });
   const tooltip = { style: {}, offsetWidth: 200, offsetHeight: 100, hidden: true };
   const dom = { volumeCompareChart: canvas, volumeCompareChartWrap: wrap,
     volumeCompareChartTooltip: tooltip, volumeCompareShowDifferences: { checked: true },
     volumeCompareShowKiai: { checked: false }, volumeCompareShowBreaks: { checked: false } };
   const scope = vm.createContext({ window: { devicePixelRatio: 2, location: {} } });
-  for (const file of ['app/formatters/common.js', 'checks/spread/difficulty.js',
+  loadScripts(scope, ['app/formatters/common.js', 'checks/spread/difficulty.js',
     'app/formatters/spread/order.js', 'checks/volume/volumeCompareCheck.js',
     'app/charts/chartNavigation.js', 'app/charts/volumeCompareChart.js',
-    'app/charts/volumeCompareDrawing.js', 'app/charts/volumeCompareTooltip.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
-  }
+    'app/charts/volumeCompareDrawing.js', 'app/charts/volumeCompareTooltip.js']);
   const a = { fileName: 'a.osu', points: [{ time: 0, volume: 70 }, { time: 1000, volume: 80 }],
     kiaiIntervals: [{ start: 0, end: 1500 }], breakIntervals: [] };
   const b = { fileName: 'b.osu', points: [{ time: 0, volume: 90 }],

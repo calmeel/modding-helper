@@ -186,6 +186,8 @@ See the [development guide](README.md) for command selection and the
   `-- --suite preview,spectrogram` to select features, and `-- --list` to list
   available suites. See [Electron screen tests](electron-tests.md) for the feature
   boundaries, shared setup, and output directories.
+  Preview parts can also be selected as `preview-canvas`, `preview-waveform`,
+  `preview-analysis`, `preview-input`, and `preview-settings`; `preview` includes all five.
   Only realtime timing and graph popouts are supported; the retired metadata
   popout is rejected. Popouts are created hidden and shown after loading so the
   smoke test's show override also prevents constructor-time windows from appearing.

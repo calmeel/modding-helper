@@ -1,16 +1,13 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
+const { loadScripts } = require("../helpers/loadScripts.cjs");
 
 const context = vm.createContext({ window: {} });
-for (const file of [
+loadScripts(context, [
   "app/i18n.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
   "app/formatters/common.js", "app/formatters/metadata/tags.js"
-]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../..", file), "utf8"), context);
-}
+]);
 context.sortResultsForDisplay = results => results;
 
 function check(tags, name) {

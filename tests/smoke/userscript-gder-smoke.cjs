@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { withTimeout } = require('../helpers/wait.cjs');
+const { createSmokeReport, snapshotExpression } = require('../helpers/smokeReport.cjs');
 const { assembleUserscript } = require('../../userscripts/build.cjs');
 const root = path.resolve(__dirname, '../..');
 const args = process.argv.slice(2);
@@ -14,13 +16,13 @@ if (args.length > 1 || args[0]?.startsWith('--')) {
 }
 const mode = distributed ? 'distributed' : 'source';
 const executable = args[0] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const script = distributed
-  ? fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8')
-  : assembleUserscript();
+let script;
 const output = path.join(root, `electron/dist-verify/userscript-gder-${mode}`);
 fs.mkdirSync(output, { recursive: true });
 const profile = fs.mkdtempSync(path.join(output, 'profile-'));
 console.log(`Testing userscript: ${distributed ? 'distributed file' : 'latest source assembled in memory'}`);
+const report = createSmokeReport({ output, name: 'userscript', metadata: { executable, profile, mode } });
+let failurePromise;
 // Match osu-web's Info component, including the separate user-tag search links.
 const mapperRow = `<div class="beatmapset-info__row" id="mapper-row">
   <h3 class="beatmapset-info__header">Tags du mappeur</h3>
@@ -87,6 +89,10 @@ async function refresh(level) {
 }
 
 async function run() {
+  report.checkpoint('browser/startup');
+  script = distributed
+    ? fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8')
+    : assembleUserscript();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -130,6 +136,7 @@ async function run() {
     ${script}
     true`);
   await settled('error');
+  report.checkpoint('userscript/dialog');
   assert.equal(await evaluate(`${button}.parentElement.parentElement.id`), 'mapper-row');
   assert.equal(await evaluate(`${button}.querySelector('svg circle').getAttribute('r')`), '9');
   await evaluate(`${button}.click(); true`);
@@ -179,6 +186,7 @@ async function run() {
   await refresh('ok');
   assert.equal(await evaluate(`${button}.title`), '問題は見つかりませんでした');
   assert.equal(await evaluate(`${gderTable}.querySelector('tbody').querySelectorAll('.mh-gder-error,.mh-gder-warn').length`), 0);
+  report.checkpoint('userscript/fa-tags');
   // FA reports use the same JSON snapshot, and contribute to the combined icon.
   assert.equal(await evaluate(`!!${faTable}`), false);
   await evaluate(`window.__baseTags = __set.tags; __set.track_id = 123; true`);
@@ -230,6 +238,7 @@ async function run() {
   assert.equal(await evaluate(`getComputedStyle(${genreTable}.querySelector('.mh-gder-warn')).color`), 'rgb(255, 211, 107)');
   assert.equal(await evaluate(`${genreTable}.querySelector('tbody tr').cells[3].textContent`), 'electronic');
   assert.equal(await evaluate(`${genreTable}.querySelectorAll('.mh-gder-error').length`), 0);
+  report.checkpoint('userscript/settings-identity');
   // Editing a visible genre/language setting refreshes both reports without a tag edit.
   const settingRequests = await evaluate('__requests.length');
   await evaluate(`__set.genre_id = 6; __set.genre.name = 'その他'; __set.language_id = 14; __set.language.name = 'その他';
@@ -280,6 +289,7 @@ async function run() {
     '削除されたアカウントです。手動で確認してください。');
   assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
   assert.deepEqual(await evaluate(`[...${gderTable}.querySelector('a[href$="/users/99998"]').closest('tr').querySelectorAll('td')].slice(-2).map(cell => cell.textContent)`), ['-', '-']);
+  report.checkpoint('userscript/navigation-recovery');
   await evaluate(`window.__fail = true; true`); await refresh('warn');
   assert.ok(await evaluate(`${dialog}.textContent.includes('HTTP 503')`));
   assert.equal(await evaluate(`${button}.title`), '手動確認が必要です');
@@ -308,6 +318,7 @@ async function run() {
   await evaluate(`history.pushState({}, '', '/home'); window.dispatchEvent(new PopStateEvent('popstate')); true`);
   assert.equal(await evaluate(`${dialog} === null && ${button} === null`), true);
   await command('Emulation.setDeviceMetricsOverride', { width: 1150, height: 850, deviceScaleFactor: 1, mobile: false });
+  report.checkpoint('library/ja');
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/docs/gderTagLibrary.html` });
   await until(`document.readyState === 'complete' && !!document.getElementById('library-table')`, 'library page');
   const total = await evaluate(`document.querySelectorAll('#library-table tbody tr').length`);
@@ -338,6 +349,7 @@ async function run() {
   assert.equal(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length`), total);
   assert.equal(await evaluate(`document.getElementById('user-search').hidden`), true);
   await command('Emulation.setScriptExecutionDisabled', { value: false });
+  report.checkpoint('library/en');
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/docs/gderTagLibrary.en.html` });
   await until(`document.readyState === 'complete' && !!document.getElementById('library-table')`, 'English library');
   assert.equal(await evaluate(`document.documentElement.lang`), 'en');
@@ -347,6 +359,7 @@ async function run() {
   assert.ok(await evaluate(`document.querySelectorAll('#library-table tbody tr:not([hidden])').length > 0`));
   await command('Emulation.setDeviceMetricsOverride', { width: 1150, height: 850, deviceScaleFactor: 1, mobile: false });
   fs.writeFileSync(path.join(output, 'library-english.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  report.checkpoint('userscript/en');
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/beatmapsets/22?lang=en` });
   await until(`document.readyState === 'complete' && !!document.getElementById('mapper-row')`, 'English userscript fixture');
   await evaluate(`window.GM_listValues = () => []; window.fetch = async () => ({ ok: true, text: async () => '<script id="json-beatmapset" type="application/json">' + JSON.stringify(${JSON.stringify({ ...initial, id: 22, genre: { id: 10, name: 'Electronic' }, language: { id: 3, name: 'Japanese' } })}) + '</script>' }); ${script}\ntrue`);
@@ -361,19 +374,35 @@ async function run() {
   assert.equal(await evaluate(`${button}.title`), 'Changes are required');
   assert.deepEqual(await evaluate(`[...${genreTable}.querySelectorAll('tbody tr')].map(n => n.cells[1].textContent)`), ['Electronic', 'Japanese']);
   assert.deepEqual(errors, []);
+  if (failurePromise) return;
+  report.finish();
   console.log(`PASS Tags (${mode}): genre/language rows, localized settings, colors, Other/Unspecified, excluded tags, setting edit refresh; GDer all modes, identity, SVG states, refresh, Escape/focus, mobile, empty tags, SPA races, no API/.osu requests; libraries, search, mobile scrolling, static HTML`);
 }
-const deadline = setTimeout(() => { console.error('GDer smoke timed out'); browser?.kill(); process.exit(1); }, 90000);
-run().catch(async error => {
-  console.error(error);
-  if (socket?.readyState === WebSocket.OPEN) {
-    console.error(await evaluate(`JSON.stringify({ errors: ${JSON.stringify(errors)}, requests: window.__requests,
-      visibility: document.visibilityState, focused: document.hasFocus(),
-      metadata: document.querySelector('.beatmapset-info')?.outerHTML })`));
-  }
+function fail(error) {
+  if (failurePromise) return failurePromise;
   process.exitCode = 1;
-}).finally(async () => {
+  console.error(error);
+  console.error(JSON.stringify({ errors }));
+  failurePromise = report.saveFailure(error, {
+    details: { errors },
+    targets: socket?.readyState === WebSocket.OPEN ? [{
+      id: 'page', snapshot: () => evaluate(snapshotExpression),
+      screenshot: async () => Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
+    }] : [],
+  });
+  return failurePromise;
+}
+const deadline = setTimeout(() => {
+  void fail(new Error('GDer smoke test timed out')).finally(() => { browser?.kill(); process.exit(1); });
+}, 90000);
+run().catch(fail).finally(async () => {
   clearTimeout(deadline);
-  try { if (socket?.readyState === WebSocket.OPEN) { await command('Browser.close'); socket.close(); } } catch (_) {}
+  if (failurePromise) await failurePromise;
+  try {
+    if (socket?.readyState === WebSocket.OPEN) {
+      await withTimeout(() => command('Browser.close'), 1500, 'browser cleanup');
+    }
+  } catch (_) {}
+  socket?.close();
   browser?.kill(); server.closeAllConnections(); server.close();
 });

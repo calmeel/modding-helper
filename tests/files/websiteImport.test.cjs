@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const { assembleUserscript } = require('../../userscripts/build.cjs');
 const root = path.join(__dirname, '../..');
 
 function validator() {
@@ -126,7 +127,7 @@ function sourceFixture({ failSecond = false, responseDelay = 0, difficultyCount 
         } };
     }
   });
-  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8'), scope);
+  vm.runInContext(assembleUserscript(), scope, { filename: 'userscripts/source.user.js' });
   return { requests, requestTimes, stored, tabs, wrapper: elements.get('modding-helper-launch') };
 }
 
@@ -199,7 +200,7 @@ test('userscript DOM bridge waits for readiness and deletes only its acknowledge
     GM_deleteValue: key => stored.delete(key),
     setInterval: () => 1, setTimeout: () => 2, clearInterval() {}, clearTimeout() {}
   });
-  vm.runInContext(fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8'), scope);
+  vm.runInContext(assembleUserscript(), scope, { filename: 'userscripts/source.user.js' });
   assert.equal(stored.has('modding-helper-import:expired'), false);
   assert.equal(stored.has('unrelated'), true);
   assert.equal(messages.length, 0, 'ignore a bridge for a different transfer');

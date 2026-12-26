@@ -1,10 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { loadScripts: load } = require('../helpers/loadScripts.cjs');
 const { waitFor } = require('../helpers/wait.cjs');
-const load = (scope, file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), scope);
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 
 test('analysis views share one float decode, common settings, and reject a replaced source', async () => {
