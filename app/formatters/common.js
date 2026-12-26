@@ -369,19 +369,40 @@ function groupDiffsByValue(results, getValue) {
   return [...groups.values()];
 }
 
-function formatDiffValueGroup(group, valueHtml) {
-  return group.fileNames.map(name => escapeHtml(getDifficultyNameText(name))).join(", ") +
-    `: ${valueHtml}`;
-}
-
 // 全Diffに共通する内容にはDiff見出しを付けず、一部だけなら対象を示す。
-function formatMetadataDiffHeader(group, results = [], prefix = "") {
+function formatMetadataDiffHeader(group, results = []) {
   const names = [...new Set(group.fileNames)];
   const allNames = new Set(results.map(result => result.fileName));
   if (allNames.size && names.length === allNames.size && names.every(name => allNames.has(name))) {
     return [];
   }
-  return [prefix + names.map(name => escapeHtml(getDifficultyNameText(name))).join(", "), ""];
+  return [names.map(name => escapeHtml(getDifficultyNameText(name))).join(", "), ""];
+}
+
+// 指摘内容の集約後、同じ対象Diff集合を持つ指摘を一つの見出しにまとめる。
+function formatMetadataIssueGroups(groups, results, formatGroup) {
+  const byDiffs = new Map();
+  const displayOrder = results.map(result => result.fileName);
+  for (const group of groups) {
+    const names = new Set(group.fileNames);
+    const key = JSON.stringify([...names].sort());
+    if (!byDiffs.has(key)) {
+      byDiffs.set(key, {
+        fileNames: [...new Set([...displayOrder, ...names])].filter(name => names.has(name)),
+        groups: []
+      });
+    }
+    byDiffs.get(key).groups.push(group);
+  }
+  // 見出しのない全Diff共通の内容が、一部Diffの見出しに属して見えないよう先に置く。
+  const buckets = [...byDiffs.values()].map(bucket => ({
+    ...bucket, header: formatMetadataDiffHeader(bucket, results)
+  }));
+  buckets.sort((a, b) => Number(!!a.header.length) - Number(!!b.header.length));
+  return buckets.map(bucket => [
+    ...bucket.header,
+    bucket.groups.map(formatGroup).join("\n\n")
+  ].join("\n")).join("\n\n");
 }
 
 function getMetadataFieldLabel(field, fallback = field) {
@@ -395,19 +416,21 @@ function getMetadataFieldLabel(field, fallback = field) {
 }
 
 function formatMetadataConsistencyGroups(results, fields, t) {
-  const lines = [];
+  const findings = [];
   for (const field of fields) {
     const groups = groupDiffsByValue(results, result => result[field.key] ?? "");
     if (groups.length < 2) continue;
-    if (fields.length > 1) lines.push(escapeHtml(field.label));
     for (const group of groups) {
-      lines.push(formatDiffValueGroup(group, group.value
+      const value = group.value
         ? `<code>${escapeHtml(group.value)}</code>`
-        : escapeHtml(t("metadataEmptyValue"))));
+        : escapeHtml(t("metadataEmptyValue"));
+      findings.push({
+        fileNames: group.fileNames,
+        messages: fields.length > 1 ? [escapeHtml(field.label), value] : [value]
+      });
     }
-    lines.push("");
   }
-  return lines.join("\n").trimEnd();
+  return formatMetadataIssueGroups(findings, results, group => group.messages.join("\n"));
 }
 
 /** タイムスタンプのリンク用 */

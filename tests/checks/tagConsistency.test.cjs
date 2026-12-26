@@ -18,6 +18,14 @@ function compare(base, current) {
   return context.compareTagsAcrossDiffs([check(base, "Base"), check(current, "Current")]);
 }
 
+// Verify the value within its Diff block, including when several findings share a heading.
+function assertDiffValue(output, names, value) {
+  const start = output.indexOf(names + "\n\n");
+  assert.ok(start >= 0, output);
+  const body = output.slice(start + names.length + 2).split(/\n\[[^\n]+\]\n/)[0];
+  assert.ok(body.includes(value), body);
+}
+
 for (const [name, base, current, types] of [
   ["capitalization", "REINCARNATION", "REINCARNATIOn", ["case"]],
   ["order", "胡桃坂庵 REINCARNATION", "REINCARNATION 胡桃坂庵", ["order"]],
@@ -85,8 +93,8 @@ test("Tag mismatch rendering groups actual states in both languages without a re
       assert.ok(output.includes(t(reason)));
       assert.ok(!output.includes(t("tagBaseValue")));
       assert.ok(!output.includes(t("tagCurrentValue")));
-      assert.ok(output.includes("[Base]:"));
-      assert.ok(output.includes("[Current]:"));
+      assert.ok(output.includes("[Base]\n\n"));
+      assert.ok(output.includes("[Current]\n\n"));
       assert.ok(output.includes(detail), output);
       assert.ok(!/<mark>|[·□⇥]/u.test(output));
     }
@@ -96,8 +104,8 @@ test("Tag mismatch rendering groups actual states in both languages without a re
 test("Missing tags are listed for both groups without repeating shared Tags", () => {
   const output = renderConsistency("unchanged a b", "unchanged a c");
   assert.ok(output.includes("他のDiffにあり、各Diffに含まれていないタグ"));
-  assert.ok(output.includes("[Base]: <code>c</code>"));
-  assert.ok(output.includes("[Current]: <code>b</code>"));
+  assertDiffValue(output, "[Base]", "<code>c</code>");
+  assertDiffValue(output, "[Current]", "<code>b</code>");
   assert.ok(output.includes("<code>b</code>"));
   assert.ok(output.includes("<code>c</code>"));
   assert.ok(!output.includes("unchanged"));
@@ -143,8 +151,8 @@ test("Whitespace differences explain position, types, and counts without substit
 test("Duplicate count details identify the tag and both counts", () => {
   const output = renderConsistency("a b", "a a b");
   assert.ok(output.includes("<code>a</code>"));
-  assert.ok(output.includes("[Base]: 1回"));
-  assert.ok(output.includes("[Current]: 2回"));
+  assertDiffValue(output, "[Base]", "1回");
+  assertDiffValue(output, "[Current]", "2回");
 });
 
 test("Local difference details escape HTML and preserve Unicode characters", () => {

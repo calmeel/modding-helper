@@ -37,9 +37,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagIssues"));
   } else {
     lines.push(
-      spacingGroups
-        .map(group => formatTagSpacingGroupResult(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(spacingGroups, sortedResults,
+        group => formatTagSpacingGroupResult(group, t))
     );
   }
 
@@ -57,9 +56,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noDuplicateTags"));
   } else {
     lines.push(
-      duplicateGroups
-        .map(group => formatTagDuplicateResult(group.representative, t, group, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(duplicateGroups, sortedResults,
+        group => formatTagDuplicateResult(group.representative, t))
     );
   }
 
@@ -74,9 +72,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagMetadataDuplicateTags"));
   } else {
     lines.push(
-      metadataDuplicateGroups
-        .map(group => formatTagMetadataDuplicateGroup(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(metadataDuplicateGroups, sortedResults,
+        group => formatTagMetadataDuplicateGroup(group, t))
     );
   }
 
@@ -94,9 +91,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagSpellingSuggestions"));
   } else {
     lines.push(
-      spellingGroups
-        .map(group => formatTagSpellingResult(group.representative, t, group, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(spellingGroups, sortedResults,
+        group => formatTagSpellingResult(group.representative, t))
     );
   }
 
@@ -116,9 +112,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagRelatedSuggestions"));
   } else {
     lines.push(
-      relatedGroups
-        .map(group => formatTagRelatedResult(group.representative, t, group, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(relatedGroups, sortedResults,
+        group => formatTagRelatedResult(group.representative, t))
     );
   }
 
@@ -133,9 +128,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagMetadataSuggestions"));
   } else {
     lines.push(
-      metadataGroups
-        .map(group => formatTagMetadataSuggestionGroup(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(metadataGroups, sortedResults,
+        group => formatTagMetadataSuggestionGroup(group, t))
     );
   }
 
@@ -150,9 +144,8 @@ function formatMultipleTagResults(results, t) {
     lines.push(t("noTagSourceSuggestions"));
   } else {
     lines.push(
-      sourceGroups
-        .map(group => formatTagSourceSuggestionGroup(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(sourceGroups, sortedResults,
+        group => formatTagSourceSuggestionGroup(group, t))
     );
   }
 
@@ -161,7 +154,8 @@ function formatMultipleTagResults(results, t) {
 
 /** 基準Diffを置かず、Tagの有無と各種の違いを表示する。 */
 function formatTagConsistencyGroups(results, t) {
-  const lines = [];
+  const contextLines = [];
+  const findings = [];
   const message = (key, values) => t(key).replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
   const code = value => `<code>${escapeHtml(value)}</code>`;
   const states = results.map(result => {
@@ -183,17 +177,21 @@ function formatTagConsistencyGroups(results, t) {
   }
   const appendGroups = (items, value, render) => {
     const groups = groupDiffsByValue(items, value);
-    for (const group of groups) lines.push(formatDiffValueGroup(group, render(group.value, group)));
-    lines.push("");
+    const context = contextLines.splice(0);
+    for (const group of groups) {
+      findings.push({ fileNames: group.fileNames, messages: [
+        ...context, render(group.value, group)
+      ] });
+    }
   };
-  const heading = key => lines.push(`<span class="result-warn">${escapeHtml(t(key))}</span>`);
+  const heading = key => contextLines.push(`<span class="result-warn">${escapeHtml(t(key))}</span>`);
 
   const missingStates = states.map(state => ({
     ...state, missing: allTags.filter(tag => !state.counts.has(tag))
   })).filter(state => state.missing.length);
   if (missingStates.length) {
-    lines.push(escapeHtml(t("tagMissingAcrossDiffs")));
-    lines.push("");
+    contextLines.push(escapeHtml(t("tagMissingAcrossDiffs")));
+    contextLines.push("");
     appendGroups(missingStates, state => JSON.stringify(state.missing), value =>
       JSON.parse(value).map(tag => code(tagNames.get(tag))).join(" "));
   }
@@ -267,7 +265,7 @@ function formatTagConsistencyGroups(results, t) {
         : key === "end" ? message("tagWhitespaceEnd", { left: item.left.word })
           : message("tagWhitespaceBetween", { left: item.left.word, right: item.right.word });
     const contexts = new Set(gap.items.map(contextFor));
-    if (contexts.size === 1) lines.push(escapeHtml(contextFor(gap.items[0])));
+    if (contexts.size === 1) contextLines.push(escapeHtml(contextFor(gap.items[0])));
     appendGroups(gap.items, item => JSON.stringify([
       contexts.size === 1 ? "" : contextFor(item), item.whitespace
     ]), value => {
@@ -280,11 +278,11 @@ function formatTagConsistencyGroups(results, t) {
     const present = states.filter(state => state.counts.has(tag));
     if (new Set(present.map(state => state.counts.get(tag))).size < 2) continue;
     heading("tagCountDifference");
-    lines.push(code(tagNames.get(tag)));
+    contextLines.push(code(tagNames.get(tag)));
     appendGroups(present, state => state.counts.get(tag), value =>
       escapeHtml(message("tagOccurrenceLabel", { count: value })));
   }
-  return lines.join("\n").trimEnd();
+  return formatMetadataIssueGroups(findings, results, group => group.messages.join("\n"));
 }
 
 /** Tagを一覧表示 */
@@ -341,10 +339,9 @@ function formatMetadataSpacingIssue(issue, t) {
 }
 
 /** タグ */
-function formatTagSpacingGroupResult(group, t, results = []) {
+function formatTagSpacingGroupResult(group, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group, results));
 
   for (const item of group.items) {
     if (item.type === "missing") {
@@ -449,10 +446,9 @@ function groupTagIssueResults(results, issueKey, normalizeIssue) {
   return [...groups.values()];
 }
 
-function formatTagSpellingResult(result, t, group = null, results = []) {
+function formatTagSpellingResult(result, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.spellingSuggestions) {
     lines.push(
@@ -463,10 +459,9 @@ function formatTagSpellingResult(result, t, group = null, results = []) {
   return lines.join("\n").trimEnd();
 }
 
-function formatTagDuplicateResult(result, t, group = null, results = []) {
+function formatTagDuplicateResult(result, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.duplicateTags ?? []) {
     const variants = (item.variants ?? [item.tag])
@@ -514,10 +509,9 @@ function groupTagMetadataDuplicateTags(results) {
   return [...map.values()];
 }
 
-function formatTagMetadataDuplicateGroup(group, t, results = []) {
+function formatTagMetadataDuplicateGroup(group, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group, results));
   lines.push(
     `${escapeHtml(t("tagMetadataDuplicateFound"))}: ` +
     escapeHtml(group.tag)
@@ -541,10 +535,9 @@ function formatTagMetadataDuplicateGroup(group, t, results = []) {
   return lines.join("\n");
 }
 
-function formatTagRelatedResult(result, t, group = null, results = []) {
+function formatTagRelatedResult(result, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.relatedSuggestions) {
     const present = item.present
@@ -649,10 +642,9 @@ function groupTagMetadataSuggestions(results) {
   return [...map.values()];
 }
 
-function formatTagMetadataSuggestionGroup(group, t, results = []) {
+function formatTagMetadataSuggestionGroup(group, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group, results));
   lines.push(
     `${escapeHtml(t("tagMetadataFields"))}: ` +
     group.fields
@@ -673,10 +665,9 @@ function formatTagMetadataSuggestionGroup(group, t, results = []) {
   return lines.join("\n");
 }
 
-function formatTagSourceSuggestionGroup(group, t, results = []) {
+function formatTagSourceSuggestionGroup(group, t) {
   const lines = [];
 
-  lines.push(...formatMetadataDiffHeader(group, results));
 
   lines.push(
     `${escapeHtml(t("tagSource"))}: ` +

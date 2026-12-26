@@ -82,15 +82,14 @@ function formatMultipleContentPermissionResults(results, t) {
 
     const groupedRows = groupContentPermissionRows(categoryRows);
 
-    for (const group of groupedRows) {
+    lines.push(formatMetadataIssueGroups(groupedRows, results, group => {
+      const lines = [];
       const item = group.item;
 
       const cls =
         item.level === "error"
           ? "result-error"
           : "result-warn";
-
-      lines.push(...formatMetadataDiffHeader(group, results));
 
       const message =
         t(item.messageKey) ||
@@ -151,8 +150,8 @@ function formatMultipleContentPermissionResults(results, t) {
         );
       }
 
-      lines.push("");
-    }
+      return lines.join("\n");
+    }));
 
   }
 

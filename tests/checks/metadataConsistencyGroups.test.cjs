@@ -5,6 +5,14 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 
 const context = vm.createContext({ window: {} });
+// Verify the value within its Diff block, including when several findings share a heading.
+function assertDiffValue(output, names, value) {
+  const start = output.indexOf(names + "\n\n");
+  assert.ok(start >= 0, output);
+  const body = output.slice(start + names.length + 2).split(/\n\[[^\n]+\]\n/)[0];
+  assert.ok(body.includes(value), body);
+}
+
 for (const file of [
   "app/i18n.js", "app/parsers/osuParser.js", "checks/metadata/metadataSymbolCheck.js",
   "checks/metadata/artistCheck.js", "checks/metadata/titleCheck.js",
@@ -37,8 +45,8 @@ for (const lang of ["ja", "en"]) {
       const results = [make("", "Muzukashii"), make("Cosmic Radio 2025", "Oni"), make("Cosmic Radio 2025", "Inner Oni")];
       const next = label === "Source" ? "sourceCheckTitle" : "metadataSymbolRomanisationCheck";
       const output = section(format(results, t), `${key}ConsistencyCheck`, next, t);
-      assert.ok(output.includes(`[Muzukashii]: ${t("metadataEmptyValue")}`));
-      assert.ok(output.includes("[Oni], [Inner Oni]: <code>Cosmic Radio 2025</code>"));
+      assertDiffValue(output, "[Muzukashii]", t("metadataEmptyValue"));
+      assertDiffValue(output, "[Oni], [Inner Oni]", "<code>Cosmic Radio 2025</code>");
       assert.ok(!output.includes("Shared"));
       assert.ok(!output.includes(t("baseDiff")));
       assert.equal((output.match(/result-separator-line/g) ?? []).length, 1);
@@ -57,8 +65,8 @@ for (const lang of ["ja", "en"]) {
       const results = [["A", "<字>", "Kantan"], ["A", "別", "Futsuu"], ["B", "<字>", "Oni"]]
         .map(([value, unicode, diff]) => check(`[Metadata]\n${label}:${value}\n${label}Unicode:${unicode}`, fileName(diff)));
       const output = section(context[`formatMultiple${label}Results`](results, t), `${key}ConsistencyCheck`, "metadataSymbolRomanisationCheck", t);
-      assert.ok(output.includes("[Kantan], [Futsuu]: <code>A</code>"));
-      assert.ok(output.includes("[Kantan], [Oni]: <code>&lt;字&gt;</code>"));
+      assertDiffValue(output, "[Kantan], [Futsuu]", "<code>A</code>");
+      assertDiffValue(output, "[Kantan], [Oni]", "<code>&lt;字&gt;</code>");
       assert.ok(!output.includes("<字>"));
     });
   }
@@ -70,8 +78,8 @@ for (const lang of ["ja", "en"]) {
       checkTags("Shared peroperogames cosmicradio2025", "Oni"),
       checkTags("Shared peroperogames cosmicradio2025", "Inner Oni")
     ]);
-    assert.ok(output.includes("[Muzukashii]: <code>peroperogames</code> <code>cosmicradio2025</code>"));
-    assert.ok(output.includes("[Oni], [Inner Oni]: <code>cosmic</code> <code>radio</code> <code>2025</code> <code>muse</code> <code>dash</code>"));
+    assertDiffValue(output, "[Muzukashii]", "<code>peroperogames</code> <code>cosmicradio2025</code>");
+    assertDiffValue(output, "[Oni], [Inner Oni]", "<code>cosmic</code> <code>radio</code> <code>2025</code> <code>muse</code> <code>dash</code>");
     assert.ok(!output.includes("Shared"));
     assert.ok(!output.includes(t("baseDiff")));
     assert.equal((output.match(/result-separator-line/g) ?? []).length, 1);
@@ -85,17 +93,17 @@ for (const lang of ["ja", "en"]) {
       assert.ok(output.includes(t(key)), key);
     }
     assert.ok(!output.includes(t("tagMissingAcrossDiffs")));
-    assert.ok(output.includes("[Kantan], [Futsuu]: <code>A</code>"));
-    assert.ok(output.includes("[Kantan], [Futsuu]: 1"));
-    assert.ok(output.includes("[Oni]: 2"));
+    assertDiffValue(output, "[Kantan], [Futsuu]", "<code>A</code>");
+    assertDiffValue(output, "[Kantan], [Futsuu]", "1");
+    assertDiffValue(output, "[Oni]", "2");
   });
 
   test(`Tags do not hide differences when a first Diff is empty (${lang})`, () => {
     const output = renderTags([checkTags("", "Empty"), checkTags("A b", "Oni"), checkTags("b a", "Inner Oni")]);
-    assert.ok(output.includes("[Empty]: <code>A</code> <code>b</code>"));
+    assertDiffValue(output, "[Empty]", "<code>A</code> <code>b</code>");
     assert.ok(output.includes(t("tagCaseDifference")));
     assert.ok(output.includes(t("tagOrderDifference")));
-    assert.ok(output.includes("[Oni]: <code>A b</code>"));
-    assert.ok(output.includes("[Inner Oni]: <code>b a</code>"));
+    assertDiffValue(output, "[Oni]", "<code>A b</code>");
+    assertDiffValue(output, "[Inner Oni]", "<code>b a</code>");
   });
 }

@@ -40,7 +40,8 @@ function formatMultipleArtistResults(results, t) {
   if (!groupedSymbolIssues.length) {
     lines.push(t("metadataNoSymbolRomanisationIssues"));
   } else {
-    for (const group of groupedSymbolIssues) {
+    lines.push(formatMetadataIssueGroups(groupedSymbolIssues, sortedResults, group => {
+      const lines = [];
       const issue = group.issue;
 
       lines.push(formatMetadataSymbolIssueMessage(issue, t));
@@ -48,10 +49,8 @@ function formatMultipleArtistResults(results, t) {
       lines.push(`  ${escapeHtml(t("metadataOriginal"))}: <code>${escapeHtml(issue.original)}</code>`);
       lines.push(`  ${escapeHtml(t("metadataRomanised"))}: <code>${escapeHtml(issue.romanised)}</code>`);
 
-      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
-
-      lines.push("");
-    }
+      return lines.join("\n");
+    }));
   }
 
   lines.push("");
@@ -66,11 +65,7 @@ function formatMultipleArtistResults(results, t) {
   if (!spacingIssueGroups.length) {
     lines.push(t("artistNoSpacingIssues"));
   } else {
-    for (const group of spacingIssueGroups) {
-      lines.push(...formatMetadataDiffHeader(group, sortedResults));
-      lines.push(...group.messages);
-      lines.push("");
-    }
+    lines.push(formatMetadataIssueGroups(spacingIssueGroups, sortedResults, group => group.messages.join("\n")));
   }
 
   lines.push("");
@@ -88,11 +83,7 @@ function formatMultipleArtistResults(results, t) {
   if (!formattingIssueGroups.length) {
     lines.push(t("artistNoFormattingIssues"));
   } else {
-    for (const group of formattingIssueGroups) {
-      lines.push(...formatMetadataDiffHeader(group, sortedResults));
-      lines.push(...group.messages);
-      lines.push("");
-    }
+    lines.push(formatMetadataIssueGroups(formattingIssueGroups, sortedResults, group => group.messages.join("\n")));
   }
 
   return lines.join("\n").trimEnd();
@@ -209,7 +200,8 @@ function formatMultipleTitleResults(results, t) {
   if (!groupedSymbolIssues.length) {
     lines.push(t("metadataNoSymbolRomanisationIssues"));
   } else {
-    for (const group of groupedSymbolIssues) {
+    lines.push(formatMetadataIssueGroups(groupedSymbolIssues, sortedResults, group => {
+      const lines = [];
       const issue = group.issue;
 
       lines.push(formatMetadataSymbolIssueMessage(issue, t));
@@ -224,10 +216,8 @@ function formatMultipleTitleResults(results, t) {
         `<code>${escapeHtml(issue.romanised)}</code>`
       );
 
-      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
-
-      lines.push("");
-    }
+      return lines.join("\n");
+    }));
   }
 
   lines.push("");
@@ -242,11 +232,7 @@ function formatMultipleTitleResults(results, t) {
   if (!spacingIssueGroups.length) {
     lines.push(t("titleNoSpacingIssues"));
   } else {
-    for (const group of spacingIssueGroups) {
-      lines.push(...formatMetadataDiffHeader(group, sortedResults));
-      lines.push(...group.messages);
-      lines.push("");
-    }
+    lines.push(formatMetadataIssueGroups(spacingIssueGroups, sortedResults, group => group.messages.join("\n")));
   }
 
   lines.push("");
@@ -259,7 +245,8 @@ function formatMultipleTitleResults(results, t) {
   if (!markerIssueGroups.length) {
     lines.push(t("titleNoMarkerIssues"));
   } else {
-    for (const group of markerIssueGroups) {
+    lines.push(formatMetadataIssueGroups(markerIssueGroups, sortedResults, group => {
+      const lines = [];
       const issue = group.issue;
       const issueClass = issue.severity === "warn" ? "result-warn" : "result-error";
 
@@ -280,10 +267,8 @@ function formatMultipleTitleResults(results, t) {
         group.fieldNames.map(v => `<code>${escapeHtml(getMetadataFieldLabel(v))}</code>`).join(" / ")
       );
 
-      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
-
-      lines.push("");
-    }
+      return lines.join("\n");
+    }));
   }
 
   return lines.join("\n").trimEnd();

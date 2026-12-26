@@ -39,9 +39,8 @@ function formatMultipleSourceResults(results, t) {
     lines.push(t("noSourceIssues"));
   } else {
     lines.push(
-      groups
-        .map(group => formatSourceGroupResult(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(groups, sortedResults,
+        group => formatSourceGroupResult(group, t))
     );
   }
 
@@ -56,9 +55,8 @@ function formatMultipleSourceResults(results, t) {
     lines.push(t("noSourceFormattingIssues"));
   } else {
     lines.push(
-      formattingGroups
-        .map(group => formatSourceFormattingGroup(group, t, sortedResults))
-        .join("\n\n")
+      formatMetadataIssueGroups(formattingGroups, sortedResults,
+        group => formatSourceFormattingGroup(group, t))
     );
   }
 
@@ -88,11 +86,10 @@ function groupSourceFormattingResults(results) {
   return [...groups.values()];
 }
 
-function formatSourceFormattingGroup(group, t, results = []) {
+function formatSourceFormattingGroup(group, t) {
   const lines = [];
   const difference = formatTextDiffPair(group.source, group.expected, "source-text-diff");
 
-  lines.push(...formatMetadataDiffHeader(group, results));
   lines.push(`Source: <code>${difference.actual}</code>`);
   lines.push("");
   lines.push(
@@ -143,7 +140,7 @@ function getSourceGroupKey(result) {
   ].join("::");
 }
 
-function formatSourceGroupResult(group, t, results = []) {
+function formatSourceGroupResult(group, t) {
   const result = group.results[0];
   const lines = [];
   const difference = result.expected
@@ -151,8 +148,6 @@ function formatSourceGroupResult(group, t, results = []) {
       result.level === "error" ? "source-text-diff source-text-diff-error" : "source-text-diff")
     : null;
 
-  // Diff一覧
-  lines.push(...formatMetadataDiffHeader(group, results));
 
   if (result.source) {
     const sourceValue = result.type === "notTouhou" || result.level === "none"
