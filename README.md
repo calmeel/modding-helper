@@ -63,8 +63,11 @@ npm run test:userscript:browser
 # Check tracked generated outputs without writing files
 npm run test:artifacts
 
-# Run Electron smoke tests
+# Run all Electron smoke test suites
 npm run test:electron
+
+# Run one feature's screen tests (use -- --list to list suites)
+npm run test:electron -- --suite preview
 
 # Create the Windows installer
 npm run build

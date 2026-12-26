@@ -13,7 +13,8 @@ Install dependencies with `npm ci` when needed.
 | Shared code or changes spanning several features | `npm test` |
 | Explicitly requested userscript/GDer generation or output-consistency audit | `npm run test:artifacts`, or the individual `check:userscript` / `check:gder-tags` commands |
 | Web layout, startup, or browser integration | `node tests/smoke/browser-smoke.cjs` |
-| Electron layout, IPC, or startup integration | `npm run test:electron` |
+| Electron feature UI/integration | `npm run test:electron -- --suite name`; see [suite selection](electron-tests.md) |
+| Complete Electron screen integration | `npm run test:electron` |
 | Latest userscript source UI integration | `npm run test:userscript:browser` (assembles in memory) |
 | Existing distributed userscript UI integration | `node tests/smoke/userscript-gder-smoke.cjs --distributed` |
 
@@ -33,6 +34,8 @@ Select further tests based on shared dependencies and changed behavior. A check
 logic change usually starts with unit tests; DOM, CSS, load-order, or IPC changes
 can also require real-browser or Electron smoke tests. Smoke tests create isolated
 profiles, fixtures, and screenshots under `electron/dist-verify/`.
+Electron suites can be selected individually or together; `npm run test:electron
+-- --list` lists their names. All suites run when no selection is supplied.
 The userscript smoke test defaults to current sources assembled in memory using
 the same assembly as the distribution build. It injects the script into local
 fixture pages without writing a `.user.js` file or changing versions.
@@ -64,10 +67,11 @@ In test columns, filenames after a directory prefix belong to that directory.
 | Result rendering, settings, and shared styling | `app/ui/resultRenderer.js`, `renderers.js`, `setup.js`; `app/issues/tabs.js`; `index.html`, `app/main.css`, `app/styles/` | `tests/checks/`: `resultValueStates.test.cjs`, `noIssueGrouping.test.cjs`, `detailColumnAlignment.test.cjs`, `tableColumnWidths.test.cjs`, `textWidth.test.cjs`; browser/Electron smoke |
 | Language and update history | `app/i18n.js`, `app/ui/languageController.js`, `updateHistory.js`; labels in `index.html` and desktop components | `tests/ui/`: `languageController.test.cjs`, `updateHistory.test.cjs`; affected feature tests for translated results |
 | Diff order, exclusion, and desktop display modes | `app/ui/setup.js`, `app/files/fileSessionController.js`; `electron/inject/diffOrderCard.js`, `displayModes.js`; `electron/services/diffOrderPreferences.js` | `tests/ui/`: `diffOrder.test.cjs`, `displayModes.test.cjs`; `tests/files/analysisExclusion.test.cjs`; `tests/electron/`: `diffOrderCard.test.cjs`, `diffOrderPreferences.test.cjs` |
-| Desktop preview, timing grid, selection, and playback | `electron/inject/preview*.js`, `playheadController.js`; `app/electron/taikoNotes.js`, `taikoTiming.js`, `taikoProgress.js`, `taikoSpreadView.js` | Matching `tests/preview/preview*.test.cjs`, `playheadController.test.cjs`; `npm run test:electron` for playback and layout integration |
-| Preview sound, waveform, onset, and spectrogram | `electron/inject/previewAudio.js`, `previewHitSounds.js`, `previewWaveform.js`, `previewOnset.js`, `previewSpectrogram.js`, `spectrogram*.js`, `skinSoundSettings.js`; `app/electron/taikoAudio.js`, `spectrogram.js`; `electron/services/spectrogramAudio.js`, `sounds.js` | `tests/preview/`: `taikoAudio.test.cjs`, `fft.test.cjs`, `spectrogram.test.cjs`, `previewCore.test.cjs`, `previewHitSounds.test.cjs`, `previewWaveform.test.cjs`, `previewOnset.test.cjs`, `previewSpectrogram.test.cjs`; `tests/electron/`: `spectrogramAudio.test.cjs`, `skinSounds.test.cjs` |
-| osu! monitoring and Songs search | `electron/osu/osuWatcher.js`, `osuMemory.ps1`, `mapsetWatcher.js`; `app/electron/osuSourceController.js`; `electron/services/songs*.js`; `electron/inject/songsSearch.js`, `.css` | `tests/electron/`: `osuWatcher.test.cjs`, `mapsetWatcher.test.cjs`, `osuSourceProgress.test.cjs`, `songsIndex.test.cjs`; [monitoring details](realtime-monitoring.md) |
-| Electron windows, injection, and IPC | `electron/main.js`, `preload.js`, `inject/bundle.js`, `inject/layout.js`, `inject/ui.js`; `electron/windows/`, `electron/services/windowLinks.js` | `tests/electron/`: `electronSecurity.test.cjs`, `popoutLifecycle.test.cjs`; `npm run test:electron` |
+| Desktop preview, timing grid, selection, and playback | `electron/inject/preview*.js`, `playheadController.js`; `app/electron/taikoNotes.js`, `taikoTiming.js`, `taikoProgress.js`, `taikoSpreadView.js` | Matching `tests/preview/preview*.test.cjs`, `playheadController.test.cjs`; `npm run test:electron -- --suite preview` for playback and layout integration |
+| Standalone notepad | `electron/inject/notepadController.js` | `npm run test:electron -- --suite notepad`; `preview` also checks the desktop notepad controls |
+| Preview sound, waveform, onset, and spectrogram | `electron/inject/previewAudio.js`, `previewHitSounds.js`, `previewWaveform.js`, `previewOnset.js`, `previewSpectrogram.js`, `spectrogram*.js`, `skinSoundSettings.js`; `app/electron/taikoAudio.js`, `spectrogram.js`; `electron/services/spectrogramAudio.js`, `sounds.js` | `tests/preview/`: `taikoAudio.test.cjs`, `fft.test.cjs`, `spectrogram.test.cjs`, `previewCore.test.cjs`, `previewHitSounds.test.cjs`, `previewWaveform.test.cjs`, `previewOnset.test.cjs`, `previewSpectrogram.test.cjs`; `tests/electron/`: `spectrogramAudio.test.cjs`, `skinSounds.test.cjs`; screen suites: `preview`, `spectrogram`, `skins` |
+| osu! monitoring and Songs search | `electron/osu/osuWatcher.js`, `osuMemory.ps1`, `mapsetWatcher.js`; `app/electron/osuSourceController.js`; `electron/services/songs*.js`; `electron/inject/songsSearch.js`, `.css` | `tests/electron/`: `osuWatcher.test.cjs`, `mapsetWatcher.test.cjs`, `osuSourceProgress.test.cjs`, `songsIndex.test.cjs`; screen suites: `sources`, `songs`; [monitoring details](realtime-monitoring.md) |
+| Electron windows, injection, and IPC | `electron/main.js`, `preload.js`, `inject/bundle.js`, `inject/layout.js`, `inject/ui.js`; `electron/windows/`, `electron/services/windowLinks.js` | `tests/electron/`: `electronSecurity.test.cjs`, `popoutLifecycle.test.cjs`; `npm run test:electron -- --suite windows` |
 | Userscript GDer identities and evaluation | `userscripts/src/gderTags.js`; `checks/metadata/gderTagCheck.js` | `tests/userscripts/gderTags.test.cjs`, `tests/checks/gderTagCheck.test.cjs` |
 | Userscript genre/language, FA, dialog, and highlights | `checks/metadata/genreLanguageTagCheck.js`, `data/genreLanguageTagRules.js`; `userscripts/src/faTags.js`, `src/ui/` | `tests/userscripts/`: `genreLanguageSettings.test.cjs`, `genreLanguageTags.test.cjs`, `faTags.test.cjs`, `tagButtonStatus.test.cjs`, `mapperTagHighlights.test.cjs`; `npm run test:userscript:browser` for source UI integration |
 | GDer workbook parsing and generated library layout | `checks/metadata/data/generate-gder-tag-rules.cjs`, `render-gder-tag-library.cjs`; `GDer_tag.xlsx` only for requested data changes | `tests/checks/`: `gderTagRules.test.cjs`, `gderTagLibrary.test.cjs`; use `check:gder-tags` for tracked-output freshness |
@@ -88,6 +92,7 @@ changes belong in the source/generator files listed above.
 ## Detailed guides
 
 - [Architecture and script loading](ARCHITECTURE.md)
+- [Electron screen test suites](electron-tests.md)
 - [Userscript development](userscripts.md)
 - [GDer tag data](gder-tags.md)
 - [Real-time osu! monitoring](realtime-monitoring.md)

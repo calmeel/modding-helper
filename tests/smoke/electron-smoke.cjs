@@ -4,9 +4,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, clipboard, shell, dialog } = require('electron');
 const { withTimeout, waitFor } = require('../helpers/wait.cjs');
+const { suites, parseSmokeArgs } = require('./electron-suites.cjs');
+let selection;
+try {
+  selection = parseSmokeArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  app.exit(1);
+  return;
+}
+const { list, selected } = selection;
+if (list) {
+  console.log(suites.map(([name, description]) => `${name}: ${description}`).join('\n'));
+  app.exit(0);
+  return;
+}
+const hasSuite = name => selected.includes(name);
+console.log(`Electron smoke suites: ${selected.join(', ')}`);
 const sourceRoot = path.resolve(__dirname, '../..');
 const root = process.env.MODDING_HELPER_SMOKE_APP || sourceRoot;
-const output = path.join(sourceRoot, 'electron', 'dist-verify', 'smoke');
+const output = path.join(sourceRoot, 'electron', 'dist-verify', 'smoke', selected.join('+'));
 fs.mkdirSync(output, { recursive: true });
 app.setPath('userData', fs.mkdtempSync(path.join(output, 'profile-')));
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -97,7 +114,8 @@ const deadline = setTimeout(() => {
 const until = waitFor;
 function evaluate(win, code) {
   return withTimeout(() => win.webContents.executeJavaScript(code), 5000,
-    () => `renderer evaluation: ${describeWindow(win)}, code=${code.slice(0, 180)}`);
+    () => `renderer evaluation: ${describeWindow(win)}, code=${code.slice(0, 180)}`)
+    .catch(error => { throw new Error(`Renderer evaluation failed: ${code.slice(0, 180)}`, { cause: error }); });
 }
 async function selectFile(win, filePath, expectedName = path.basename(filePath)) {
   const { root: document } = await win.webContents.debugger.sendCommand('DOM.getDocument');
@@ -107,6 +125,16 @@ async function selectFile(win, filePath, expectedName = path.basename(filePath))
   await win.webContents.debugger.sendCommand('DOM.setFileInputFiles', { nodeId, files: [filePath] });
   await evaluate(win, `document.getElementById('fileInput').dispatchEvent(new Event('change'))`);
   await until(async () => (await evaluate(win, 'window.__loadedDiffs?.[0]?.fileName')) === expectedName, 'beatmap loading');
+}
+
+async function chooseAnalysisCategory(win, value) {
+  await evaluate(win, `(() => {
+    const select = document.querySelector('#spreadOrderOutput .spread-category-select');
+    select.value = ${JSON.stringify(value)};
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await until(async () => await evaluate(win, `!document.getElementById('spreadOrderOutput').inert &&
+    window.__loadedDiffs.length === ${value === 'excluded' ? 0 : 1}`), 'analysis exclusion refresh');
 }
 
 // Load the real module first: a missing or broken watcher must fail this test.
@@ -124,6 +152,13 @@ require(mainPath);
 app.whenReady().then(async () => {
   await until(() => BrowserWindow.getAllWindows().length, 'main window');
   const main = BrowserWindow.getAllWindows()[0];
+  const injection = require(path.join(root, 'electron/inject/bundle'));
+  const popouts = require(path.join(root, 'electron', 'windows', 'popouts'));
+  let chart;
+  const sourceMode = mode => evaluate(main, `(() => {
+    const select = document.getElementById('osuSourceSelect');
+    select.value = '${mode}'; select.dispatchEvent(new Event('change'));
+  })()`);
   await until(async () => !main.webContents.isLoading() && await evaluate(main,
     `!!document.getElementById('electron-layout') && getComputedStyle(document.documentElement).visibility === 'visible'`), 'startup UI');
   await until(() => main.__smokeRevealed, 'startup injection completion');
@@ -135,9 +170,12 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.querySelectorAll(
     '.tab-visibility-toggle[data-target-tab="offsetWaveform"], .tab-button[data-tab="offsetWaveform"], #tab-offsetWaveform, #offsetWaveformCanvas'
   ).length`), 0);
+  const needsSkins = ['skins', 'sources', 'songs'].some(hasSuite);
+  let skinOsu;
+  if (needsSkins) {
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin')?.options.length === 1`), 'Default skin option');
   assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').options[0].textContent === i18n[document.documentElement.lang].electronSoundDefault`), true);
-  const skinOsu = fs.mkdtempSync(path.join(output, 'local-osu-'));
+  skinOsu = fs.mkdtempSync(path.join(output, 'local-osu-'));
   for (const skin of ['Full 日本語', 'Partial', 'Empty']) fs.mkdirSync(path.join(skinOsu, 'Skins', skin), { recursive: true });
   // Original silent PCM fixture; never read or copy any user's actual skin.
   const skinWav = Buffer.alloc(44 + 1600);
@@ -158,6 +196,7 @@ app.whenReady().then(async () => {
     await evaluate(main, `(() => { const s = document.getElementById('etb-sound-skin'); s.value = ${JSON.stringify(name)}; s.dispatchEvent(new Event('change')); })()`);
     await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang][${JSON.stringify(expectedKey)}]`), 'skin audio status ' + expectedKey);
   }
+  if (hasSuite('skins')) {
   await chooseSkinFolder(skinOsu);
   assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').value`), '');
   assert.equal(await evaluate(main, `document.getElementById('etb-sound-skin').options.length`), 4);
@@ -178,6 +217,13 @@ app.whenReady().then(async () => {
   await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin-status').textContent === i18n[document.documentElement.lang].electronSkinUsing`), 'restored selected skin');
   console.log('PASS local skin folder dialog, formats, fallback, cancellation and recovery');
+  } else {
+    // Source/Songs cases need a configured fixture folder, not the skin test sequence.
+    await chooseSkinFolder(skinOsu);
+    await selectSoundSkin('Full 日本語', 'electronSkinUsing');
+  }
+  }
+  if (hasSuite('startup')) {
   for (const language of ['ja', 'en', 'ja']) {
     const fonts = await evaluate(main, `(() => {
       document.getElementById(${JSON.stringify(language === 'ja' ? 'langJa' : 'langEn')}).click();
@@ -187,12 +233,17 @@ app.whenReady().then(async () => {
     assert.deepEqual(fonts, [...Array(6).fill('Arial'), 'Consolas'], `UI and output fonts in ${language}`);
   }
   console.log('PASS Japanese UI font and unchanged English fonts across language switches');
+  }
+  if (hasSuite('skins')) {
   await evaluate(main, `document.getElementById('langJa').click(); document.getElementById('toggleTabSettings').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('electron-layout').classList.contains('etb-settings') && document.getElementById('etb-osu-folder-choose').textContent === 'フォルダを選択'`), 'localized sound settings');
   // A first capture also requests painting for the hidden test window.
   await main.webContents.capturePage();
   fs.writeFileSync(path.join(output, 'skin-hit-sound-settings.png'), (await main.webContents.capturePage()).toPNG());
   await evaluate(main, `document.getElementById('etb-tab-main').click(); true`);
+  }
+  await evaluate(main, `document.getElementById('langJa').click(); true`);
+  if (hasSuite('preview')) {
   const defaultAudio = await evaluate(main, `(async () => {
     const rate = 44100;
     const ctx = new OfflineAudioContext(1, Math.ceil(rate * 3.8), rate);
@@ -398,10 +449,13 @@ app.whenReady().then(async () => {
   })()`);
   fs.writeFileSync(path.join(output, 'note-information.png'), Buffer.from(noteInfoSample, 'base64'));
   console.log('PASS note information default, switching, persistence and Canvas rendering');
+  }
 
   const osuFile = path.join(output, 'Test - Security update (Test) [Oni].osu');
   fs.writeFileSync(osuFile, beatmap);
+  if (selected.some(name => name !== 'notepad')) {
   await selectFile(main, osuFile);
+  if (hasSuite('startup')) {
   assert.equal(await evaluate(main, `getNativeFilePath(document.getElementById('fileInput').files[0])`), osuFile);
   await until(async () => (await evaluate(main, 'window.electronAPI.getCurrentMapActions()')).canOpenFolder, 'native file actions');
   await until(async () => (await evaluate(main, 'window.electronAPI.getCurrentMapActions()')).canOpenBeatmapPage, 'beatmap metadata actions');
@@ -415,6 +469,9 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `document.querySelector('#spreadOrderOutput > table')?.classList.contains('etb-order-table')`), true);
   assert.deepEqual(await evaluate(main, `Array.from(document.querySelectorAll('#spreadOrderOutput th, #spreadOrderOutput .diff-name, #spreadOrderOutput button, #spreadOrderOutput select')).map(el =>
     getComputedStyle(el).fontFamily.split(',')[0].replaceAll('"', '').trim())`).then(fonts => [...new Set(fonts)]), ['Arial']);
+  }
+  }
+  if (hasSuite('preview') || hasSuite('spectrogram')) {
   await evaluate(main, `(() => {
     const sr = 44100, length = sr * 3;
     const wav = new ArrayBuffer(44 + length * 4), view = new DataView(wav);
@@ -456,6 +513,13 @@ app.whenReady().then(async () => {
     };
     document.querySelector('.tab-button[data-tab="spectrogram"]').click();
   })()`);
+  // Preview shares the decoded audio's channel selector with the spectrogram.
+  // Initialize that fixture without running the spectrogram assertions.
+  if (!hasSuite('spectrogram')) {
+    await until(async () => await evaluate(main, 'window.__smokeSpec?.channel === 0'), 'preview audio/channel fixture');
+  }
+  }
+  if (hasSuite('spectrogram')) {
   await until(async () => await evaluate(main, `window.__smokeSpec?.channel === 0 && !document.getElementById('spectrogramChartWrap').hidden`), 'spectrogram float decode and render');
   const settledSpecCalls = await evaluate(main, 'window.__smokeSpecCalls');
   await evaluate(main, 'new Promise(resolve => setTimeout(resolve, 1200))');
@@ -555,6 +619,10 @@ app.whenReady().then(async () => {
   }
   await evaluate(main, 'window.__loadedAudio = window.__smokeBeforeFixtures');
   console.log('PASS FFmpeg MP3/Vorbis native rates, stereo and overshoots through IPC');
+  }
+  if (hasSuite('preview')) {
+  // The visibility controls are normally built on first opening settings.
+  await evaluate(main, 'window.__spreadRebuildDiffList(); true');
   await evaluate(main, `(() => {
     const original = window.drawTaikoSpread;
     window.drawTaikoSpread = (canvas, diffs, time, opts) => {
@@ -960,6 +1028,8 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `localStorage.getItem('moddingHelperPreviewFitLanes')`), '1');
   await evaluate(main, `document.getElementById('etb-tab-main').click(); window.__smokeRestorePreviewDraw(); true`);
   console.log('PASS preview settings and notepad controller');
+  }
+  if (hasSuite('windows')) {
   await evaluate(main, `window.__maximizeEvents = 0; window.electronAPI.onMaximize(() => window.__maximizeEvents++);`);
   main.unmaximize();
   main.maximize();
@@ -997,7 +1067,6 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'window.electronAPI.openCurrentBeatmapPage()'), true);
   assert.equal(openedLinks.at(-1), 'https://osu.ppy.sh/beatmapsets/456#taiko/123');
 
-  const popouts = require(path.join(root, 'electron', 'windows', 'popouts'));
   await evaluate(main, `document.getElementById('etb-tab-realtime').click(); true`);
   popouts.openChartPopout('kiaiCompareChart', 'ja');
   await until(() => BrowserWindow.getAllWindows().length === 3, 'timing and chart popout creation');
@@ -1021,7 +1090,7 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(timing, `document.getElementById('osu-t-meter').textContent === '---'`), 'realtime meter reset');
   assert.equal(await evaluate(main, `document.getElementById('etb-tab-realtime').getAttribute('aria-expanded')`), 'true');
   console.log('PASS realtime popout and timing updates');
-  const chart = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('popoutChart'));
+  chart = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('popoutChart'));
   await until(async () => (await evaluate(chart, 'window.__loadedDiffs?.length')) === 1, 'chart source synchronization');
   await clickTimestamp(chart, '01:23:456');
   const previousCount = openedLinks.length;
@@ -1031,15 +1100,6 @@ app.whenReady().then(async () => {
   console.log('PASS chart timestamp click and navigation');
 
   // Diff exclusion updates checks and the preview while keeping its recovery control.
-  const chooseAnalysisCategory = async (win, value) => {
-    await evaluate(win, `(() => {
-      const select = document.querySelector('#spreadOrderOutput .spread-category-select');
-      select.value = ${JSON.stringify(value)};
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
-    await until(async () => await evaluate(win, `!document.getElementById('spreadOrderOutput').inert &&
-      window.__loadedDiffs.length === ${value === 'excluded' ? 0 : 1}`), 'analysis exclusion refresh');
-  };
   await chooseAnalysisCategory(main, 'excluded');
   assert.equal(await evaluate(main, `document.querySelector('#spreadOrderOutput .spread-category-select').value`), 'excluded');
   assert.equal(await evaluate(main, `Array.from(document.querySelectorAll('#spreadOrderOutput button')).every(b => b.disabled)`), true);
@@ -1057,13 +1117,16 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, '!!window.__unsafeMetadata'), false);
   assert.equal(await evaluate(main, 'typeof window.electronAPI.sendMapMetaToPopout'), 'undefined');
   console.log('PASS metadata card escaped text');
+  }
 
   const JSZip = require('jszip');
   const zip = new JSZip();
   zip.file('Archive [Oni].osu', beatmap);
   const oszFile = path.join(output, 'Smoke.osz');
   fs.writeFileSync(oszFile, await zip.generateAsync({ type: 'nodebuffer' }));
+  if (selected.some(name => name !== 'notepad')) {
   await selectFile(main, oszFile, 'Archive [Oni].osu');
+  if (hasSuite('windows')) {
   for (const language of ['Ja', 'Ja', 'En', 'En']) {
     await evaluate(main, `document.getElementById('lang${language}').click(); true`);
     const expectedDocs = 'https://calmeel.github.io/modding-helper/docs/' + (language === 'Ja' ? 'docs.html' : 'docs-en.html');
@@ -1073,6 +1136,9 @@ app.whenReady().then(async () => {
     await until(() => openedLinks.length > previous, 'manual link after language selection');
     assert.equal(openedLinks.at(-1), expectedDocs);
   }
+  }
+  }
+  if (hasSuite('sources')) {
   // Loading policy applies only to osu! mode; file mode keeps its saved preference.
   const multiFolder = fs.mkdtempSync(path.join(output, 'multi-audio-'));
   currentOsuPath = path.join(multiFolder, 'one.osu');
@@ -1081,10 +1147,6 @@ app.whenReady().then(async () => {
   const optionState = () => evaluate(main, `(() => {
     const el = document.getElementById('skipMultipleAudioMapsets');
     return { checked: el.checked, disabled: el.disabled };
-  })()`);
-  const sourceMode = mode => evaluate(main, `(() => {
-    const select = document.getElementById('osuSourceSelect');
-    select.value = '${mode}'; select.dispatchEvent(new Event('change'));
   })()`);
   const togglePolicy = () => evaluate(main, `document.getElementById('skipMultipleAudioMapsets').click()`);
   const skipped = () => evaluate(main, `document.getElementById('osuSourceStatus').textContent === i18n[document.documentElement.lang].osuSourceMultipleAudioSkipped`);
@@ -1156,12 +1218,28 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, 'window.__loadedDiffs.length'), 2);
   // Production injects the desktop layout once per window. Recreate that layout
   // explicitly after reload so we can verify renderer startup with saved values.
+  if (!hasSuite('preview')) {
+    // Exercise persistence through the real controls without running preview assertions.
+    await evaluate(main, 'window.__spreadRebuildDiffList(); true');
+    await evaluate(main, `(() => {
+      const checked = {
+        'etb-notepad-split-timingpoints': false, 'etb-notepad-color-values': false,
+        'etb-notepad-upper-judgement-line': true, 'etb-preview-fit-lanes-cb': true,
+        'etb-preview-waveform-cb': false
+      };
+      for (const [id, value] of Object.entries(checked)) {
+        const el = document.getElementById(id); if (el.checked !== value) el.click();
+      }
+      for (const [id, value] of [['etb-preview-judgement', 'left'], ['etb-preview-display-mode', 'lazer']]) {
+        const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change'));
+      }
+    })()`);
+  }
   const loadedAgain = withTimeout(() => new Promise(resolve => main.webContents.once('did-finish-load', resolve)),
     20000, 'main window reload');
   await evaluate(main, `document.getElementById('etb-preview-spectrogram-cb').click(); true`);
   main.webContents.reload();
   await loadedAgain;
-  const injection = require(path.join(root, 'electron/inject/bundle'));
   await main.webContents.insertCSS(injection.loadInjectCss());
   await evaluate(main, injection.buildInjectScript(
     require('node:url').pathToFileURL(path.join(root, 'images/icon.png')).href,
@@ -1197,7 +1275,15 @@ app.whenReady().then(async () => {
   await until(async () => await evaluate(main, `document.getElementById('etb-sound-skin').value === 'Full 日本語' && document.getElementById('etb-sound-skin-status').textContent === i18n.ja.electronSkinUsing`), 'saved sound skin after reload');
   assert.equal(await evaluate(main, `document.getElementById('etb-osu-folder-path').value`), skinOsu);
   fs.writeFileSync(path.join(output, 'mapset-loading-settings.png'), (await main.webContents.capturePage()).toPNG());
+  }
 
+  if (hasSuite('songs')) {
+  if (!chart) {
+    popouts.openChartPopout('kiaiCompareChart', 'ja');
+    await until(() => BrowserWindow.getAllWindows().some(win => win.webContents.getURL().includes('popoutChart')), 'Songs chart fixture');
+    chart = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('popoutChart'));
+    await until(async () => !chart.webContents.isLoading() && await evaluate(chart, '!!window.electronAPI'), 'Songs chart preload');
+  }
   // Songs uses the existing osu! root and loads a whole taiko mapset without game linkage.
   const songsSet = path.join(skinOsu, 'Songs', 'Songs search smoke');
   fs.mkdirSync(songsSet, { recursive: true });
@@ -1260,12 +1346,16 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate(main, `!!document.querySelector('#spreadOrderOutput > table.etb-order-table') && !document.querySelector('#spreadOrderOutput pre')`), true);
   assert.equal(await evaluate(main, `getComputedStyle(document.querySelector('#spreadOrderOutput .diff-name')).fontFamily.split(',')[0].replaceAll('"', '').trim()`), 'Arial');
   console.log('PASS Songs search, taiko-only index, Unicode candidates, compact placement, BG, folder action, live updates and file fallback');
+  }
 
+  if (needsSkins) {
   await evaluate(main, `window.electronAPI.clearSkinOsuFolder()`);
   await evaluate(main, `document.getElementById('etb-sound-skin-refresh').click(); true`);
   await until(async () => await evaluate(main, `document.getElementById('etb-osu-folder-path').value === '' && document.getElementById('etb-sound-skin').value === ''`), 'cleared sound skin');
   console.log('PASS local skin persistence and clearing');
-  console.log('PASS multiple-audio loading policy and saved settings');
+  }
+  if (hasSuite('sources')) console.log('PASS multiple-audio loading policy and saved settings');
+  if (hasSuite('notepad')) {
   // ブラウザ版と同じ、preload・Electronレイアウトなしの画面でも読み込めること。
   const browser = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
   await browser.loadFile(path.join(root, 'index.html'));
@@ -1559,10 +1649,11 @@ app.whenReady().then(async () => {
   assert.ok(BrowserWindow.getAllWindows().every(win => !win.isVisible()), 'all smoke windows stay hidden');
   browser.destroy();
   console.log('PASS browser layout and file loading');
+  }
   assert.deepEqual(runtimeErrors, []);
-  console.log(JSON.stringify({ status: 'passed', versions: process.versions,
-    checks: ['startup', 'sandbox/preload', '.osu native paths and folder actions', 'clipboard IPC', 'preview drawing', 'preview settings', 'notepad', 'browser file loading',
-      'spectrogram decode/channels/resize', 'external links', 'osu timestamp clicks and chart navigation', 'timing/chart popouts', 'metadata card escaping', 'hidden test windows', 'chart synchronization', '.osz loading', 'language switching', 'local skin sounds and persistence', 'multiple-audio mapset policy and persistence'] }));
+  assert.ok(BrowserWindow.getAllWindows().every(win => !win.isVisible()), 'all smoke windows stay hidden');
+  console.log(JSON.stringify({ status: 'passed', versions: process.versions, suites: selected,
+    skippedSuites: suites.map(([name]) => name).filter(name => !hasSuite(name)) }));
   clearTimeout(deadline);
   app.exit(0);
 }).catch(error => {

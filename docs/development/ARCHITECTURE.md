@@ -182,6 +182,10 @@ See the [development guide](README.md) for command selection and the
   or an explicit output-consistency audit. A failure does not authorize generation.
 - `npm run test:electron`: hidden Electron smoke test, including preview drawing,
   desktop cards, source modes, chart popouts, reload, and a browser-style window.
+  With no arguments, all feature suites run. Use `-- --suite preview` or
+  `-- --suite preview,spectrogram` to select features, and `-- --list` to list
+  available suites. See [Electron screen tests](electron-tests.md) for the feature
+  boundaries, shared setup, and output directories.
   Only realtime timing and graph popouts are supported; the retired metadata
   popout is rejected. Popouts are created hidden and shown after loading so the
   smoke test's show override also prevents constructor-time windows from appearing.
