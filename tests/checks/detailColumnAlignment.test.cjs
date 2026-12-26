@@ -145,7 +145,7 @@ for (const lang of ["ja", "en"]) {
     const html = ctx.formatBgOffsetDetailGroups([
       { mapFileName: "[Oni].osu", normalizedFileName: "a.jpg", bgFileName: "a.jpg", xOffset: 1, yOffset: 2 },
       { mapFileName: "[Inner Oni].osu", normalizedFileName: "long.jpg", bgFileName: "背景<&>.jpg", xOffset: -123.5, yOffset: 0 }
-    ], true, true, true);
+    ], true, true, true, ctx.t);
     aligned(ctx, html);
     assert.ok(html.includes("背景&lt;&amp;&gt;.jpg"));
     assert.ok(html.includes("-123.5"));

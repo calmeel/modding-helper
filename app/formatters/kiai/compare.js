@@ -33,7 +33,7 @@ function formatKiaiCompareResult(results, t) {
 }
 
 function formatKiaiDurationTable(results, t) {
-  const headers = ["Diff", "Total time", t("status")];
+  const headers = ["Diff", t("kiaiSummaryTotalTime"), t("status")];
   const rows = results.map(result => [
     getDifficultyName(result),
     result.hasImplicitKiaiEnd

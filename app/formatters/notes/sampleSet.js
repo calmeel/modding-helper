@@ -47,7 +47,7 @@ function formatSampleSetIssueText(item, t) {
   }
 
   if (item.field === "customFileName") {
-    return `custom file: ${escapeHtml(item.customFileName)}`;
+    return `${escapeHtml(t("sampleSetCustomFile"))}: ${escapeHtml(item.customFileName)}`;
   }
 
   if (item.field === "edgeSounds") {

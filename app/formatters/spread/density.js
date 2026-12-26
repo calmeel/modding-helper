@@ -24,7 +24,7 @@ function formatSpreadDensityResult(results, t, diffOrder = null, manualCategorie
   for (const group of analysis.issueGroups) {
     lines.push("");
     lines.push(`${formatTimestampLink(group.start)} - ${formatTimestampLink(group.end)}`);
-    lines.push(formatSpreadDensityGroupTable(group, sortedResults));
+    lines.push(formatSpreadDensityGroupTable(group, sortedResults, t));
 
     lines.push("");
     lines.push(t("spreadDensityReview"));
@@ -140,7 +140,7 @@ function createSpreadDensityComparisonGroups(results) {
   }));
 }
 
-function formatSpreadDensityGroupTable(group, results) {
+function formatSpreadDensityGroupTable(group, results, t) {
   const rows = results.map(result => {
     const measure = group.measuresByFileName.get(result.fileName);
 
@@ -153,7 +153,7 @@ function formatSpreadDensityGroupTable(group, results) {
 
   const headers = {
     diff: "Diff",
-    count: "Notes / measure"
+    count: t("spreadDensityGraphYAxis")
   };
 
   const widths = {

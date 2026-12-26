@@ -88,7 +88,7 @@ function formatResult(result, t, showClap, showWhistle) {
 
 function formatTimestampList(label, msList, t) {
   if (!msList.length) {
-    return [`${label}: (${t("none")})`];
+    return [`${label}: ${t("none")}`];
   }
 
   const lines = [`${label}:`];

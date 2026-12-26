@@ -19,11 +19,11 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
   });
 
   const headers = {
-    order: "Order",
-    move: "Move",
+    order: t("spreadOrderNumber"),
+    move: t("spreadOrderMove"),
     diff: "Diff",
-    category: "Category",
-    estimated: "Estimated"
+    category: t("spreadOrderCategory"),
+    estimated: t("spreadOrderEstimated")
   };
 
   const widths = {
@@ -299,7 +299,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     odDelta: "Δ OD",
     hp: "HP",
     hpDelta: "Δ HP",
-    rule: "Rule",
+    rule: t("spreadOdHpGuidelines"),
     status: t("status")
   };
 
@@ -448,9 +448,9 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
 
   const headers = {
     diff: "Diff",
-    notes: "Notes",
-    delta: "Δ Notes",
-    ratio: "Ratio",
+    notes: t("spreadNotesHeader"),
+    delta: t("spreadNotesDeltaHeader"),
+    ratio: t("spreadNotesRatioHeader"),
     status: t("status")
   };
 

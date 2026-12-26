@@ -63,14 +63,14 @@ function formatBgOffsetResult(results, t) {
     const yMismatch = new Set(group.rows.map(row => row.yOffset)).size > 1;
     offsetDetails.push(
       `<span class="result-warn">${escapeHtml(t("bgOffsetDifferentOffsets"))}</span>\n\n` +
-      formatBgOffsetDetailGroups(group.rows, true, xMismatch, yMismatch)
+      formatBgOffsetDetailGroups(group.rows, true, xMismatch, yMismatch, t)
     );
   }
 
   if (nonZeroXOffsetRows.length) {
     offsetDetails.push(
       `<span class="result-warn">${escapeHtml(t("bgOffsetNonZeroXWarning"))}</span>\n\n` +
-      formatBgOffsetDetailGroups(nonZeroXOffsetRows, false, true, false)
+      formatBgOffsetDetailGroups(nonZeroXOffsetRows, false, true, false, t)
     );
   }
 
@@ -113,7 +113,7 @@ function formatBgOffsetResult(results, t) {
   return lines.join("\n");
 }
 
-function formatBgOffsetDetailGroups(rows, includeY, xMismatch, yMismatch) {
+function formatBgOffsetDetailGroups(rows, includeY, xMismatch, yMismatch, t) {
   const groups = new Map();
 
   for (const row of rows) {
@@ -130,8 +130,8 @@ function formatBgOffsetDetailGroups(rows, includeY, xMismatch, yMismatch) {
     const xHtml = formatBgTableCell(row.xOffset, 0, xWarning ? "warn" : null);
     const yHtml = formatBgTableCell(row.yOffset, 0, yMismatch ? "warn" : null);
 
-    const cells = [`File: ${escapeHtml(row.bgFileName)}`, `xOffset: ${xHtml}`];
-    if (includeY) cells.push(`yOffset: ${yHtml}`);
+    const cells = [`${escapeHtml(t("bgFileName"))}: ${escapeHtml(row.bgFileName)}`, `${escapeHtml(t("bgXOffset"))}: ${xHtml}`];
+    if (includeY) cells.push(`${escapeHtml(t("bgYOffset"))}: ${yHtml}`);
     return { diffNames, cells };
   });
   const aligned = formatAlignedDetailRows(details.map(detail => detail.cells));
@@ -171,11 +171,11 @@ function formatBgOffsetTable(rows, t) {
   ]));
   const headers = {
     diff: "Diff",
-    file: "File",
+    file: t("bgFileName"),
     type: t("bgExtension"),
     actual: t("bgActualFormat"),
-    xOffset: "xOffset",
-    yOffset: "yOffset",
+    xOffset: t("bgXOffset"),
+    yOffset: t("bgYOffset"),
     status: t("status")
   };
 

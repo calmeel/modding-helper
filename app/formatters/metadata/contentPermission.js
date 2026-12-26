@@ -129,7 +129,7 @@ function formatMultipleContentPermissionResults(results, t) {
       const links = item.links?.length
         ? item.links
         : item.link
-          ? [{ label: "Reference", url: item.link }]
+          ? [{ label: t("contentPermissionReference"), url: item.link }]
           : [];
 
       if (links.length) {

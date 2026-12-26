@@ -265,12 +265,12 @@ test("offset overview renders one compact row per difficulty in both languages",
     const table = run(`formatOffsetSnapSummary(items, k => i18n.${lang}[k] || k)`, { items });
     const lines = table.split("\n");
     assert.deepEqual(lines[0].split(" | ").map(cell => cell.trim()),
-      lang === "ja" ? ["Diff", "Snapped", "1ms offsets", "スナップ不明", "再スナップ"]
+      lang === "ja" ? ["Diff", "スナップ済み", "1msズレ", "スナップ不明", "再スナップ"]
         : ["Diff", "Snapped", "1ms offsets", "Unknown snap", "Resnap with"]);
     assert.match(table, /<span class="result-warn">1<\/span>/);
     assert.match(table, /<span class="result-error">1<\/span>/);
     assert.doesNotMatch(table, /<span class="result-(?:warn|error)">0<\/span>/);
-    const resnap = lang === "ja" ? "1/1 スナップ（1/1 snap のみ使用）"
+    const resnap = lang === "ja" ? "1/1 スナップ（1/1 スナップのみ使用）"
       : "1/1 snap (Only 1/1 snap is used)";
     const unknown = lang === "ja" ? "判定不能" : "Unknown";
     const snapped = lang === "ja" ? "すべてスナップ済み" : "All snapped";

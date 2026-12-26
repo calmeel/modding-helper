@@ -114,7 +114,7 @@ for (const lang of ["ja", "en"]) {
         ctx.formatEarlyNoteSummaryTable(items, ctx.t),
         ctx.formatOsuFileNameSummaryTable(items, ctx.t),
         ctx.formatSliderSettingsSummaryTable(items, ctx.t),
-        ctx.formatSpreadDensityGroupTable(group, items),
+        ctx.formatSpreadDensityGroupTable(group, items, ctx.t),
         ctx.formatSpreadOdHpTable(items, ctx.t),
         ctx.formatSpreadNoteCountTable(items, ctx.t),
         ctx.formatSpreadScrollSpeedSummaryTable(items, ctx.t),
@@ -143,7 +143,7 @@ for (const lang of ["ja", "en"]) {
     const widths = html.split("\n")[1].split("-+-").map(cell => cell.length);
     const selects = [...html.matchAll(/<select[^>]*style="width:(\d+)ch"[^>]*>(.*?)<\/select>/g)];
     assert.equal(selects.length, 2);
-    assert.equal(widths[3], Math.max(ctx.visibleWidth("Category"), ctx.visibleWidth("Kantan") + 3,
+    assert.equal(widths[3], Math.max(ctx.visibleWidth(ctx.t("spreadOrderCategory")), ctx.visibleWidth("Kantan") + 3,
       ctx.visibleWidth(ctx.t("spreadExcludeFromAnalysis")) + 3));
     for (const select of selects) assert.equal(Number(select[1]), widths[3]);
     assert.ok(html.includes(`class="spread-order-move" style="width:${widths[1]}ch"`));

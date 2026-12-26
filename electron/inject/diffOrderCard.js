@@ -48,7 +48,7 @@ function createElectronDiffOrderCard(electronText) {
     }).join('');
     return '<table class="etb-order-table"><colgroup><col class="etb-order-number-col"><col class="etb-order-move-col">' +
       '<col><col class="etb-order-category-col"></colgroup><thead><tr>' +
-      '<th scope="col">#</th><th scope="col">Move</th><th scope="col">Diff</th><th scope="col">Category</th>' +
+      '<th scope="col">#</th><th scope="col">' + escapeHtml(t('spreadOrderMove')) + '</th><th scope="col">Diff</th><th scope="col">' + escapeHtml(t('spreadOrderCategory')) + '</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table>';
   };
 

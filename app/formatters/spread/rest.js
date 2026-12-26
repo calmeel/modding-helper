@@ -65,10 +65,10 @@ function formatSpreadRestThresholdTable(results, t, diffOrder = null, options = 
     .replace("{multiplier}", multiplierText);
 
   const rows = [
-    ["Kantan", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.kantan, options), SPREAD_REST_MOMENT_RULES.kantan],
-    ["Futsuu", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.futsuu, options), SPREAD_REST_MOMENT_RULES.futsuu],
-    ["Muzukashii", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.muzukashii, options), SPREAD_REST_MOMENT_RULES.muzukashii],
-    ["Oni", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.oni, options), SPREAD_REST_MOMENT_RULES.oni]
+    ["Kantan", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.kantan, options, t), SPREAD_REST_MOMENT_RULES.kantan],
+    ["Futsuu", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.futsuu, options, t), SPREAD_REST_MOMENT_RULES.futsuu],
+    ["Muzukashii", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.muzukashii, options, t), SPREAD_REST_MOMENT_RULES.muzukashii],
+    ["Oni", formatSpreadRestThresholdGap(SPREAD_REST_MOMENT_RULES.oni, options, t), SPREAD_REST_MOMENT_RULES.oni]
   ];
   const valueColCount = showAdjustedThresholds ? 4 : 2;
 
@@ -168,8 +168,8 @@ function formatSpreadRestThresholdValue(value, options = {}) {
   return formatSpreadRestThresholdBeat(value);
 }
 
-function formatSpreadRestThresholdGap(rule, options = {}) {
-  if (!options.useMsGap) return getSpreadRestThresholdBeatGap(rule);
+function formatSpreadRestThresholdGap(rule, options = {}, t) {
+  if (!options.useMsGap) return getSpreadRestThresholdBeatGap(rule).replaceAll(" or ", ` ${t("spreadRestOr")} `);
 
   return rule.acceptableRests
     .map(rest => {
@@ -177,7 +177,7 @@ function formatSpreadRestThresholdGap(rule, options = {}) {
       const count = rest.consecutiveGaps > 1 ? ` x${rest.consecutiveGaps}` : " x1";
       return `${formatSpreadRestThresholdMs(ms)} ms${count}`;
     })
-    .join(" or ");
+    .join(` ${t("spreadRestOr")} `);
 }
 
 function getSpreadRestThresholdBeatGap(rule) {
@@ -235,7 +235,7 @@ function formatSpreadFinishersTable(results, t, diffOrder = null) {
   const times = collectAllSpreadFinisherTimes(sortedResults);
 
   if (!times.length) {
-    return "No finishers found.";
+    return t("spreadNoFinishers");
   }
 
   const groups = classifySpreadFinisherTimes(sortedResults, times);
@@ -304,7 +304,7 @@ function formatSpreadRestMomentsResult(results, t, diffOrder = null, manualCateg
     for (const issue of issues) {
       const cls = issue.level === "error" ? "result-error" : "result-warn";
       const message = t("spreadRestMomentMessage")
-        .replace("{break}", issue.breakType)
+        .replace("{break}", issue.breakType.replaceAll(" or ", ` ${t("spreadRestOr")} `))
         .replace("{length}", formatSpreadRestMomentIssueLength(issue));
 
       lines.push(
@@ -436,7 +436,7 @@ function formatSpreadFinisherSection(title, times, sortedResults, t) {
   lines.push("");
 
   if (!times.length) {
-    lines.push("(none)");
+    lines.push(t("spreadFinishersNone"));
     return lines.join("\n");
   }
 

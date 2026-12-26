@@ -63,7 +63,7 @@ function formatSliderSettingsSummaryTable(results, t) {
 
   const headers = {
     diff: "Diff",
-    ratio: "Triplet ratio",
+    ratio: t("tripletSnapRatio"),
     sm: "SliderMultiplier",
     str: "SliderTickRate",
     status: t("status")

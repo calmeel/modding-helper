@@ -33,7 +33,7 @@ function render(results) {
 test("BG status ends the table and equivalent JPG/JPEG types are ok", () => {
   const { table, cells } = render([map("Oni")]);
   assert.deepEqual(table[0].split("|").map(cell => cell.trim()),
-    ["Diff", "File", "拡張子", "実際の形式", "xOffset", "yOffset", "判定"]);
+    ["Diff", "ファイル名", "拡張子", "実際の形式", "xオフセット", "yオフセット", "判定"]);
   assert.equal(cells[0][6], '<span class="ok">OK</span>');
   assert.equal(context.getBgOffsetIssueLevel([map("Oni")]), "none");
 });
@@ -109,12 +109,12 @@ test("offset details place warnings before grouped difficulty names and values i
     const mismatch = output.slice(mismatchStart, nonZeroStart);
     const nonZero = output.slice(nonZeroStart, extensionStart);
     const names = `${context.getDifficultyName(results[1].fileName)}, ${context.getDifficultyName(results[2].fileName)}`;
-    assert.ok(mismatch.includes(`${context.getDifficultyName(results[0].fileName)}\nFile: bg.jpg | xOffset: ${warn("0")} | yOffset: 0`));
-    assert.ok(mismatch.includes(`${names}\nFile: bg.jpg | xOffset: ${warn("1")} | yOffset: 0`));
-    assert.ok(nonZero.includes(`${warn(translate("bgOffsetNonZeroXWarning"))}\n\n${names}\nFile: bg.jpg | xOffset: ${warn("1")}`));
-    assert.ok(!nonZero.includes("yOffset:"));
-    assert.equal((mismatch.match(/File: bg.jpg/g) || []).length, 2);
-    assert.equal((nonZero.match(/File: bg.jpg/g) || []).length, 1);
+    assert.ok(mismatch.includes(`${context.getDifficultyName(results[0].fileName)}\n${translate("bgFileName")}: bg.jpg | ${translate("bgXOffset")}: ${warn("0")} | ${translate("bgYOffset")}: 0`));
+    assert.ok(mismatch.includes(`${names}\n${translate("bgFileName")}: bg.jpg | ${translate("bgXOffset")}: ${warn("1")} | ${translate("bgYOffset")}: 0`));
+    assert.ok(nonZero.includes(`${warn(translate("bgOffsetNonZeroXWarning"))}\n\n${names}\n${translate("bgFileName")}: bg.jpg | ${translate("bgXOffset")}: ${warn("1")}`));
+    assert.ok(!nonZero.includes(`${translate("bgYOffset")}:`));
+    assert.equal(mismatch.split(`${translate("bgFileName")}: bg.jpg`).length - 1, 2);
+    assert.equal(nonZero.split(`${translate("bgFileName")}: bg.jpg`).length - 1, 1);
     assert.ok(!mismatch.includes(context.formatSeparator()));
   }
 });
@@ -127,11 +127,11 @@ test("offset detail grouping keeps different backgrounds separate and escapes fi
   ];
   const { output } = render(results);
   const mismatch = output.slice(output.indexOf(warn(t("bgOffsetDifferentOffsets"))), output.indexOf(warn(t("bgOffsetNonZeroXWarning"))));
-  assert.ok(mismatch.includes(`xOffset: ${warn("-1")} | yOffset: ${warn("0")}`));
-  assert.ok(mismatch.includes(`xOffset: ${warn("-1")} | yOffset: ${warn("20")}`));
+  assert.ok(mismatch.includes(`xオフセット: ${warn("-1")} | yオフセット: ${warn("0")}`));
+  assert.ok(mismatch.includes(`xオフセット: ${warn("-1")} | yオフセット: ${warn("20")}`));
   const nonZero = output.slice(output.indexOf(warn(t("bgOffsetNonZeroXWarning"))));
-  assert.equal((nonZero.match(/File:/g) || []).length, 2);
-  assert.ok(nonZero.includes("File: other&lt;&amp;&gt;.jpg"));
+  assert.equal((nonZero.match(/ファイル名:/g) || []).length, 2);
+  assert.ok(nonZero.includes("ファイル名: other&lt;&amp;&gt;.jpg"));
   assert.ok(nonZero.includes("[Hell &lt;Oni&gt;]"));
   assert.ok(!output.includes("other<&>.jpg"));
 });
