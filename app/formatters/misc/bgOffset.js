@@ -172,11 +172,11 @@ function formatBgOffsetTable(rows, t) {
   const headers = {
     diff: "Diff",
     file: "File",
-    type: "Type",
-    actual: "Actual",
+    type: t("bgExtension"),
+    actual: t("bgActualFormat"),
     xOffset: "xOffset",
     yOffset: "yOffset",
-    status: "Status"
+    status: t("status")
   };
 
   rows = rows.map(row => {

@@ -205,7 +205,7 @@ function createFileSessionController({ state, dom, t, isChartPopout,
       if (err.message === "invalidFile") {
         output.textContent = t("invalidFile");
       } else {
-        output.textContent = `Error:\n${err.message}`;
+        output.textContent = `${t("errorPrefix")}\n${err.message}`;
         console.error(err);
       }
       return false;

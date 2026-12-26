@@ -300,7 +300,7 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     hp: "HP",
     hpDelta: "Δ HP",
     rule: "Rule",
-    status: "Status"
+    status: t("status")
   };
 
   const widths = {
@@ -451,7 +451,7 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
     notes: "Notes",
     delta: "Δ Notes",
     ratio: "Ratio",
-    status: "Status"
+    status: t("status")
   };
 
   const widths = {
@@ -509,5 +509,5 @@ function formatSpreadNoteStatus(level, rule = null, t) {
 
   if (!rule) return base;
 
-  return `${base} (recommended: x${rule.warnLow.toFixed(2)}–${rule.warnHigh.toFixed(2)})`;
+  return `${base} (${t("recommendedRangeLabel")}: x${rule.warnLow.toFixed(2)}–${rule.warnHigh.toFixed(2)})`;
 }

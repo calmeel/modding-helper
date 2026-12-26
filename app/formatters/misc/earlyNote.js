@@ -67,12 +67,12 @@ function formatEarlyNoteSummaryTable(results, t) {
 
   const headers = {
     diff: "Diff",
-    firstNote: "First Note",
+    firstNote: "First note",
     bpm: "BPM",
     sv: "SV",
     visibleTime: "Visible",
     position: "Remain",
-    status: "Status"
+    status: t("status")
   };
 
   const widths = {

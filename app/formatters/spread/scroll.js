@@ -172,7 +172,7 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
     time: t("spreadLinearSvTime"),
     sv: "SV",
     type: t("spreadLinearSvKind"),
-    status: "Status"
+    status: t("status")
   };
   const widths = {
     time: Math.max(
@@ -295,7 +295,7 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
     ratio: "Ratio",
     sv: "SV range",
     sm: "SliderMultiplier",
-    status: "Status"
+    status: t("status")
   };
 
   const widths = {
@@ -533,7 +533,7 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results, t) {
     before: "Before",
     after: "After",
     delta: "Δ Scroll (px/s)",
-    interval: "Note Interval"
+    interval: "Note interval"
   };
 
   const rowTexts = rows.map(row => {
@@ -619,8 +619,8 @@ function formatSpreadScrollChangeConsistencyTable(group, results, t) {
   const headers = {
     diff: "Diff",
     delta: "Δ Scroll (px/s)",
-    speed: "Speed Multiplier",
-    interval: "Note Interval"
+    speed: "Speed multiplier",
+    interval: "Note interval"
   };
 
   const rowTexts = rows.map(row => {

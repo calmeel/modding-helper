@@ -55,12 +55,12 @@ function formatVolumeCompareResult(result, t) {
   });
 
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...rows.map(row => visibleWidth(row.timePlain))
   );
 
   const diffWidth = Math.max(
-    visibleWidth("Difference"),
+    visibleWidth(t("volumeCompareGraphDifference")),
     ...rows.map(row => visibleWidth(row.diffText))
   );
 
@@ -75,8 +75,8 @@ function formatVolumeCompareResult(result, t) {
   });
 
   lines.push(
-    `${padEndVisual("Time", timeWidth)} | ` +
-    `${padEndVisual("Difference", diffWidth)} | ` +
+    `${padEndVisual(t("tableTime"), timeWidth)} | ` +
+    `${padEndVisual(t("volumeCompareGraphDifference"), diffWidth)} | ` +
     diffHeaders.map((header, index) => {
       const padding = " ".repeat(colWidths[index] - visibleWidth(header.plain));
       return header.html + padding;

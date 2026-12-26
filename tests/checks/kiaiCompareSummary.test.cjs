@@ -29,7 +29,7 @@ for (const lang of ["ja", "en"]) {
     assert.ok(html.includes(boundary + ctx.t("kiaiMismatchSections")));
     assert.ok(!html.includes(ctx.t("kiaiTotalDuration")));
     assert.equal(table.length, 4, "header, divider and exactly two Diff rows");
-    assert.deepEqual(table[0].split("|").map(cell => cell.trim()), ["Diff", "Total time", "Status"]);
+    assert.deepEqual(table[0].split("|").map(cell => cell.trim()), ["Diff", "Total time", ctx.t("status")]);
     assert.match(table[1], /^-+\+-+\+-+$/);
     assert.ok(table[2].includes(ctx.getDifficultyName(items[0])));
     assert.ok(table[2].includes('<span class="result-warn">≥ 00:18:592</span>'));

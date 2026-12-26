@@ -245,19 +245,19 @@ function formatSpreadFinishersTable(results, t, diffOrder = null) {
   sections.push(formatSpreadFinisherSection(
     t("spreadFinishersMissing"),
     groups.missing,
-    sortedResults
+    sortedResults, t
   ));
 
   sections.push(formatSpreadFinisherSection(
     t("spreadFinishersMismatch"),
     groups.mismatch,
-    sortedResults
+    sortedResults, t
   ));
 
   sections.push(formatSpreadFinisherSection(
     t("spreadFinishersMatched"),
     groups.matched,
-    sortedResults
+    sortedResults, t
   ));
 
   return sections.filter(Boolean).join("\n\n");
@@ -299,7 +299,7 @@ function formatSpreadRestMomentsResult(results, t, diffOrder = null, manualCateg
 
     hasAny = true;
     lines.push("");
-    lines.push(`${getDifficultyName(result.fileName)} (${formatSpreadRestMomentCategory(category)})`);
+    lines.push(`${getDifficultyName(result.fileName)} (${formatSpreadRestMomentCategory(category, t)})`);
 
     for (const issue of issues) {
       const cls = issue.level === "error" ? "result-error" : "result-warn";
@@ -388,7 +388,7 @@ function formatSpreadRestTimingMismatch(mismatch, t) {
     .replace("{base}", getDifficultyNameText(mismatch.baseFileName));
 }
 
-function formatSpreadRestMomentCategory(category) {
+function formatSpreadRestMomentCategory(category, t) {
   switch (category) {
     case "kantan": return "Kantan";
     case "futsuu": return "Futsuu";
@@ -396,7 +396,7 @@ function formatSpreadRestMomentCategory(category) {
     case "oni": return "Oni";
     case "innerPlus": return "Oni+";
     case "belowKantan": return "Kantan-";
-    default: return "Unknown";
+    default: return t("summaryUnknown");
   }
 }
 
@@ -429,7 +429,7 @@ function classifySpreadFinisherTimes(results, times) {
   return groups;
 }
 
-function formatSpreadFinisherSection(title, times, sortedResults) {
+function formatSpreadFinisherSection(title, times, sortedResults, t) {
   const lines = [];
 
   lines.push(`[${title}]`);
@@ -440,12 +440,12 @@ function formatSpreadFinisherSection(title, times, sortedResults) {
     return lines.join("\n");
   }
 
-  lines.push(formatSpreadFinisherTimeTable(times, sortedResults));
+  lines.push(formatSpreadFinisherTimeTable(times, sortedResults, t));
 
   return lines.join("\n");
 }
 
-function formatSpreadFinisherTimeTable(times, sortedResults) {
+function formatSpreadFinisherTimeTable(times, sortedResults, t) {
   const diffNames = sortedResults.map(result =>
     getDifficultyNameText(result.fileName)
   );
@@ -462,14 +462,14 @@ function formatSpreadFinisherTimeTable(times, sortedResults) {
   });
 
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...times.map(time => visibleWidth(msToTimestamp(time)))
   );
 
   const lines = [];
 
   lines.push(
-    `${padEndVisual("Time", timeWidth)} | ` +
+    `${padEndVisual(t("tableTime"), timeWidth)} | ` +
     diffNames.map((name, i) =>
       escapeHtml(padEndVisual(name, colWidths[i]))
     ).join(" | ")

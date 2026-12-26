@@ -36,7 +36,7 @@ function formatKiaiSnapItems(items, t) {
   const lines = [];
   // 列幅計算
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...items.map(item => visibleWidth(msToTimestamp(item.time)))
   );
 

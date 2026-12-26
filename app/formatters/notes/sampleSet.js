@@ -24,7 +24,7 @@ function formatSampleSetResult(result, t) {
     lines.push(t("timingPoints"));
     lines.push(...formatAlignedDetailRows(result.timingIssues.map(item => [
       `<span class="result-warn">${formatTimestampLink(item.time)}`,
-      escapeHtml(item.lineType), `${formatSampleSetIssueText(item)}</span>`
+      escapeHtml(item.lineType), `${formatSampleSetIssueText(item, t)}</span>`
     ])));
     lines.push("");
   }
@@ -33,7 +33,7 @@ function formatSampleSetResult(result, t) {
     lines.push(t("hitObjects"));
     lines.push(...formatAlignedDetailRows(result.objectIssues.map(item => [
       `<span class="result-warn">${formatTimestampLink(item.time)}`,
-      escapeHtml(item.objectType), `${formatSampleSetIssueText(item)}</span>`
+      escapeHtml(item.objectType), `${formatSampleSetIssueText(item, t)}</span>`
     ])));
   }
 
@@ -41,7 +41,7 @@ function formatSampleSetResult(result, t) {
 }
 
 /** sampleindexの際の処理 */
-function formatSampleSetIssueText(item) {
+function formatSampleSetIssueText(item, t) {
   if (item.field === "sampleIndex") {
     return `sampleIndex: ${item.sampleIndex}`;
   }
@@ -65,7 +65,7 @@ function formatSampleSetIssueText(item) {
       ? `[${item.edgeIndex}] `
       : "";
 
-    return `${edgePrefix}${item.field}: ${item.sampleSet} (${item.sampleSetName})`;
+    return `${edgePrefix}${item.field}: ${item.sampleSet} (${formatSampleSetDisplayName(item.sampleSetName, item.sampleSet, t)})`;
   }
 
   return item.field;

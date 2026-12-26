@@ -97,6 +97,18 @@ function renderAndMeasure() {
         return range.getBoundingClientRect();
       };
       const styleErrors = [];
+      const title = section.querySelector("h2").textContent;
+      const japanese = document.documentElement.lang === "ja";
+      if (title === "Note counts and recommended ranges") {
+        const label = japanese ? "推奨範囲:" : "Recommended:";
+        if (!pre.textContent.includes(label)) styleErrors.push("Missing localized recommended range");
+        if (japanese && /recommended:/i.test(pre.textContent)) styleErrors.push("Untranslated recommended range");
+      }
+      if (title === "Slider settings: unavailable and invalid values") {
+        const label = japanese ? "推奨:" : "Expected:";
+        if (!pre.textContent.includes(label)) styleErrors.push("Missing localized slider recommendation");
+        if (japanese && pre.textContent.includes("Expected:")) styleErrors.push("Untranslated slider recommendation");
+      }
       const colourAt = index => getComputedStyle(nodes.find(entry =>
         entry.offset <= index && index < entry.offset + entry.node.length).node.parentElement).color;
       const eventTable = /Scroll speed Progression|Scroll change consistency/.test(section.querySelector("h2").textContent);

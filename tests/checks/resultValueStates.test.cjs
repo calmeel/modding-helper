@@ -89,7 +89,7 @@ for (const lang of ["ja", "en"]) {
     const invalid = { ...result, tripletRatio: Infinity, sliderMultiplier: 0, sliderTickRate: NaN };
     const data = rows(ctx.formatSliderSettingsSummaryTable([invalid], ctx.t))[0];
     assert.equal(data[1].trim(), error(ctx.t("resultCalculationError")));
-    assert.equal(plain(data[2]).trim(), "0 (Expected: 1.4)");
+    assert.equal(plain(data[2]).trim(), lang === "ja" ? "0 (推奨: 1.4)" : "0 (Expected: 1.4)");
     assert.ok(data[3].includes(error(ctx.t("resultCalculationError"))));
   });
 

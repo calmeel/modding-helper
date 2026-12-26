@@ -47,8 +47,8 @@ function formatOsuFileNameSummaryTable(results, t) {
   }));
   const headers = {
     diff: "Diff",
-    fileName: ".osu File Name",
-    status: "Status"
+    fileName: ".osu file name",
+    status: t("status")
   };
   const widths = {
     diff: Math.max(visibleWidth(headers.diff), ...rows.map(row => visibleWidth(row.diff))),

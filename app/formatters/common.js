@@ -409,3 +409,8 @@ function formatTextDiffValue(chars, matched, differenceClass) {
 
   return parts.join("");
 }
+
+function formatSampleSetDisplayName(name, value, t) {
+  return name === `Unknown(${value})`
+    ? t("unknownSampleSet").replace("{value}", String(value)) : name;
+}

@@ -33,7 +33,7 @@ function render(results) {
 test("BG status ends the table and equivalent JPG/JPEG types are ok", () => {
   const { table, cells } = render([map("Oni")]);
   assert.deepEqual(table[0].split("|").map(cell => cell.trim()),
-    ["Diff", "File", "Type", "Actual", "xOffset", "yOffset", "Status"]);
+    ["Diff", "File", "拡張子", "実際の形式", "xOffset", "yOffset", "判定"]);
   assert.equal(cells[0][6], '<span class="ok">OK</span>');
   assert.equal(context.getBgOffsetIssueLevel([map("Oni")]), "none");
 });
@@ -61,7 +61,8 @@ test("offset differences highlight only the differing axis within the same BG", 
   }
   assert.equal(cells[2][6], '<span class="ok">OK</span>');
   assert.equal(context.getBgOffsetIssueLevel(results), "warn");
-  const separatorPositions = line => [...plain(line)].flatMap((char, index) => char === "|" ? [index] : []);
+  const separatorPositions = line => plain(line).split("|").slice(0, -1)
+    .map((_, index, cells) => context.visibleWidth(cells.slice(0, index + 1).join("|")));
   for (const line of table.slice(2)) assert.deepEqual(separatorPositions(line), separatorPositions(table[0]));
   const xOnly = render([map("Oni"), map("Inner Oni", { xOffset: 12 })]);
   assert.equal(xOnly.cells[0][4], warn("0"));

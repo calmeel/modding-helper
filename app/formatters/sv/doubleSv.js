@@ -35,7 +35,7 @@ function formatDoubleSvResult(result, t) {
   const allItems = rowGroups.flat();
 
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...allItems.map(item => visibleWidth(msToTimestamp(item.time)))
   );
 

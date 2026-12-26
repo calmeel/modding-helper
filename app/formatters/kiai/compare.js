@@ -33,7 +33,7 @@ function formatKiaiCompareResult(results, t) {
 }
 
 function formatKiaiDurationTable(results, t) {
-  const headers = ["Diff", "Total time", "Status"];
+  const headers = ["Diff", "Total time", t("status")];
   const rows = results.map(result => [
     getDifficultyName(result),
     result.hasImplicitKiaiEnd
@@ -86,7 +86,7 @@ function formatKiaiMismatchTable(sections, results, t) {
   });
 
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...rows.map(row => visibleWidth(row.plainTimeText))
   );
 
@@ -103,7 +103,7 @@ function formatKiaiMismatchTable(sections, results, t) {
   const lines = [];
 
   lines.push(
-    `${padEndVisual("Time", timeWidth)} | ` +
+    `${padEndVisual(t("tableTime"), timeWidth)} | ` +
     diffHeaders.map((header, index) => {
       const padding = " ".repeat(colWidths[index] - visibleWidth(header.plain));
       return header.html + padding;

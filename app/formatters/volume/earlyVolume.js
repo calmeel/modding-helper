@@ -20,7 +20,7 @@ function formatSvVolumeResult(result, t) {
   }
 
   const timeWidth = Math.max(
-    visibleWidth("Time"),
+    visibleWidth(t("tableTime")),
     ...result.results.map(item => visibleWidth(msToTimestamp(item.time)))
   );
 

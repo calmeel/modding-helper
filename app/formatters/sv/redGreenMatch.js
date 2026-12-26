@@ -31,7 +31,7 @@ function formatRedGreenMatchResult(result, t) {
     ]);
     if (item.sampleSetMismatch) rows.push([
       `<span class="result-warn">  ${escapeHtml(t("sampleSetMismatch"))}`,
-      `${t("red")} ${item.redSampleSet} (${getSampleSetName(item.redSampleSet)}) / ${t("green")} ${item.greenSampleSet} (${getSampleSetName(item.greenSampleSet)})</span>`
+      `${t("red")} ${item.redSampleSet} (${formatSampleSetDisplayName(getSampleSetName(item.redSampleSet), item.redSampleSet, t)}) / ${t("green")} ${item.greenSampleSet} (${formatSampleSetDisplayName(getSampleSetName(item.greenSampleSet), item.greenSampleSet, t)})</span>`
     ]);
     return { item, rows };
   });

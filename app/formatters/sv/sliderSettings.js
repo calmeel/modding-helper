@@ -36,10 +36,10 @@ function formatSliderSettingsSummaryTable(results, t) {
     const diff = getDifficultyNameText(result.fileName);
     const ratio = formatResultNumber(result.tripletRatio, t, value => `${(value * 100).toFixed(1)}%`);
     const smValue = formatSliderSettingValue(result.sliderMultiplier, t);
-    const smSuffix = " (Expected: 1.4)";
+    const smSuffix = ` (${t("sliderSummaryExpectedLabel")}: 1.4)`;
     const sm = `${smValue}${smSuffix}`;
     const strValue = formatSliderSettingValue(result.sliderTickRate, t);
-    const strSuffix = ` (Expected: ${formatResultNumber(result.expectedTickRate, t)})`;
+    const strSuffix = ` (${t("sliderSummaryExpectedLabel")}: ${formatResultNumber(result.expectedTickRate, t)})`;
     const str = `${strValue}${strSuffix}`;
     const hasSmIssue = result.issues.some(issue => issue.type === "sliderMultiplier");
     const hasStrIssue = result.issues.some(issue => issue.type === "sliderTickRate");
@@ -63,10 +63,10 @@ function formatSliderSettingsSummaryTable(results, t) {
 
   const headers = {
     diff: "Diff",
-    ratio: "Triplet Ratio",
+    ratio: "Triplet ratio",
     sm: "SliderMultiplier",
     str: "SliderTickRate",
-    status: "Status"
+    status: t("status")
   };
 
   const widths = {

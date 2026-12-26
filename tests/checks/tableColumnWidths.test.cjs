@@ -7,7 +7,7 @@ const { test } = require("node:test");
 function runtime(lang) {
   const ctx = vm.createContext({ window: {} });
   const files = ["app/i18n.js", "app/formatters/common.js",
-    "checks/spread/difficulty.js", "checks/spread/scrollSpeedCheck.js"];
+    "checks/spread/difficulty.js", "checks/spread/scrollSpeedCheck.js", "checks/notes/sampleSetCheck.js"];
   for (const dir of ["kiai", "misc", "notes", "spread", "sv", "volume"]) {
     files.push(...fs.readdirSync(path.join(__dirname, "../../app/formatters", dir))
       .filter(file => file.endsWith(".js")).map(file => `app/formatters/${dir}/${file}`));
@@ -25,7 +25,7 @@ function tableFits(ctx, html) {
   const widths = lines[dividerIndex].split("-+-").map(cell => cell.length);
   const rows = [lines[dividerIndex - 1], ...lines.slice(dividerIndex + 1)
     .filter(line => line.includes(" | "))].map(line => line.split(" | "));
-  if (rows[0].at(-1).trim() === "Status") {
+  if (rows[0].at(-1).trim() === ctx.t("status")) {
     for (const row of rows) assert.equal(row.at(-1), row.at(-1).trimStart(), "Status must be left aligned");
     for (const line of html.split("\n").filter(line => line.includes(" | "))) {
       const cell = line.split(" | ").at(-1);
@@ -44,6 +44,30 @@ function tableFits(ctx, html) {
 }
 
 for (const lang of ["ja", "en"]) {
+  test(`${lang} translated table labels and unknown values follow the selected language`, () => {
+    const ctx = runtime(lang);
+    const ja = lang === "ja";
+    const items = [{ fileName: "[Oni].osu", finishers: [{ time: 1000, kind: "D" }] },
+      { fileName: "[Inner Oni].osu", finishers: [{ time: 1000, kind: "D" }] }];
+    const finishers = ctx.formatSpreadFinishersTable(items, ctx.t);
+    assert.ok(finishers.includes(ja ? "時刻" : "Time"));
+    assert.equal(ctx.formatSpreadRestMomentCategory("unknown", ctx.t), ja ? "判定不能" : "Unknown");
+    assert.equal(ctx.t("status"), ja ? "判定" : "Status");
+    assert.equal(ctx.t("offsetSummaryAction"), ja ? "再スナップ" : "Resnap with");
+    assert.equal(ctx.t("offsetSummaryUnknown"), ja ? "スナップ不明" : "Unknown snap");
+    assert.equal(ctx.t("errorPrefix"), ja ? "エラー:" : "Error:");
+    const item = { time: 1000, lineType: "red", field: "sampleSet", sampleSet: 9, sampleSetName: "Unknown(9)" };
+    const samples = ctx.formatSampleSetResult({ fileName: "[Oni].osu", timingIssues: [item], objectIssues: [] }, ctx.t);
+    const unknown = ja ? "不明(9)" : "Unknown(9)";
+    assert.ok(samples.includes(unknown));
+    const match = ctx.formatRedGreenMatchResult({ fileName: "[Oni].osu", results: [{ time: 1000,
+      sampleSetMismatch: true, redSampleSet: 9, greenSampleSet: 1 }] }, ctx.t);
+    assert.ok(match.includes(unknown));
+    assert.ok(match.includes("Normal"));
+    assert.equal(item.sampleSetName, "Unknown(9)");
+    assert.equal(ctx.getDifficultyNameText(null), "[Unknown]");
+  });
+
   test(`${lang} missing scroll events gray only the hyphens, keeping delimiters outside colour spans`, () => {
     const ctx = runtime(lang);
     const items = [{ fileName: "[Kantan].osu" }, { fileName: "[Oni].osu" }];
@@ -96,7 +120,7 @@ for (const lang of ["ja", "en"]) {
         ctx.formatSpreadScrollSpeedSummaryTable(items, ctx.t),
         ctx.formatSpreadScrollChangeConsistencyTable(group, items, ctx.t),
         ctx.formatSpreadScrollSpeedProgressionEventTable(group, items, ctx.t),
-        ctx.formatSpreadFinisherTimeTable([1000, 6000000], items),
+        ctx.formatSpreadFinisherTimeTable([1000, 6000000], items, ctx.t),
         ctx.formatKiaiMismatchTable([{ start: 1, end: 6000000,
           states: items.map(item => ({ fileName: item.fileName, kiai: false })) }], items, ctx.t),
         ctx.formatVolumeCompareResult({ results: [{ start: 1, end: 6000000, diff: 100,
