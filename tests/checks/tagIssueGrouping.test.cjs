@@ -78,6 +78,7 @@ test("duplicate variants group regardless of their order", () => {
   const output = render([
     check("Rock rock", "Kantan"), check("rock Rock", "Futsuu")
   ], "tagDuplicateCheck", "tagMetadataDuplicateCheck", "ja");
-  assert.ok(output.includes("[Kantan], [Futsuu]"));
+  assert.ok(!output.includes("[Kantan]"));
+  assert.ok(!output.includes("[Futsuu]"));
   assert.equal(output.split("<code>Rock</code>").length - 1, 1);
 });

@@ -374,6 +374,16 @@ function formatDiffValueGroup(group, valueHtml) {
     `: ${valueHtml}`;
 }
 
+// 全Diffに共通する内容にはDiff見出しを付けず、一部だけなら対象を示す。
+function formatMetadataDiffHeader(group, results = [], prefix = "") {
+  const names = [...new Set(group.fileNames)];
+  const allNames = new Set(results.map(result => result.fileName));
+  if (allNames.size && names.length === allNames.size && names.every(name => allNames.has(name))) {
+    return [];
+  }
+  return [prefix + names.map(name => escapeHtml(getDifficultyNameText(name))).join(", "), ""];
+}
+
 function getMetadataFieldLabel(field, fallback = field) {
   const labels = {
     artistunicode: "Artist",

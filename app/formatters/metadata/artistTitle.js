@@ -48,12 +48,7 @@ function formatMultipleArtistResults(results, t) {
       lines.push(`  ${escapeHtml(t("metadataOriginal"))}: <code>${escapeHtml(issue.original)}</code>`);
       lines.push(`  ${escapeHtml(t("metadataRomanised"))}: <code>${escapeHtml(issue.romanised)}</code>`);
 
-      if (group.fileNames.length < sortedResults.length) {
-        lines.push(
-          `  Diff: ` +
-          group.fileNames.map(name => getDifficultyName(name)).join(" ")
-        );
-      }
+      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
 
       lines.push("");
     }
@@ -72,8 +67,7 @@ function formatMultipleArtistResults(results, t) {
     lines.push(t("artistNoSpacingIssues"));
   } else {
     for (const group of spacingIssueGroups) {
-      lines.push(formatMetadataIssueDiffNames(group));
-      lines.push("");
+      lines.push(...formatMetadataDiffHeader(group, sortedResults));
       lines.push(...group.messages);
       lines.push("");
     }
@@ -95,8 +89,7 @@ function formatMultipleArtistResults(results, t) {
     lines.push(t("artistNoFormattingIssues"));
   } else {
     for (const group of formattingIssueGroups) {
-      lines.push(formatMetadataIssueDiffNames(group));
-      lines.push("");
+      lines.push(...formatMetadataDiffHeader(group, sortedResults));
       lines.push(...group.messages);
       lines.push("");
     }
@@ -126,12 +119,6 @@ function groupMetadataIssueMessages(results, issueKey, formatIssue) {
   }
 
   return [...groups.values()];
-}
-
-function formatMetadataIssueDiffNames(group) {
-  return group.fileNames
-    .map(name => escapeHtml(getDifficultyNameText(name)))
-    .join(", ");
 }
 
 function groupArtistSymbolIssues(results) {
@@ -237,12 +224,7 @@ function formatMultipleTitleResults(results, t) {
         `<code>${escapeHtml(issue.romanised)}</code>`
       );
 
-      if (group.fileNames.length < sortedResults.length) {
-        lines.push(
-          `  Diff: ` +
-          group.fileNames.map(name => getDifficultyName(name)).join(" ")
-        );
-      }
+      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
 
       lines.push("");
     }
@@ -261,8 +243,7 @@ function formatMultipleTitleResults(results, t) {
     lines.push(t("titleNoSpacingIssues"));
   } else {
     for (const group of spacingIssueGroups) {
-      lines.push(formatMetadataIssueDiffNames(group));
-      lines.push("");
+      lines.push(...formatMetadataDiffHeader(group, sortedResults));
       lines.push(...group.messages);
       lines.push("");
     }
@@ -299,10 +280,7 @@ function formatMultipleTitleResults(results, t) {
         group.fieldNames.map(v => `<code>${escapeHtml(getMetadataFieldLabel(v))}</code>`).join(" / ")
       );
 
-      lines.push(
-        `  Diff: ` +
-        group.fileNames.map(v => getDifficultyName(v)).join(" ")
-      );
+      lines.push(...formatMetadataDiffHeader(group, sortedResults, "  Diff: "));
 
       lines.push("");
     }

@@ -48,7 +48,7 @@ for (const [name, field, section, next, noIssues, common, different] of cases) {
       assert.equal(output.split(`<code>${common}</code>`).length - 1, 1);
       assert.equal(output.split(`<code>${different}</code>`).length - 1, 1);
       assert.ok(sectionText([result("Clean", "Only")]).includes(t(noIssues)));
-      assert.ok(sectionText([result(common, "Only")]).includes("[Only]"));
+      assert.ok(!sectionText([result(common, "Only")]).includes("[Only]"));
     });
   }
 }
@@ -63,7 +63,7 @@ test("Title spacing deduplicates identical contexts within a Diff but keeps fiel
   ]);
   assert.equal(groups.length, 2);
   for (const group of groups) {
-    assert.equal(context.formatMetadataIssueDiffNames(group), "[Kantan], [Futsuu]");
+    assert.equal(context.formatMetadataDiffHeader(group).join(""), "[Kantan], [Futsuu]");
   }
 });
 
@@ -74,6 +74,6 @@ test("shared findings group even when a Diff has an additional finding", () => {
     { fileName: "test [Futsuu].osu", spacingIssues: [issue, { ...issue, context: "C　D" }] }
   ], "spacingIssues", item => [context.formatMetadataSpacingIssue(item, key => key)]);
   assert.equal(groups.length, 2);
-  assert.equal(context.formatMetadataIssueDiffNames(groups[0]), "[Kantan], [Futsuu]");
-  assert.equal(context.formatMetadataIssueDiffNames(groups[1]), "[Futsuu]");
+  assert.equal(context.formatMetadataDiffHeader(groups[0]).join(""), "[Kantan], [Futsuu]");
+  assert.equal(context.formatMetadataDiffHeader(groups[1]).join(""), "[Futsuu]");
 });

@@ -38,7 +38,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       spacingGroups
-        .map(group => formatTagSpacingGroupResult(group, t))
+        .map(group => formatTagSpacingGroupResult(group, t, sortedResults))
         .join("\n\n")
     );
   }
@@ -58,7 +58,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       duplicateGroups
-        .map(group => formatTagDuplicateResult(group.representative, t, group))
+        .map(group => formatTagDuplicateResult(group.representative, t, group, sortedResults))
         .join("\n\n")
     );
   }
@@ -75,7 +75,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       metadataDuplicateGroups
-        .map(group => formatTagMetadataDuplicateGroup(group, t))
+        .map(group => formatTagMetadataDuplicateGroup(group, t, sortedResults))
         .join("\n\n")
     );
   }
@@ -95,7 +95,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       spellingGroups
-        .map(group => formatTagSpellingResult(group.representative, t, group))
+        .map(group => formatTagSpellingResult(group.representative, t, group, sortedResults))
         .join("\n\n")
     );
   }
@@ -117,7 +117,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       relatedGroups
-        .map(group => formatTagRelatedResult(group.representative, t, group))
+        .map(group => formatTagRelatedResult(group.representative, t, group, sortedResults))
         .join("\n\n")
     );
   }
@@ -134,7 +134,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       metadataGroups
-        .map(group => formatTagMetadataSuggestionGroup(group, t))
+        .map(group => formatTagMetadataSuggestionGroup(group, t, sortedResults))
         .join("\n\n")
     );
   }
@@ -151,7 +151,7 @@ function formatMultipleTagResults(results, t) {
   } else {
     lines.push(
       sourceGroups
-        .map(group => formatTagSourceSuggestionGroup(group, t))
+        .map(group => formatTagSourceSuggestionGroup(group, t, sortedResults))
         .join("\n\n")
     );
   }
@@ -290,6 +290,7 @@ function formatTagConsistencyGroups(results, t) {
 /** Tagを一覧表示 */
 function formatTagTokenView(results, t) {
   const groups = groupTagResultsByNormalizedTags(results);
+  const hasMismatch = compareTagsAcrossDiffs(results).hasMismatch;
 
   const lines = [];
 
@@ -300,8 +301,8 @@ function formatTagTokenView(results, t) {
     const result = group.representative;
     const tags = getTagWords(result.tags);
 
-    lines.push(formatGroupedTagHeader(group));
-    lines.push("");
+    lines.push(...formatMetadataDiffHeader(group,
+      hasMismatch ? [] : results));
 
     if (!tags.length) {
       lines.push(t("tagTokenViewEmpty"));
@@ -340,11 +341,10 @@ function formatMetadataSpacingIssue(issue, t) {
 }
 
 /** タグ */
-function formatTagSpacingGroupResult(group, t) {
+function formatTagSpacingGroupResult(group, t, results = []) {
   const lines = [];
 
-  lines.push(formatGroupedTagHeader(group));
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group, results));
 
   for (const item of group.items) {
     if (item.type === "missing") {
@@ -449,21 +449,10 @@ function groupTagIssueResults(results, issueKey, normalizeIssue) {
   return [...groups.values()];
 }
 
-function formatGroupedTagHeader(group) {
-  const names = group.fileNames.map(fileName => escapeHtml(getDifficultyNameText(fileName)));
-
-  if (names.length === 1) {
-    return names[0];
-  }
-
-  return names.join(", ");
-}
-
-function formatTagSpellingResult(result, t, group = null) {
+function formatTagSpellingResult(result, t, group = null, results = []) {
   const lines = [];
 
-  lines.push(group ? formatGroupedTagHeader(group) : escapeHtml(getDifficultyNameText(result.fileName)));
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.spellingSuggestions) {
     lines.push(
@@ -474,11 +463,10 @@ function formatTagSpellingResult(result, t, group = null) {
   return lines.join("\n").trimEnd();
 }
 
-function formatTagDuplicateResult(result, t, group = null) {
+function formatTagDuplicateResult(result, t, group = null, results = []) {
   const lines = [];
 
-  lines.push(group ? formatGroupedTagHeader(group) : escapeHtml(getDifficultyNameText(result.fileName)));
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.duplicateTags ?? []) {
     const variants = (item.variants ?? [item.tag])
@@ -526,16 +514,10 @@ function groupTagMetadataDuplicateTags(results) {
   return [...map.values()];
 }
 
-function formatTagMetadataDuplicateGroup(group, t) {
+function formatTagMetadataDuplicateGroup(group, t, results = []) {
   const lines = [];
 
-  lines.push(
-    group.fileNames
-      .map(fileName => escapeHtml(getDifficultyNameText(fileName)))
-      .join(", ")
-  );
-
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group, results));
   lines.push(
     `${escapeHtml(t("tagMetadataDuplicateFound"))}: ` +
     escapeHtml(group.tag)
@@ -559,11 +541,10 @@ function formatTagMetadataDuplicateGroup(group, t) {
   return lines.join("\n");
 }
 
-function formatTagRelatedResult(result, t, group = null) {
+function formatTagRelatedResult(result, t, group = null, results = []) {
   const lines = [];
 
-  lines.push(group ? formatGroupedTagHeader(group) : escapeHtml(getDifficultyNameText(result.fileName)));
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group ?? { fileNames: [result.fileName] }, results));
 
   for (const item of result.relatedSuggestions) {
     const present = item.present
@@ -668,16 +649,10 @@ function groupTagMetadataSuggestions(results) {
   return [...map.values()];
 }
 
-function formatTagMetadataSuggestionGroup(group, t) {
+function formatTagMetadataSuggestionGroup(group, t, results = []) {
   const lines = [];
 
-  lines.push(
-    group.fileNames
-      .map(fileName => escapeHtml(getDifficultyNameText(fileName)))
-      .join(", ")
-  );
-
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group, results));
   lines.push(
     `${escapeHtml(t("tagMetadataFields"))}: ` +
     group.fields
@@ -698,16 +673,10 @@ function formatTagMetadataSuggestionGroup(group, t) {
   return lines.join("\n");
 }
 
-function formatTagSourceSuggestionGroup(group, t) {
+function formatTagSourceSuggestionGroup(group, t, results = []) {
   const lines = [];
 
-  lines.push(
-    group.fileNames
-      .map(fileName => escapeHtml(getDifficultyNameText(fileName)))
-      .join(", ")
-  );
-
-  lines.push("");
+  lines.push(...formatMetadataDiffHeader(group, results));
 
   lines.push(
     `${escapeHtml(t("tagSource"))}: ` +

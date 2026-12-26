@@ -90,13 +90,7 @@ function formatMultipleContentPermissionResults(results, t) {
           ? "result-error"
           : "result-warn";
 
-      lines.push(
-        group.fileNames
-          .map(fileName => escapeHtml(getDifficultyNameText(fileName)))
-          .join(", ")
-      );
-
-      lines.push("");
+      lines.push(...formatMetadataDiffHeader(group, results));
 
       const message =
         t(item.messageKey) ||
