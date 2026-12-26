@@ -438,7 +438,7 @@ function formatSpreadScrollSpeedWithUnit(value, t, signed = false) {
 }
 
 function formatSpreadSv(value, t) {
-  return formatResultNumber(value, t, number => number.toFixed(2), "resultCalculationError");
+  return formatResultNumber(value, t, number => `x${number.toFixed(2)}`, "resultCalculationError");
 }
 
 /** スクロール変化量 */
@@ -665,7 +665,7 @@ function formatSpreadScrollChangeConsistencyTable(group, results, t) {
   lines.push(
     `${padEndVisual(headers.diff, widths.diff)} | ` +
     `${padStartVisual(headers.delta, widths.delta)} | ` +
-    `${padEndVisual(headers.speed, widths.speed)} | ` +
+    `${padStartVisual(headers.speed, widths.speed)} | ` +
     `${padStartVisual(headers.interval, widths.interval)}`
   );
 
@@ -680,7 +680,7 @@ function formatSpreadScrollChangeConsistencyTable(group, results, t) {
     lines.push(
       `${getDifficultyName(row.fileName)}${" ".repeat(widths.diff - visibleWidth(row.diff))} | ` +
       `${formatSpreadScrollEventCell(row.delta, widths.delta, true, t)} | ` +
-      `${formatSpreadScrollEventCell(row.speed, widths.speed, false, t)} | ` +
+      `${formatSpreadScrollEventCell(row.speed, widths.speed, true, t)} | ` +
       `${formatSpreadScrollEventCell(row.interval, widths.interval, true, t)}`
     );
   }

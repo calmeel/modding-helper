@@ -432,7 +432,7 @@ function classifySpreadFinisherTimes(results, times) {
 function formatSpreadFinisherSection(title, times, sortedResults, t) {
   const lines = [];
 
-  lines.push(`[${title}]`);
+  lines.push(`${escapeHtml(title)}:`);
   lines.push("");
 
   if (!times.length) {
@@ -471,7 +471,8 @@ function formatSpreadFinisherTimeTable(times, sortedResults, t) {
   lines.push(
     `${padEndVisual(t("tableTime"), timeWidth)} | ` +
     diffNames.map((name, i) =>
-      escapeHtml(padEndVisual(name, colWidths[i]))
+      getDifficultyName(sortedResults[i].fileName) +
+      " ".repeat(colWidths[i] - visibleWidth(name))
     ).join(" | ")
   );
 

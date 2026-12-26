@@ -3,11 +3,12 @@ function formatFileCheckResult(results, t) {
   if (results.every(result => result.checked === false)) return t("websiteImportFileNamesUnavailable");
 
   const sortedResults = sortResultsForDisplay(results);
-  const lines = [formatSectionTitle(t("osuFileNameCheckTitle"))];
+  const lines = [];
   const issues = sortedResults.filter(result => !result.matches);
 
   lines.push(formatOsuFileNameSummaryTable(sortedResults, t));
   lines.push("");
+  lines.push(formatSeparator());
   lines.push("");
 
   if (!issues.length) {
@@ -65,7 +66,8 @@ function formatOsuFileNameSummaryTable(results, t) {
   ];
 
   for (const row of rows) {
-    const diffCell = escapeHtml(padEndVisual(row.diff, widths.diff));
+    const diffCell = getDifficultyName(row.result.fileName) +
+      " ".repeat(widths.diff - visibleWidth(row.diff));
     const fileNameCell = escapeHtml(padEndVisual(row.fileName, widths.fileName));
     const statusCell = escapeHtml(padEndVisual(row.status, widths.status));
     const formattedFileName = row.result.matches

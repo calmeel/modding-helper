@@ -113,10 +113,14 @@ function formatEarlyNoteSummaryTable(results, t) {
       " ".repeat(widths.diff - visibleWidth(row.diff));
 
     const statusText = formatResultCell(row.status, widths.status, t, row.result.level);
+    const firstNoteText = Number.isFinite(row.result.firstHitTime)
+      ? " ".repeat(widths.firstNote - visibleWidth(row.firstNote)) +
+        formatTimestampLink(row.result.firstHitTime)
+      : formatResultCell(row.firstNote, widths.firstNote, t, null, true);
 
     lines.push(
       `${diffText} | ` +
-      `${formatResultCell(row.firstNote, widths.firstNote, t, null, true)} | ` +
+      `${firstNoteText} | ` +
       `${formatResultCell(row.bpm, widths.bpm, t, null, true)} | ` +
       `${formatResultCell(row.sv, widths.sv, t, null, true)} | ` +
       `${formatResultCell(row.visibleTime, widths.visibleTime, t, null, true)} | ` +

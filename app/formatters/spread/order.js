@@ -134,15 +134,15 @@ function getSpreadOdHpRule(category) {
   switch (category) {
     case "belowKantan":
     case "kantan":
-      return { od: "<= 3", hp: ">= 8", odMax: 3, hpMin: 8 };
+      return { odMax: 3, hpMin: 8 };
     case "futsuu":
-      return { od: "<= 4", hp: ">= 7", odMax: 4, hpMin: 7 };
+      return { odMax: 4, hpMin: 7 };
     case "muzukashii":
-      return { od: "<= 5", hp: ">= 6", odMax: 5, hpMin: 6 };
+      return { odMax: 5, hpMin: 6 };
     case "oni":
-      return { od: ">= 5", hp: ">= 5", odMin: 5, hpMin: 5 };
+      return { odMin: 5, hpMin: 5 };
     case "innerPlus":
-      return { od: ">= 6", hp: ">= 5", odMin: 6, hpMin: 5 };
+      return { odMin: 6, hpMin: 5 };
     default:
       return null;
   }
@@ -202,7 +202,8 @@ function formatSpreadOdHpRuleText(category, t) {
 
   if (!rule) return t("summaryUnknown");
 
-  return `OD ${rule.od} / HP ${rule.hp}`;
+  const od = rule.odMax !== undefined ? `OD ≤ ${rule.odMax}` : `${rule.odMin} ≤ OD`;
+  return `${od} / ${rule.hpMin} ≤ HP`;
 }
 
 function formatSpreadOdHpStatus(level, t) {

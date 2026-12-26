@@ -14,7 +14,7 @@ function formatKiaiCompareResult(results, t) {
 
   if (results.length < 2) {
     lines.push(t("kiaiMismatchSections"));
-    lines.push(`  ${t("needTwoDiffs")}`);
+    lines.push(t("needTwoDiffs"));
     return lines.join("\n");
   }
 
