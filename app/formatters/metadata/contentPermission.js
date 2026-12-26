@@ -117,7 +117,7 @@ function formatMultipleContentPermissionResults(results, t) {
         for (const matched of item.matchedFields) {
           lines.push(
             `${escapeHtml(t("matchedField"))}: ` +
-            `<code>${escapeHtml(matched.field)}</code> | ` +
+            `<code>${escapeHtml(getMetadataFieldLabel(matched.field))}</code> | ` +
             `${escapeHtml(t("matchedKeywords"))}: ` +
             matched.keywords
               .map(keyword => `<code>${escapeHtml(keyword)}</code>`)

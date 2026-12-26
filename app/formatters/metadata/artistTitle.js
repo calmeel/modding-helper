@@ -9,10 +9,11 @@ function formatMultipleArtistResults(results, t) {
 
   const lines = [];
 
-  lines.push(formatMetadataFieldView(sortedResults, t, [
-    { key: "artist", label: "Artist" },
-    { key: "artistUnicode", label: "ArtistUnicode" }
-  ]));
+  const fields = [
+    { key: "artistUnicode", label: "Artist" },
+    { key: "artist", label: "Romanised Artist" }
+  ];
+  lines.push(formatMetadataFieldView(sortedResults, t, fields));
   lines.push("");
   lines.push(formatSeparator());
   lines.push(formatSectionTitle(t("artistConsistencyCheck")));
@@ -26,7 +27,7 @@ function formatMultipleArtistResults(results, t) {
     lines.push(`<span class="result-error">${escapeHtml(t("artistMismatchFound"))}</span>`);
     lines.push("");
 
-    lines.push(formatMetadataConsistencyGroups(sortedResults, [{ key: "artist", label: "Artist" }, { key: "artistUnicode", label: "ArtistUnicode" }], t));
+    lines.push(formatMetadataConsistencyGroups(sortedResults, fields, t));
   }
 
   lines.push("");
@@ -189,10 +190,11 @@ function formatMultipleTitleResults(results, t) {
 
   const lines = [];
 
-  lines.push(formatMetadataFieldView(sortedResults, t, [
-    { key: "title", label: "Title" },
-    { key: "titleUnicode", label: "TitleUnicode" }
-  ]));
+  const fields = [
+    { key: "titleUnicode", label: "Title" },
+    { key: "title", label: "Romanised Title" }
+  ];
+  lines.push(formatMetadataFieldView(sortedResults, t, fields));
   lines.push("");
   lines.push(formatSeparator());
   lines.push(formatSectionTitle(t("titleConsistencyCheck")));
@@ -206,7 +208,7 @@ function formatMultipleTitleResults(results, t) {
     lines.push(`<span class="result-error">${escapeHtml(t("titleMismatchFound"))}</span>`);
     lines.push("");
 
-    lines.push(formatMetadataConsistencyGroups(sortedResults, [{ key: "title", label: "Title" }, { key: "titleUnicode", label: "TitleUnicode" }], t));
+    lines.push(formatMetadataConsistencyGroups(sortedResults, fields, t));
   }
 
   lines.push("");
@@ -294,7 +296,7 @@ function formatMultipleTitleResults(results, t) {
 
       lines.push(
         `  ${escapeHtml(t("field"))}: ` +
-        group.fieldNames.map(v => `<code>${escapeHtml(v)}</code>`).join(" / ")
+        group.fieldNames.map(v => `<code>${escapeHtml(getMetadataFieldLabel(v))}</code>`).join(" / ")
       );
 
       lines.push(

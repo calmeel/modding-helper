@@ -111,10 +111,10 @@ function createElectronMetadataCard({ text, getMode, getTagDisplayMode, onDataCh
         '<div id="osu-map-tags">' + chips + '</div></div>';
     })();
     meta.innerHTML =
-      row('Artist (Unicode)', data.artistUnicode, 'unicode') +
-      row('Artist',           data.artist)                   +
-      row('Title (Unicode)',  data.titleUnicode,  'unicode') +
-      row('Title',            data.title)                    +
+      row('Artist',           data.artistUnicode, 'unicode') +
+      row('Romanised Artist', data.artist)                   +
+      row('Title',            data.titleUnicode,  'unicode') +
+      row('Romanised Title',  data.title)                    +
       row('Creator',          data.creator, '', true)        +
       row('Source',           data.source, 'source', true)   +
       tagsHtml;

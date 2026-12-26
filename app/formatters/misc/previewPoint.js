@@ -66,7 +66,7 @@ function formatPreviewPointResult(results, t) {
     const wheelGroups = groupPreviewPointSnapResults(wheelResults);
     const wheelRows = formatAlignedDetailRows(wheelGroups.map(group => {
       const item = group.items[0];
-      return [`<span>${formatTimestampLink(item.previewTime)}`, `${escapeHtml(item.snap)} snap`,
+      return [`<span>${formatTimestampLink(item.previewTime)}`, `${escapeHtml(item.snap)} ${escapeHtml(t("snap"))}`,
         `${escapeHtml(formatSnapCompatibility(item, t))}</span>`];
     }));
     for (const [index, group] of wheelGroups.entries()) {

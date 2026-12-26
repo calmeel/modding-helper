@@ -227,12 +227,12 @@ function formatBnTagsMetadataBlock(item, t) {
         <h4>Tags</h4>
 
         <div class="bn-tags-row">
-          <span class="bn-tags-label">Before:</span>
+          <span class="bn-tags-label">${escapeHtml(t("bnBeforeLabel"))}</span>
           <div class="bn-tags-list">${beforeHtml}</div>
         </div>
 
         <div class="bn-tags-row">
-          <span class="bn-tags-label">After:</span>
+          <span class="bn-tags-label">${escapeHtml(t("bnAfterLabel"))}</span>
           <div class="bn-tags-list">${afterHtml}</div>
         </div>
       </div>
@@ -252,12 +252,12 @@ function formatBnTagsMetadataBlock(item, t) {
       <h4>Tags</h4>
 
       <div class="bn-tags-row">
-        <span class="bn-tags-label">Before:</span>
+        <span class="bn-tags-label">${escapeHtml(t("bnBeforeLabel"))}</span>
         <div class="bn-tags-list">${beforeHtml}</div>
       </div>
 
       <div class="bn-tags-row">
-        <span class="bn-tags-label">After:</span>
+        <span class="bn-tags-label">${escapeHtml(t("bnAfterLabel"))}</span>
         <div class="bn-tags-list">${afterHtml}</div>
       </div>
 
@@ -409,12 +409,12 @@ function formatBnTimelineResult(items, t) {
 
       rows.push(`
         <div class="bn-timeline-row">
-          <span class="bn-timeline-label">Before</span>
+          <span class="bn-timeline-label">${escapeHtml(t("bnBefore"))}</span>
           <span class="bn-timeline-cells">${formatBnTimelineCells(beforeChunk.cells, t)}</span>
         </div>
 
         <div class="bn-timeline-row">
-          <span class="bn-timeline-label">After</span>
+          <span class="bn-timeline-label">${escapeHtml(t("bnAfter"))}</span>
           <span class="bn-timeline-cells">${formatBnTimelineCells(afterChunk.cells, t)}</span>
         </div>
       `);

@@ -95,7 +95,7 @@ test("Tag mismatch rendering groups actual states in both languages without a re
 
 test("Missing tags are listed for both groups without repeating shared Tags", () => {
   const output = renderConsistency("unchanged a b", "unchanged a c");
-  assert.ok(output.includes("他のDiffにあり、各Diffに含まれていないTags"));
+  assert.ok(output.includes("他のDiffにあり、各Diffに含まれていないタグ"));
   assert.ok(output.includes("[Base]: <code>c</code>"));
   assert.ok(output.includes("[Current]: <code>b</code>"));
   assert.ok(output.includes("<code>b</code>"));

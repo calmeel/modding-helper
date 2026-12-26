@@ -259,6 +259,7 @@ test("KONAMI and RIAJ warnings link to localized song pages in both app modes", 
     formatSeparator: () => "---",
     window: {}
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../..", "app/formatters/common.js"), "utf8"), formatterContext);
   vm.runInContext(fs.readFileSync(path.join(
     __dirname, "../..", "app/formatters/metadata/contentPermission.js"
   ), "utf8"), formatterContext);

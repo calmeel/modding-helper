@@ -374,6 +374,16 @@ function formatDiffValueGroup(group, valueHtml) {
     `: ${valueHtml}`;
 }
 
+function getMetadataFieldLabel(field, fallback = field) {
+  const labels = {
+    artistunicode: "Artist",
+    artist: "Romanised Artist",
+    titleunicode: "Title",
+    title: "Romanised Title"
+  };
+  return labels[String(field).toLowerCase()] ?? fallback;
+}
+
 function formatMetadataConsistencyGroups(results, fields, t) {
   const lines = [];
   for (const field of fields) {

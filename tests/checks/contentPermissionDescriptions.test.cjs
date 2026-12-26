@@ -29,7 +29,7 @@ test("official HTML and check messages agree except for the HTML-only Featured A
     formatSeparator: () => "---"
   });
   for (const file of [
-    "app/i18n.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
+    "app/i18n.js", "app/formatters/common.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
     "checks/metadata/data/contentPermissionRules.js", "checks/metadata/contentPermissionCheck.js",
     "app/formatters/metadata/contentPermission.js"
   ]) vm.runInContext(read(file), context);
@@ -89,7 +89,7 @@ test("guideline HTML retains check details while omitting prompts and self-links
     formatSeparator: () => "---"
   });
   for (const file of [
-    "app/i18n.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
+    "app/i18n.js", "app/formatters/common.js", "checks/metadata/data/tagRules.js", "checks/metadata/tagCheck.js",
     "checks/metadata/data/contentPermissionRules.js", "checks/metadata/contentPermissionCheck.js",
     "app/formatters/metadata/contentPermission.js"
   ]) vm.runInContext(read(file), context);

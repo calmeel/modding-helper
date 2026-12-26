@@ -411,7 +411,7 @@ function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
 
       return [
         `<span class="result-warn">${formatTimestampLink(change.fromTime)} -> ${formatTimestampLink(change.toTime)}`,
-        formatResultCell(`${speedText} px/s`, 0, t), formatResultCell(`Δ Scroll ${deltaText} px/s`, 0, t),
+        formatResultCell(`${speedText} px/s`, 0, t), formatResultCell(`${t("spreadScrollDelta")} ${deltaText} px/s`, 0, t),
         formatResultCell(ratioText, 0, t), `${change.gapMs} ms</span>`
       ];
     });

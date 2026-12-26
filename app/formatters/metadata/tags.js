@@ -334,7 +334,7 @@ function formatMetadataSpacingIssue(issue, t) {
 
   return (
     `<span class="result-error">${escapeHtml(message)}</span>` +
-    ` | ${escapeHtml(t("metadataField"))}: <code>${escapeHtml(issue.fieldName)}</code>` +
+    ` | ${escapeHtml(t("metadataField"))}: <code>${escapeHtml(getMetadataFieldLabel(issue.fieldName))}</code>` +
     ` | ${escapeHtml(t("metadataContext"))}: <code>${escapeHtml(issue.context)}</code>`
   );
 }

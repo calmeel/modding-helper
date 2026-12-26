@@ -24,7 +24,9 @@ function formatSampleSetResult(result, t) {
     lines.push(t("timingPoints"));
     lines.push(...formatAlignedDetailRows(result.timingIssues.map(item => [
       `<span class="result-warn">${formatTimestampLink(item.time)}`,
-      escapeHtml(item.lineType), `${formatSampleSetIssueText(item, t)}</span>`
+      escapeHtml(item.lineType === "BPM line" ? t("sampleSetBpmLine")
+        : item.lineType === "SV line" ? t("sampleSetSvLine") : item.lineType),
+      `${formatSampleSetIssueText(item, t)}</span>`
     ])));
     lines.push("");
   }
@@ -33,11 +35,16 @@ function formatSampleSetResult(result, t) {
     lines.push(t("hitObjects"));
     lines.push(...formatAlignedDetailRows(result.objectIssues.map(item => [
       `<span class="result-warn">${formatTimestampLink(item.time)}`,
-      escapeHtml(item.objectType), `${formatSampleSetIssueText(item, t)}</span>`
+      escapeHtml(formatSampleSetObjectType(item.objectType, t)), `${formatSampleSetIssueText(item, t)}</span>`
     ])));
   }
 
   return lines.join("\n").trimEnd();
+}
+
+function formatSampleSetObjectType(objectType, t) {
+  const keys = { Circle: "offsetObjectCircle", Slider: "offsetObjectSlider", Spinner: "offsetObjectSpinner" };
+  return Object.hasOwn(keys, objectType) ? t(keys[objectType]) : objectType;
 }
 
 /** sampleindexの際の処理 */

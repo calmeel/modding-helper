@@ -493,10 +493,10 @@ function compareBnMetadata(beforeText, afterText) {
   const after = parseBnMetadata(afterText);
 
   const fields = [
-    ["Artist", "Artist"],
-    ["ArtistUnicode", "Romanised Artist"],
-    ["Title", "Title"],
-    ["TitleUnicode", "Romanised Title"],
+    ["ArtistUnicode", "Artist"],
+    ["Artist", "Romanised Artist"],
+    ["TitleUnicode", "Title"],
+    ["Title", "Romanised Title"],
     ["Source", "Source"]
   ];
 
