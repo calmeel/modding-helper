@@ -128,7 +128,7 @@ const MAPPER_TAG_CATEGORIES = [
       "phonk", "drift phonk", "drift house", "phonk house", "phonkhouse", "brazilian phonk", "brazilianphonk",
 
       // rock
-      "j-rock", "jrock", "alternative rock", "math rock", "post rock", "post-rock", "progressive rock", "indie rock", "punk rock",
+      "j-rock", "jrock", "alternative rock", "progressive rock",
 
       // speedcore subgenres
       "speedcore", "extratone", "splittercore", "terrorcore",
