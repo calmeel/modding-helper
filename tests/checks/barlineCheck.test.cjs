@@ -201,15 +201,15 @@ for (const lang of ['ja', 'en']) {
       assert.ok(Math.abs(issue.firstBarlineSpeed - first) < 1e-6);
       assert.ok(Math.abs(issue.secondBarlineSpeed - second) < 1e-6);
       assert.ok(Math.abs(issue.delta - (second - first)) < 1e-6);
-      assert.equal(issue.level, first === second ? 'none' : 'warn');
+      const expectedLevel = first === second ? 'warn' : 'error';
+      assert.equal(issue.level, expectedLevel);
       assert.equal(scope.getBarlineIssueLevel([{ doubleBarlines: result.doubleBarlines }]), issue.level);
       const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
       assert.equal(row.split(' | ').length, 5);
       assert.ok(row.includes(`${scope.t('barlineFirstBarline')}: ${first} px/s`));
       assert.ok(row.includes(`${scope.t('barlineSecondBarline')}: ${second} px/s`));
       assert.ok(row.includes(`${scope.t('barlineDoubleDelta')}: ${second > first ? '+' : ''}${second - first} px/s`));
-      if (first !== second) assert.match(row, /^<span class="result-warn">.*<\/span>$/);
-      else assert.doesNotMatch(row, /result-error|result-warn/);
+      assert.match(row, new RegExp(`^<span class="result-${expectedLevel}">.*</span>$`));
     }
   });
 
@@ -239,12 +239,14 @@ for (const lang of ['ja', 'en']) {
   });
 }
 
-test('omit-boundary speed comparison uses unrounded values and the existing tolerance', () => {
+test('omit-boundary speed tolerance separates warnings from errors before display rounding', () => {
   const scope = runtime();
-  for (const [sv, level] of [['-99.99999999', 'none'], ['-99.99999', 'warn']]) {
+  for (const [sv, withinTolerance] of [['-99.99999999', true], ['-99.99999', false]]) {
     const result = scope.runBarlineCheck(
       omitBoundaryMap('266.666666666667', `98126,${sv},4,1,0,80,0,0`), 'precision.osu');
-    assert.equal(result.doubleBarlines[0].level, level);
+    const issue = result.doubleBarlines[0];
+    assert.equal(issue.level, withinTolerance ? 'warn' : 'error');
+    assert.equal(Math.abs(issue.delta) <= 1e-6, withinTolerance);
   }
 });
 
@@ -353,7 +355,7 @@ test('note-barline separation keeps its direct 1ms and bridged 2ms limits', () =
 
 test('lazer-only omit-boundary speed checks also apply at a 5ms gap', () => {
   const scope = runtime();
-  for (const [beat, level] of [['266.666666666667', 'none'], ['250', 'warn']]) {
+  for (const beat of ['266.666666666667', '250']) {
     const result = scope.runBarlineCheck(
       omitBoundaryMap(beat).replace('98126,', '98130,'), 'omit-5ms.osu');
     assert.equal(result.doubleBarlines.length, 1);
@@ -361,7 +363,7 @@ test('lazer-only omit-boundary speed checks also apply at a 5ms gap', () => {
     assert.equal(issue.clients.join(), 'lazer');
     assert.equal(issue.reason, 'omit-boundary');
     assert.equal(issue.gap, 5);
-    assert.equal(issue.level, level);
+    assert.equal(issue.level, beat === '250' ? 'error' : 'warn');
     assert.ok(Number.isFinite(issue.firstBarlineSpeed));
     assert.ok(Number.isFinite(issue.secondBarlineSpeed));
   }

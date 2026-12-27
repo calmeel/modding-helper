@@ -318,8 +318,8 @@ async function run() {
       assert.equal(speedLayout.noticeAfterHeading, true);
       const speedRows = speedLayout.rows;
       assert.equal(speedRows.length, 2);
-      assert.deepEqual(speedRows.map(row => row.error), [false, false]);
-      assert.deepEqual(speedRows.map(row => row.warning), [false, true]);
+      assert.deepEqual(speedRows.map(row => row.error), [false, true]);
+      assert.deepEqual(speedRows.map(row => row.warning), [true, false]);
       assert.notEqual(speedRows[0].color, speedRows[1].color);
       assert.notEqual(speedLayout.noticeColor, speedRows[1].color);
       assert.ok(speedRows[1].text.includes('+61.25 px/s'));

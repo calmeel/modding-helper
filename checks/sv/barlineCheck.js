@@ -417,7 +417,7 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
   return {
     ...issue,
     reason: "omit-boundary",
-    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "none" : "warn",
+    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "warn" : "error",
     firstBarlineSpeed,
     secondBarlineSpeed,
     delta
