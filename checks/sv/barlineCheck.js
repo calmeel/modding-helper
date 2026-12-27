@@ -67,13 +67,11 @@ function detectBarlineIssues(
   ];
 
   return {
-    doubleBarlines: mergeBarlineClientIssues(
-      perClient.flatMap(result => result.doubleBarlines),
-      issue => [
-        normalizeBarlineIssueTime(issue.barlineTime),
-        normalizeBarlineIssueTime(issue.redLineTime)
-      ].join("|")
-    ),
+    doubleBarlines: mergeDoubleBarlineClientIssues(
+      perClient.flatMap(result => result.doubleBarlines)
+    ).map(issue => classifyLazerOnlyDoubleBarline(
+      issue, timelines, greenLines, sliderMultiplier
+    )),
     negativeStartBarlineWarnings:
       detectNegativeStartBarlineWarnings(timelines),
     detachedBarlines: mergeBarlineClientIssues(
@@ -107,7 +105,7 @@ function detectClientBarlineIssues(
   scrollObjects,
   sliderMultiplier
 ) {
-  const doubleBarlines = detectClientDoubleBarlines(events, client);
+  const doubleBarlines = detectClientDoubleBarlines(events, client, redLines);
   const detachedBarlines = [];
   const intentionalDetachedBarlines = [];
   const greenLineTimes = new Set(
@@ -242,7 +240,7 @@ function findBridgingBarlineScrollSpeedBoundary(
   return null;
 }
 
-function detectClientDoubleBarlines(events, client) {
+function detectClientDoubleBarlines(events, client, redLines) {
   const sortedEvents = events
     .filter(event => Number.isFinite(event.time))
     .slice()
@@ -286,6 +284,22 @@ function detectClientDoubleBarlines(events, client) {
         redLineTime: second.time,
         gap,
         count,
+        sectionIndices: [first.sectionIndex, second.sectionIndex],
+        comparisonTimes: [first, second].map(event => {
+          const roundedTime = Math.round(event.rawTime);
+          // Match lazer's integer correction without changing displayed times.
+          return Math.abs(event.rawTime - roundedTime) <= BARLINE_ISSUE_TIME_EPSILON
+            ? roundedTime
+            : Math.trunc(event.rawTime);
+        }),
+        sourceKey: [first, second].map(event => {
+          const section = redLines[event.sectionIndex];
+          // Use the untruncated time to identify the measure within its section.
+          const measureIndex = Math.round(
+            (event.rawTime - section.time) / getBarlineMeasureLength(section)
+          );
+          return `${event.sectionIndex}:${measureIndex}`;
+        }).join("|"),
         clients: [client],
         clientCounts: { [client]: count }
       });
@@ -293,6 +307,90 @@ function detectClientDoubleBarlines(events, client) {
   }
 
   return issues;
+}
+
+function mergeDoubleBarlineClientIssues(issues) {
+  const clientsBySource = new Map();
+  const sourceKey = issue => [
+    issue.sourceKey,
+    ...issue.comparisonTimes
+  ].join("|");
+
+  for (const issue of issues) {
+    const key = sourceKey(issue);
+    if (!clientsBySource.has(key)) clientsBySource.set(key, new Set());
+    for (const client of issue.clients) clientsBySource.get(key).add(client);
+  }
+
+  return mergeBarlineClientIssues(
+    issues.map(issue => ({
+      ...issue,
+      // Keep each client's precise times when the corrected comparison pair agrees.
+      level: clientsBySource.get(sourceKey(issue)).size === 2 ? "error" : "none"
+    })),
+    issue => [
+      normalizeBarlineIssueTime(issue.barlineTime),
+      normalizeBarlineIssueTime(issue.redLineTime)
+    ].join("|")
+  );
+}
+
+function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMultiplier) {
+  if (issue.level === "error" || issue.clients.length !== 1 || issue.clients[0] !== "lazer") {
+    return issue;
+  }
+
+  const manual = { ...issue, level: "warn", reason: "manual" };
+  if (
+    issue.count !== 2 ||
+    issue.barlineTime < 0 ||
+    issue.redLineTime > timelines.lastHitObjectEndTime + 1 ||
+    timelines.stable.truncated || timelines.lazer.truncated
+  ) return manual;
+
+  const [firstIndex, secondIndex] = issue.sectionIndices;
+  const redLines = timelines.redLines;
+  const boundary = redLines[firstIndex + 1];
+  const secondSection = redLines[secondIndex];
+  const atTime = (a, b) => Math.abs(a - b) <= BARLINE_ISSUE_TIME_EPSILON;
+  if (!boundary || !secondSection || !atTime(secondSection.time, issue.redLineTime)) {
+    return manual;
+  }
+
+  if (
+    secondIndex === firstIndex + 1 &&
+    atTime(issue.barlineTime, issue.redLineTime) &&
+    atTime(boundary.time, issue.barlineTime)
+  ) {
+    return { ...issue, level: "none", reason: "lazer-boundary" };
+  }
+
+  if (
+    secondIndex !== firstIndex + 2 ||
+    !boundary.omitFirstBarline ||
+    !atTime(boundary.time, issue.barlineTime) ||
+    atTime(issue.barlineTime, issue.redLineTime)
+  ) return manual;
+
+  const firstBarlineSpeed = calculateBarlineVisualScrollSpeed(
+    redLines, greenLines, sliderMultiplier, issue.barlineTime
+  );
+  const secondBarlineSpeed = calculateBarlineVisualScrollSpeed(
+    redLines, greenLines, sliderMultiplier, issue.redLineTime
+  );
+  if (!Number.isFinite(firstBarlineSpeed) || !Number.isFinite(secondBarlineSpeed)) {
+    return manual;
+  }
+
+  const delta = secondBarlineSpeed - firstBarlineSpeed;
+  return {
+    ...issue,
+    reason: "omit-boundary",
+    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "none" : "error",
+    firstBarlineSpeed,
+    secondBarlineSpeed,
+    delta
+  };
 }
 
 function detectNegativeStartBarlineWarnings(timelines) {

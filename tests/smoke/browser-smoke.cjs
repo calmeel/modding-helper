@@ -238,6 +238,79 @@ async function run() {
       await evaluate(`document.querySelector('.tab-button[data-tab="${tab}"]').click(); true`);
       assert.equal(await evaluate(`document.getElementById('tab-${tab}').classList.contains('active')`), true);
     }
+    for (const language of ['Ja', 'En']) {
+      await evaluate(`document.getElementById('lang${language}').click();
+        document.querySelector('.tab-button[data-tab="barline"]').click(); true`);
+      const alignment = await evaluate(`(() => {
+        const output = document.getElementById('barlineOutput');
+        const previous = output.innerHTML;
+        const t = key => window.i18n.${language.toLowerCase()}[key] || key;
+        setResultHtml(output, formatMultipleBarlineResults([{
+          fileName: '[Transcendence].osu',
+          doubleBarlines: [
+            { barlineTime: 61207, redLineTime: 61208, clients: ['stable'], level: 'error' },
+            { barlineTime: 61207.641, redLineTime: 61208, clients: ['lazer'], level: 'error' }
+          ],
+          negativeStartBarlineWarnings: [], detachedBarlines: [], intentionalDetachedBarlines: []
+        }], t));
+        const rows = Array.from(output.querySelectorAll('.result-error'));
+        const result = {
+          prefixes: rows.map(row => row.textContent.split('01:01:207')[0]),
+          positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left)
+        };
+        output.innerHTML = previous;
+        return result;
+      })()`);
+      assert.deepEqual(alignment.prefixes, ['[osu!stable] ', '[osu!lazer]  ']);
+      assert.ok(Math.abs(alignment.positions[0] - alignment.positions[1]) < 0.1,
+        `${language} barline timestamps align: ${alignment.positions}`);
+      const speedLayout = await evaluate(`(() => {
+        const output = document.getElementById('barlineOutput');
+        const previous = output.innerHTML;
+        const t = key => window.i18n.${language.toLowerCase()}[key] || key;
+        const makeResult = beat => runBarlineCheck(
+          '[Difficulty]\\nSliderMultiplier:1.4\\n[TimingPoints]\\n' +
+          '0,500,4,1,0,80,1,0\\n94925,266.666666666667,4,1,0,80,1,0\\n' +
+          '98125,266.666666666667,4,1,0,80,1,8\\n' +
+          '98126,' + beat + ',4,1,0,80,1,0\\n[HitObjects]\\n256,192,98140,1,0',
+          '[Speed].osu');
+        const first = makeResult('266.666666666667');
+        const second = makeResult('250');
+        setResultHtml(output, formatMultipleBarlineResults([{
+          ...first, doubleBarlines: [...first.doubleBarlines, ...second.doubleBarlines]
+        }], t));
+        const rows = Array.from(output.children).filter(el =>
+          el.textContent.startsWith('[osu!lazer]') && el.querySelector('.timestamp-link'));
+        const result = rows.map(row => {
+          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+          const pipes = [];
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            for (let i = 0; i < node.length; i++) {
+              if (node.textContent[i] !== '|') continue;
+              const range = document.createRange();
+              range.setStart(node, i); range.setEnd(node, i + 1);
+              pipes.push(range.getBoundingClientRect().left);
+            }
+          }
+          return { pipes, error: row.classList.contains('result-error'),
+            color: getComputedStyle(row).color, text: row.textContent };
+        });
+        output.innerHTML = previous;
+        return result;
+      })()`);
+      assert.equal(speedLayout.length, 2);
+      assert.deepEqual(speedLayout.map(row => row.error), [false, true]);
+      assert.notEqual(speedLayout[0].color, speedLayout[1].color);
+      assert.ok(speedLayout[1].text.includes('+61.25 px/s'));
+      for (let column = 0; column < 4; column++) {
+        assert.equal(speedLayout[0].pipes.length, 4);
+        assert.equal(speedLayout[1].pipes.length, 4);
+        assert.ok(Math.abs(speedLayout[0].pipes[column] - speedLayout[1].pipes[column]) < 0.1,
+          language + ' double-barline speed column ' + column + ' aligns');
+      }
+    }
+    console.log('PASS barline client labels, speed-column alignment and error colours in Japanese and English');
     assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
     assert.equal(await evaluate('offsetWaveformChartState.audioContext'), null);
     report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/drop-import');

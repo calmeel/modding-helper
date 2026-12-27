@@ -200,8 +200,9 @@ function getBarlineIssueLevel(results) {
   const hasBarlineIssue =
     results?.some(result =>
       result.doubleBarlines?.some(item =>
-        item.clients?.includes("stable") &&
-        item.clients?.includes("lazer")
+        item.level === "error" ||
+        (item.clients?.includes("stable") &&
+          item.clients?.includes("lazer"))
       )
     ) ?? false;
 
@@ -209,6 +210,7 @@ function getBarlineIssueLevel(results) {
 
   const hasBarlineWarning =
     results?.some(result =>
+      result.doubleBarlines?.some(item => item.level === "warn") ||
       (result.negativeStartBarlineWarnings?.length ?? 0) > 0 ||
       (result.detachedBarlines?.length ?? 0) > 0 ||
       (result.intentionalDetachedBarlines?.length ?? 0) > 0

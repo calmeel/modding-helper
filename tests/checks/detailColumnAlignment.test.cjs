@@ -101,6 +101,20 @@ for (const lang of ["ja", "en"]) {
     ]) aligned(ctx, Array.from(ctx[format]({ [field]: variants }, ctx.t)).join("\n"));
   });
 
+  test(`${lang} double-barline speed columns align variable times, gaps and speeds`, () => {
+    const ctx = runtime(lang);
+    const doubleBarlines = [
+      { barlineTime: 1000, redLineTime: 1001, clients: ["lazer"], reason: "omit-boundary",
+        level: "error", firstBarlineSpeed: 20, secondBarlineSpeed: 25, delta: 5 },
+      { barlineTime: 2000.25, redLineTime: 2001, clients: ["lazer"], reason: "omit-boundary",
+        level: "error", firstBarlineSpeed: 1934.18, secondBarlineSpeed: 935.08, delta: -999.1 }
+    ];
+    const rows = aligned(ctx, Array.from(ctx.formatBarlineDoubleBarlineLines({ doubleBarlines }, ctx.t)).join("\n"));
+    assert.equal(rows[0].split(" | ").length, 5);
+    assert.ok(rows[0].includes(`${ctx.t("barlineDoubleDelta")}: +5 px/s`));
+    assert.ok(rows[1].includes(`${ctx.t("barlineDoubleDelta")}: -999.1 px/s`));
+  });
+
   test(`${lang} Kiai flash and high BPM align variable integer digit counts`, () => {
     const ctx = runtime(lang);
     aligned(ctx, ctx.formatEpilepsyFlashItems([

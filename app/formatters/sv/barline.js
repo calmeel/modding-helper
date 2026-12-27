@@ -71,14 +71,23 @@ function formatBarlineDoubleBarlineLines(result, t) {
       ? formatBarlineTimestampLink(item.barlineTime, t)
       : `${formatBarlineTimestampLink(item.barlineTime, t)} -> ` +
         `${formatBarlineTimestampLink(item.redLineTime, t)}`;
-    const classAttribute = isBothClients
+    const classAttribute = isBothClients || item.level === "error"
       ? ` class="result-error"`
-      : "";
+      : item.level === "warn" ? ` class="result-warn"` : "";
 
-    return [
+    const cells = [
       `<span${classAttribute}>${formatBarlineClientScope(item, t)}${timestamps}`,
-      `${formatResultCell(message, 0, t)}</span>`
+      formatResultCell(message, 0, t)
     ];
+    if (item.reason === "omit-boundary") {
+      cells.push(
+        `${escapeHtml(t("barlineFirstBarline"))}: ${formatBarlineSpeed(item.firstBarlineSpeed, t)} px/s`,
+        `${escapeHtml(t("barlineSecondBarline"))}: ${formatBarlineSpeed(item.secondBarlineSpeed, t)} px/s`,
+        `${escapeHtml(t("barlineDoubleDelta"))}: ${item.delta > 0 ? "+" : ""}${formatBarlineSpeed(item.delta, t)} px/s`
+      );
+    }
+    cells[cells.length - 1] += "</span>";
+    return cells;
   }));
 }
 
@@ -147,9 +156,7 @@ function formatBarlineClientScope(item, t) {
   );
 
   if (labels.length === 1) {
-    const onlyLabel = t("barlineClientOnly")
-      .replace("{client}", labels[0]);
-    return `[${onlyLabel}] `;
+    return `[${labels[0]}]${clients[0] === "lazer" ? "  " : " "}`;
   }
 
   return `[${labels.join(", ")}] `;
