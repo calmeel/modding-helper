@@ -248,13 +248,14 @@ async function run() {
         setResultHtml(output, formatMultipleBarlineResults([{
           fileName: '[Transcendence].osu',
           doubleBarlines: [
-            { barlineTime: 61207, redLineTime: 61208, clients: ['stable'], level: 'error' },
-            { barlineTime: 61207.641, redLineTime: 61208, clients: ['lazer'], level: 'error' }
+            { barlineTime: 61207, redLineTime: 61208, clients: ['stable'], level: 'error', occursInBothClients: true },
+            { barlineTime: 61207.641, redLineTime: 61208, clients: ['lazer'], level: 'error', occursInBothClients: true }
           ],
           negativeStartBarlineWarnings: [], detachedBarlines: [], intentionalDetachedBarlines: []
         }], t));
         const rows = Array.from(output.querySelectorAll('.result-error'));
         const result = {
+          notices: output.querySelectorAll('.result-note').length,
           prefixes: rows.map(row => row.textContent.split('01:01:207')[0]),
           positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left)
         };
@@ -262,6 +263,7 @@ async function run() {
         return result;
       })()`);
       assert.deepEqual(alignment.prefixes, ['[osu!stable] ', '[osu!lazer]  ']);
+      assert.equal(alignment.notices, 0, 'separate rows shared by both clients do not show the notice');
       assert.ok(Math.abs(alignment.positions[0] - alignment.positions[1]) < 0.1,
         `${language} barline timestamps align: ${alignment.positions}`);
       const speedLayout = await evaluate(`(() => {
@@ -294,23 +296,41 @@ async function run() {
             }
           }
           return { pipes, error: row.classList.contains('result-error'),
+            warning: row.classList.contains('result-warn'),
             color: getComputedStyle(row).color, text: row.textContent };
         });
+        const notice = output.querySelector('.result-note');
+        const layout = {
+          rows: result,
+          noticeCount: output.querySelectorAll('.result-note').length,
+          noticeText: notice?.textContent,
+          noticeFollowingWhitespace: notice?.nextSibling?.textContent,
+          expectedNotice: t('barlineSingleClientNotice'),
+          noticeAfterHeading: output.querySelector('.result-section-title').nextElementSibling === notice,
+          noticeColor: notice && getComputedStyle(notice).color
+        };
         output.innerHTML = previous;
-        return result;
+        return layout;
       })()`);
-      assert.equal(speedLayout.length, 2);
-      assert.deepEqual(speedLayout.map(row => row.error), [false, true]);
-      assert.notEqual(speedLayout[0].color, speedLayout[1].color);
-      assert.ok(speedLayout[1].text.includes('+61.25 px/s'));
+      assert.equal(speedLayout.noticeCount, 1);
+      assert.equal(speedLayout.noticeText, speedLayout.expectedNotice);
+      assert.equal(speedLayout.noticeFollowingWhitespace, '\n\n');
+      assert.equal(speedLayout.noticeAfterHeading, true);
+      const speedRows = speedLayout.rows;
+      assert.equal(speedRows.length, 2);
+      assert.deepEqual(speedRows.map(row => row.error), [false, false]);
+      assert.deepEqual(speedRows.map(row => row.warning), [false, true]);
+      assert.notEqual(speedRows[0].color, speedRows[1].color);
+      assert.notEqual(speedLayout.noticeColor, speedRows[1].color);
+      assert.ok(speedRows[1].text.includes('+61.25 px/s'));
       for (let column = 0; column < 4; column++) {
-        assert.equal(speedLayout[0].pipes.length, 4);
-        assert.equal(speedLayout[1].pipes.length, 4);
-        assert.ok(Math.abs(speedLayout[0].pipes[column] - speedLayout[1].pipes[column]) < 0.1,
+        assert.equal(speedRows[0].pipes.length, 4);
+        assert.equal(speedRows[1].pipes.length, 4);
+        assert.ok(Math.abs(speedRows[0].pipes[column] - speedRows[1].pipes[column]) < 0.1,
           language + ' double-barline speed column ' + column + ' aligns');
       }
     }
-    console.log('PASS barline client labels, speed-column alignment and error colours in Japanese and English');
+    console.log('PASS barline client labels, single-client notice, speed-column alignment and warning colours in Japanese and English');
     assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
     assert.equal(await evaluate('offsetWaveformChartState.audioContext'), null);
     report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/drop-import');

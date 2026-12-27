@@ -11,6 +11,12 @@ function formatBarlineResultGroup(results, t) {
   const lines = [];
 
   lines.push(formatSectionTitle(t("barlineDoubleBarline")));
+  if (results.some(result => result.doubleBarlines.some(item =>
+    item.clients?.length === 1 && !item.occursInBothClients
+  ))) {
+    lines.push(`<span class="result-note">${escapeHtml(t("barlineSingleClientNotice"))}</span>`);
+    lines.push("");
+  }
 
   lines.push(formatGroupedNoIssueResults(results,
     result => [getDifficultyName(result.fileName),
@@ -67,6 +73,9 @@ function formatBarlineDoubleBarlineLines(result, t) {
               Math.abs(item.redLineTime - item.barlineTime), t
             )
           );
+    const detailedMessage = item.reason === "stable-initial-overshoot"
+      ? t("barlineNegativeStartDoubleMessage").replace("{message}", message.replace(/[。.]$/, ""))
+      : message;
     const timestamps = isSameTime
       ? formatBarlineTimestampLink(item.barlineTime, t)
       : `${formatBarlineTimestampLink(item.barlineTime, t)} -> ` +
@@ -77,7 +86,7 @@ function formatBarlineDoubleBarlineLines(result, t) {
 
     const cells = [
       `<span${classAttribute}>${formatBarlineClientScope(item, t)}${timestamps}`,
-      formatResultCell(message, 0, t)
+      formatResultCell(detailedMessage, 0, t)
     ];
     if (item.reason === "omit-boundary") {
       cells.push(

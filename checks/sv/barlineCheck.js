@@ -1,7 +1,7 @@
 const BARLINE_SCROLL_BASE_PX_PER_BEAT = 175;
 const BARLINE_SCROLL_SPEED_EPSILON = 1e-6;
 const BARLINE_ISSUE_TIME_EPSILON = 1e-7;
-const BARLINE_DOUBLE_MAX_GAP_MS = 1;
+const BARLINE_DOUBLE_MAX_GAP_MS = 5;
 const BARLINE_SEPARATION_DIRECT_MAX_GAP_MS = 1;
 const BARLINE_SEPARATION_BOUNDARY_MAX_GAP_MS = 1;
 const BARLINE_SEPARATION_BRIDGED_MAX_GAP_MS =
@@ -69,9 +69,10 @@ function detectBarlineIssues(
   return {
     doubleBarlines: mergeDoubleBarlineClientIssues(
       perClient.flatMap(result => result.doubleBarlines)
-    ).map(issue => classifyLazerOnlyDoubleBarline(
-      issue, timelines, greenLines, sliderMultiplier
-    )),
+    ).map(issue => classifyStableOnlyDoubleBarline(issue, timelines))
+      .map(issue => classifyLazerOnlyDoubleBarline(
+        issue, timelines, greenLines, sliderMultiplier
+      )),
     negativeStartBarlineWarnings:
       detectNegativeStartBarlineWarnings(timelines),
     detachedBarlines: mergeBarlineClientIssues(
@@ -285,6 +286,8 @@ function detectClientDoubleBarlines(events, client, redLines) {
         gap,
         count,
         sectionIndices: [first.sectionIndex, second.sectionIndex],
+        includesInitialCandidate:
+          first.source === "initial-candidate" || second.source === "initial-candidate",
         comparisonTimes: [first, second].map(event => {
           const roundedTime = Math.round(event.rawTime);
           // Match lazer's integer correction without changing displayed times.
@@ -323,16 +326,44 @@ function mergeDoubleBarlineClientIssues(issues) {
   }
 
   return mergeBarlineClientIssues(
-    issues.map(issue => ({
-      ...issue,
-      // Keep each client's precise times when the corrected comparison pair agrees.
-      level: clientsBySource.get(sourceKey(issue)).size === 2 ? "error" : "none"
-    })),
+    issues.map(issue => {
+      const occursInBothClients = clientsBySource.get(sourceKey(issue)).size === 2;
+      return {
+        ...issue,
+        // Preserve the shared scope even when precise times require separate rows.
+        occursInBothClients,
+        level: occursInBothClients ? "error" : "none"
+      };
+    }),
     issue => [
       normalizeBarlineIssueTime(issue.barlineTime),
       normalizeBarlineIssueTime(issue.redLineTime)
     ].join("|")
   );
+}
+
+function classifyStableOnlyDoubleBarline(issue, timelines) {
+  if (issue.level === "error" || issue.clients.length !== 1 || issue.clients[0] !== "stable") {
+    return issue;
+  }
+
+  const [firstRedLine, nextRedLine] = timelines.redLines;
+  if (
+    issue.includesInitialCandidate && firstRedLine.time < 0 &&
+    nextRedLine && timelines.stable.initialCandidate >= nextRedLine.time
+  ) {
+    return { ...issue, level: "warn", reason: "stable-initial-overshoot" };
+  }
+
+  if (
+    issue.includesInitialCandidate &&
+    firstRedLine.time < 0 && firstRedLine.omitFirstBarline &&
+    nextRedLine && timelines.stable.initialCandidate < nextRedLine.time
+  ) {
+    // Stable retains this initial candidate despite omit; lazer skips it.
+    return { ...issue, level: "error", reason: "stable-initial-omit" };
+  }
+  return { ...issue, level: "warn", reason: "manual" };
 }
 
 function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMultiplier) {
@@ -362,7 +393,7 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
     atTime(issue.barlineTime, issue.redLineTime) &&
     atTime(boundary.time, issue.barlineTime)
   ) {
-    return { ...issue, level: "none", reason: "lazer-boundary" };
+    return { ...issue, level: "warn", reason: "lazer-boundary" };
   }
 
   if (
@@ -386,7 +417,7 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
   return {
     ...issue,
     reason: "omit-boundary",
-    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "none" : "error",
+    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "none" : "warn",
     firstBarlineSpeed,
     secondBarlineSpeed,
     delta
