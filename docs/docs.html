@@ -406,6 +406,11 @@
       white-space: normal;
     }
 
+    .barline-case-table > tbody + tbody > tr:first-child > th,
+    .barline-case-table > tbody + tbody > tr:first-child > td {
+      border-top: 2px solid #777;
+    }
+
     .ratio-threshold-table code {
       white-space: nowrap;
     }
@@ -998,11 +1003,90 @@ osu!stable / osu!lazerにおける小節線描画位置の生成式、浮動小�
 
 <div class="section section-detect">
 <span class="label label-detect">■ 検出内容1：2重小節線</span><br>
-osu!stable と osu!lazer の生成方法をそれぞれ再現し、異なる赤線区間から生成された小節線が同時刻、または 1 ms 以内に複数存在するかを確認します。<br>
-この判定では小数時刻そのものが重要なため、lazer の生成時刻を整数化せず <code>double</code> のまま比較します。同時刻に複数生成された小節線も重複除去しません。<br>
-結果には <code>[osu!stable, osu!lazer]</code>、<code>[osu!stable のみ]</code>、<code>[osu!lazer のみ]</code> のいずれかを表示します。両クライアントで2重になる場合は赤色の Error、片方だけで2重になる場合は警告なしの白文字として表示します。片方だけの結果では、タブにも Warning / Error を付けません。<br><br>
-例：<br>
-<code>[osu!lazer のみ] 02:24:992 | 同時刻に 2 本の小節線が生成されます。</code>
+osu!stable と osu!lazer の小節線生成方法をそれぞれ再現し、異なる赤線区間から生成された小節線が同時刻、または 5 ms 以内に複数存在するかを確認します。<br>
+結果には <code>[osu!stable]</code>、<code>[osu!lazer]</code>、<code>[osu!stable, osu!lazer]</code> のいずれかを表示します。ケースごとの説明と判定カラーは次のとおりです。
+<div class="ratio-table-wrap">
+<table class="ratio-threshold-table barline-case-table">
+  <thead>
+    <tr>
+      <th scope="col">発生する環境</th>
+      <th scope="col">ケース</th>
+      <th scope="col">判定</th>
+      <th scope="col">備考</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="rowgroup" rowspan="5">osu!stable のみ</th>
+      <td>マイナス時刻にある赤線由来の小節線が、次の赤線以降に残る</td>
+      <td class="ratio-warn">警告</td>
+      <td>lazerでは修正されたバグであり、 omit を用いて修正すると、lazerで小節線が消えてしまうためおそらく修正は不要なケース</td>
+    </tr>
+    <tr>
+      <td>omit が有効な最初の赤線由来の小節線が、次の赤線と0~5 msの間隔で近接する</td>
+      <td class="ratio-error">エラー</td>
+      <td>マイナス時刻にある赤線において omit を使用した際の stable と lazer での挙動の違いにより、stable でのみ二重になるケース</td>
+    </tr>
+    <tr>
+      <td>負時刻で2重小節線が発生する</td>
+      <td class="ratio-error">エラー</td>
+      <td>lazer の条件では負時刻に小節線を生成しないケース</td>
+    </tr>
+    <tr>
+      <td>小節線が完全同一時刻に重複する</td>
+      <td class="ratio-error">エラー</td>
+      <td>整数化の段階で完全同一時刻に重なってしまう非常にレアなケース</td>
+    </tr>
+    <tr>
+      <td>その他</td>
+      <td class="ratio-error">エラー</td>
+      <td>その他の極端なケースなど</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <th scope="rowgroup" rowspan="6">osu!lazer のみ</th>
+      <td>小節線が完全同一時刻に重複する</td>
+      <td class="ratio-warn">警告</td>
+      <td>小数点以下まで完全に同一時刻に小節線が一致すると、同一時刻に二重に表示されてしまうバグ</td>
+    </tr>
+    <tr>
+      <td>omit 有効の赤線と同一時刻に前区間由来の小節線が残り、直後の小節線と近接する</td>
+      <td class="ratio-warn">警告</td>
+      <td>小節線1・小節線2の速度と差分を表示します</td>
+    </tr>
+    <tr>
+      <td>上記のケースで小節線2本のスクロール速度が不一致</td>
+      <td class="ratio-error">エラー</td>
+      <td>小節線1・小節線2の速度と差分を表示します</td>
+    </tr>
+    <tr>
+      <td>負時刻で2重小節線が発生する</td>
+      <td class="ratio-error">エラー</td>
+      <td>負時刻のノーツにより、lazer だけ負時刻に小節線を生成するケース</td>
+    </tr>
+    <tr>
+      <td>最終オブジェクトより後ろで2重小節線が発生する</td>
+      <td class="ratio-error">エラー</td>
+      <td>stable は最終オブジェクト後に小節線を生成しないが、lazer は生成する仕様によるケース</td>
+    </tr>
+    <tr>
+      <td>その他</td>
+      <td class="ratio-error">エラー</td>
+      <td>その他の極端なケースなど</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <th scope="rowgroup">両方</th>
+      <td>両クライアントで2重線が発生するケース</td>
+      <td class="ratio-error">エラー</td>
+      <td>小節線と次の赤線の間に1ms等のギャップがある、よくあるケース</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+片側のクライアントのみで2重小節線が発生する場合は、バグであり修正不要なケースも存在します。修正が必要かは手動で確認してください。<br>
 </div>
 
 <div class="section section-detect">
