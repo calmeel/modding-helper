@@ -36,11 +36,18 @@ for (const lang of ['ja', 'en']) {
   test(`${lang} different simultaneous barline counts keep two red client rows without duplicate lazer output`, () => {
     const scope = runtime(lang);
     for (const stableCount of [2, 3]) {
-      const repeatedRedLines = Array.from({ length: stableCount }, (_, index) =>
-        `1000,${index % 2 === 0 ? 250 : 500},4,1,0,80,1,0`).join('\n');
-      const result = scope.runBarlineCheck(
-        `[TimingPoints]\n0,250,4,1,0,80,1,0\n${repeatedRedLines}\n` +
-        '[HitObjects]\n256,192,5000,1,0', 'different-counts.osu');
+      // Test merging independently of the clients' timing-point decoding rules.
+      const redLines = Array.from({ length: stableCount + 1 }, (_, index) =>
+        ({ time: index === 0 ? 0 : 1000, beatLength: 250, meter: 4 }));
+      const events = Array.from({ length: stableCount + 1 }, (_, sectionIndex) =>
+        ({ time: 1000, rawTime: 1000, sectionIndex }));
+      const issues = [
+        ...scope.detectClientDoubleBarlines(events.slice(0, stableCount), 'stable', redLines),
+        ...scope.detectClientDoubleBarlines(events, 'lazer', redLines),
+        scope.createDoubleBarlineIssue(events[1], events[2], events, 'lazer', redLines)
+      ].map(issue => ({ ...issue, reason: 'manual', level: 'error' }));
+      const result = { fileName: 'different-counts.osu',
+        doubleBarlines: scope.mergeDoubleBarlineClientIssues(issues) };
       assert.equal(result.doubleBarlines.length, 2);
       for (const [index, issue] of result.doubleBarlines.entries()) {
         const client = index === 0 ? 'stable' : 'lazer';
@@ -66,6 +73,32 @@ for (const lang of ['ja', 'en']) {
       }
       assert.equal(scope.getBarlineIssueLevel([result]), 'error');
       assert.ok(!scope.formatMultipleBarlineResults([result], scope.t).includes(scope.t('barlineSingleClientNotice')));
+    }
+  });
+
+  test(`${lang} coincident red timing points leave stable intact and generate only two lazer barlines`, () => {
+    const scope = runtime(lang);
+    for (const stableCount of [2, 3]) {
+      const repeatedRedLines = Array.from({ length: stableCount }, (_, index) =>
+        `1000,${index % 2 === 0 ? 250 : 500},4,1,0,80,1,0`).join('\n');
+      const text = `[TimingPoints]\n0,250,4,1,0,80,1,0\n${repeatedRedLines}\n` +
+        '[HitObjects]\n256,192,5000,1,0';
+      const timeline = scope.buildBarlineTimelines(text);
+      assert.equal(timeline.stable.events.filter(event => event.time === 1000).length, stableCount);
+      assert.equal(timeline.lazer.events.filter(event => event.time === 1000).length, 2);
+      assert.ok(timeline.lazer.events.every(event => event.sectionIndex <= 1));
+      const result = scope.runBarlineCheck(text, 'coincident-reds.osu');
+      assert.equal(result.doubleBarlines.length, 2);
+      const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+      assert.equal(rows.filter(row => row.includes('[osu!lazer]')).length, 1);
+      for (const [index, row] of rows.entries()) {
+        const count = index === 0 ? stableCount : 2;
+        assert.equal(result.doubleBarlines[index].clients.join(), index === 0 ? 'stable' : 'lazer');
+        assert.equal(result.doubleBarlines[index].count, count);
+        const message = scope.t('barlineExactOverlapMessage').replace('{message}',
+          scope.t('barlineSameTimeMultiple').replace('{count}', String(count)).replace(/[。.]$/, ''));
+        assert.ok(row.endsWith(`${message}</span>`));
+      }
     }
   });
 
@@ -212,6 +245,31 @@ test('multiple omit boundaries compare speeds and a non-omit boundary interrupts
       assert.equal(scope.formatBarlineDoubleBarlineLines({ doubleBarlines: [issue] }, scope.t)[0].split(' | ').length, 5);
     }
   }
+});
+
+test('lazer classifications and speeds ignore discarded coincident timing points', () => {
+  const scope = runtime();
+  for (const beat of [250, 200]) {
+    const result = scope.runBarlineCheck(
+      '[Difficulty]\nSliderMultiplier:1.4\n[TimingPoints]\n0,250,4,1,0,80,1,0\n' +
+      '1000,250,4,1,0,80,1,8\n1000,500,4,1,0,80,1,0\n' +
+      `1001,${beat},4,1,0,80,1,0\n[HitObjects]\n256,192,5000,1,0`, 'discarded-omit.osu');
+    const lazer = result.doubleBarlines.find(issue => issue.clients.join() === 'lazer');
+    assert.ok(lazer);
+    assert.equal(lazer.reason, 'omit-boundary');
+    assert.equal(lazer.level, beat === 250 ? 'warn' : 'error');
+    assert.ok(Math.abs(lazer.firstBarlineSpeed - 980) < 1e-6);
+    assert.ok(Math.abs(lazer.secondBarlineSpeed - (beat === 250 ? 980 : 1225)) < 1e-6);
+    assert.equal(lazer.sourceKey, '0:1|3:0');
+  }
+  const boundaryResult = scope.runBarlineCheck(
+    '[TimingPoints]\n0,250,4,1,0,80,1,0\n1000,250,4,1,0,80,1,0\n' +
+    '1000,500,4,1,0,80,1,0\n2000,250,4,1,0,80,1,0\n' +
+    '[HitObjects]\n256,192,5000,1,0', 'discarded-boundary.osu');
+  const boundary = boundaryResult.doubleBarlines.find(issue =>
+    issue.clients.join() === 'lazer' && issue.barlineTime === 2000);
+  assert.equal(boundary.reason, 'lazer-boundary');
+  assert.equal(boundary.sectionIndices.join(), '1,3');
 });
 
 for (const lang of ['ja', 'en']) {

@@ -25,6 +25,36 @@ function generate(scope, text) {
     scope.parseInheritedTimingPoints(text), 1.4);
 }
 
+test('lazer keeps the first coincident timing point including its BPM, meter and omit flag', () => {
+  const scope = fixture();
+  for (const effects of [0, 8]) {
+    const text = beatmap(
+      '0,250,4,1,0,80,1,0\n' +
+      `1000,250,4,1,0,80,1,${effects}\n1000,-50,4,1,0,80,0,0\n` +
+      `1000,500,3,1,0,80,1,${effects === 0 ? 8 : 0}`, '256,192,5000,1,0');
+    const timeline = scope.buildBarlineTimelines(text);
+    assert.equal(timeline.redLines.length, 3);
+    const lazerEvents = timeline.lazer.events;
+    assert.equal(lazerEvents.filter(event => event.time === 1000).length, effects === 0 ? 2 : 1);
+    assert.equal(lazerEvents.filter(event => event.time === 2000).length, 1);
+    assert.ok(lazerEvents.every(event => event.sectionIndex === 0 || event.sectionIndex === 1));
+    assert.deepEqual(Array.from(timeline.stable.events, event => event.time),
+      Array.from(scope.buildStableBarlineTimeline(timeline.redLines, 5000).events, event => event.time));
+    const bars = generate(scope, text);
+    assert.equal(bars.lazer.filter(bar => bar.time === 1000).length, effects === 0 ? 2 : 1);
+  }
+  const close = scope.buildBarlineTimelines(beatmap(
+    '0,250,4,1,0,80,1,0\n1000,250,4,1,0,80,1,0\n1000.00000001,500,4,1,0,80,1,0'));
+  assert.ok(close.lazer.events.some(event => event.sectionIndex === 1));
+  assert.ok(close.lazer.events.some(event => event.sectionIndex === 2));
+  const reordered = scope.buildBarlineTimelines(beatmap(
+    '0,250,4,1,0,80,1,0\n1000,250,4,1,0,80,1,0\n' +
+    '1001,-50,4,1,0,80,0,0\n1000,500,3,1,0,80,1,0'));
+  assert.ok(reordered.lazer.events.some(event => event.sectionIndex === 2));
+  assert.ok(reordered.lazer.events.every(event => event.sectionIndex !== 1));
+  assert.equal(reordered.lazer.events.filter(event => event.time === 2500).length, 1);
+});
+
 test('preview preserves stable truncation and lazer fractional times and integer correction', () => {
   const scope = fixture();
   const bars = generate(scope, beatmap('1038,297.029702970297,4,1,0,80,1,0'));

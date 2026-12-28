@@ -24,6 +24,9 @@ function parseBarlineTimingRedLines(text) {
   const lines = String(text ?? "").split(/\r?\n/);
   const redLines = [];
   let inTimingPoints = false;
+  let groupTime;
+  let groupHasRedLine = false;
+  const lazerPointsByTime = new Map();
 
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
@@ -41,6 +44,10 @@ function parseBarlineTimingRedLines(text) {
     if (parts.length < 8) continue;
 
     const time = parseFloat(parts[0]);
+    if (Number.isFinite(time) && time !== groupTime) {
+      groupTime = time;
+      groupHasRedLine = false;
+    }
     const beatLength = parseFloat(parts[1]);
     const meterValue = parseInt(parts[2], 10);
     const uninherited = parseInt(parts[6], 10);
@@ -55,15 +62,23 @@ function parseBarlineTimingRedLines(text) {
       continue;
     }
 
-    redLines.push({
+    const redLine = {
       time,
       beatLength,
       meter: Number.isFinite(meterValue) && meterValue > 0 ? meterValue : 4,
       effects: Number.isFinite(effects) ? effects : 0,
       omitFirstBarline: Number.isFinite(effects) && (effects & 8) !== 0,
       raw: trimmed,
-      lineNo: i + 1
-    });
+      lineNo: i + 1,
+      isLazerTimingPoint: !groupHasRedLine
+    };
+    if (!groupHasRedLine) {
+      const previous = lazerPointsByTime.get(time);
+      if (previous) previous.isLazerTimingPoint = false;
+      lazerPointsByTime.set(time, redLine);
+    }
+    groupHasRedLine = true;
+    redLines.push(redLine);
   }
 
   redLines.sort((a, b) =>
@@ -170,6 +185,21 @@ function buildStableBarlineTimeline(redLines, lastHitObjectEndTime) {
   return { events, initialCandidate, truncated };
 }
 
+function getLazerBarlineSectionIndices(redLines) {
+  // The first red line in a consecutive timestamp group wins. A later group at
+  // the same timestamp replaces it; the parser records that selection.
+  // Preserve original indices so generation sources can still be matched to stable.
+  const seen = new Set();
+  const indices = [];
+  for (let index = 0; index < redLines.length; index++) {
+    if (redLines[index].isLazerTimingPoint === false) continue;
+    if (seen.has(redLines[index].time)) continue;
+    seen.add(redLines[index].time);
+    indices.push(index);
+  }
+  return indices;
+}
+
 function buildLazerBarlineTimeline(
   redLines,
   firstHitObjectTime,
@@ -181,10 +211,12 @@ function buildLazerBarlineTimeline(
   }
 
   const generationStartTime = Math.min(0, firstHitObjectTime);
+  const sectionIndices = getLazerBarlineSectionIndices(redLines);
   let iterations = 0;
   let truncated = false;
 
-  for (let sectionIndex = 0; sectionIndex < redLines.length; sectionIndex++) {
+  for (let position = 0; position < sectionIndices.length; position++) {
+    const sectionIndex = sectionIndices[position];
     const section = redLines[sectionIndex];
     const measureLength = getBarlineMeasureLength(section);
     if (
@@ -208,7 +240,7 @@ function buildLazerBarlineTimeline(
       time += measureLength;
     }
 
-    const nextSection = redLines[sectionIndex + 1] ?? null;
+    const nextSection = redLines[sectionIndices[position + 1]] ?? null;
     const endTime = nextSection
       ? nextSection.time
       : lastHitObjectEndTime + 1 + measureLength;

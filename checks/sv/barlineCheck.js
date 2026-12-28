@@ -494,15 +494,19 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
 
   const [firstIndex, secondIndex] = issue.sectionIndices;
   const redLines = timelines.redLines;
-  const boundary = redLines[firstIndex + 1];
+  const sectionIndices = getLazerBarlineSectionIndices(redLines);
+  const firstPosition = sectionIndices.indexOf(firstIndex);
+  const secondPosition = sectionIndices.indexOf(secondIndex);
+  const boundary = redLines[sectionIndices[firstPosition + 1]];
   const secondSection = redLines[secondIndex];
   const atTime = (a, b) => Math.abs(a - b) <= BARLINE_ISSUE_TIME_EPSILON;
-  if (!boundary || !secondSection || !atTime(secondSection.time, issue.redLineTime)) {
+  if (firstPosition < 0 || secondPosition < 0 || !boundary || !secondSection ||
+      !atTime(secondSection.time, issue.redLineTime)) {
     return manual;
   }
 
   if (
-    secondIndex === firstIndex + 1 &&
+    secondPosition === firstPosition + 1 &&
     atTime(issue.barlineTime, issue.redLineTime) &&
     atTime(boundary.time, issue.barlineTime)
   ) {
@@ -510,17 +514,18 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
   }
 
   if (
-    secondIndex < firstIndex + 2 ||
-    !redLines.slice(firstIndex + 1, secondIndex).every(line => line.omitFirstBarline) ||
+    secondPosition < firstPosition + 2 ||
+    !sectionIndices.slice(firstPosition + 1, secondPosition).every(index => redLines[index].omitFirstBarline) ||
     !atTime(boundary.time, issue.barlineTime) ||
     atTime(issue.barlineTime, issue.redLineTime)
   ) return manual;
 
+  const lazerRedLines = sectionIndices.map(index => redLines[index]);
   const firstBarlineSpeed = calculateBarlineVisualScrollSpeed(
-    redLines, greenLines, sliderMultiplier, issue.barlineTime
+    lazerRedLines, greenLines, sliderMultiplier, issue.barlineTime
   );
   const secondBarlineSpeed = calculateBarlineVisualScrollSpeed(
-    redLines, greenLines, sliderMultiplier, issue.redLineTime
+    lazerRedLines, greenLines, sliderMultiplier, issue.redLineTime
   );
   if (!Number.isFinite(firstBarlineSpeed) || !Number.isFinite(secondBarlineSpeed)) {
     return manual;

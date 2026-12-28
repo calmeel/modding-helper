@@ -380,14 +380,14 @@ async function run() {
         const t = key => window.i18n.${language.toLowerCase()}[key] || key;
         const result = runBarlineCheck(
           '[TimingPoints]\\n0,250,4,1,0,80,1,0\\n1000,250,4,1,0,80,1,0\\n' +
-          '1000,500,4,1,0,80,1,0\\n[HitObjects]\\n256,192,5000,1,0', 'different-counts.osu');
+          '1000,500,4,1,0,80,1,0\\n[HitObjects]\\n256,192,5000,1,0', 'coincident-reds.osu');
         setResultHtml(output, formatMultipleBarlineResults([result], t));
-        const rows = Array.from(output.querySelectorAll('.result-error'));
+        const rows = Array.from(output.querySelectorAll('.result-error, .result-warn'));
         const actual = {
           clients: result.doubleBarlines.map(issue => issue.clients.join()),
           counts: result.doubleBarlines.map(issue => issue.count),
           messages: rows.map(row => row.textContent.includes(t('barlineSameTimeMultiple')
-            .replace('{count}', row.textContent.startsWith('[osu!stable]') ? '2' : '3').replace(/[。.]$/, ''))),
+            .replace('{count}', '2').replace(/[。.]$/, ''))),
           rowCount: rows.length,
           lazerRows: rows.filter(row => row.textContent.startsWith('[osu!lazer]')).length,
           positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left),
@@ -397,11 +397,10 @@ async function run() {
         return actual;
       })()`);
       assert.deepEqual(splitCounts.clients, ['stable', 'lazer']);
-      assert.deepEqual(splitCounts.counts, [2, 3]);
+      assert.deepEqual(splitCounts.counts, [2, 2]);
       assert.deepEqual(splitCounts.messages, [true, true]);
       assert.equal(splitCounts.rowCount, 2);
       assert.equal(splitCounts.lazerRows, 1);
-      assert.equal(splitCounts.notices, 0);
       assert.ok(Math.abs(splitCounts.positions[0] - splitCounts.positions[1]) < 0.1);
     }
     console.log('PASS barline client labels, single-client notice, speed-column alignment and warning colours in Japanese and English');
