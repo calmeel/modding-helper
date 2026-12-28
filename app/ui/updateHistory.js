@@ -366,6 +366,22 @@ const updateHistoryEntries = [
       ]
     }
   },
+  {
+    date: "2026/12/28",
+    type: "update",
+    items: {
+      en: [
+        "Improved the overall design, including Japanese translations for previously untranslated text and result table formatting.",
+        "Updated the DMCA list.",
+        "Expanded the scope of double bar line detection and adjusted the result colors."
+      ],
+      ja: [
+        "日本語未翻訳部分の翻訳、結果出力部分の表の体裁など、全体的なデザイン修正",
+        "DMCAリストの更新",
+        "2重小節線検出の範囲を拡大、判定カラーを調整"
+      ]
+    }
+  },
 ];
 
 const updateHistoryTypeLabels = {
