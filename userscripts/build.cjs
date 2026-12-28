@@ -23,11 +23,13 @@ const sourceFiles = [
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const output = path.join(__dirname, 'modding-helper.user.js');
 
-// Share the exact assembly with browser tests without writing the distribution.
+// Browser tests can opt into experimental highlights without writing the distribution.
 // Read on each call so callers never reuse an earlier snapshot of the sources.
-function assembleUserscript() {
+function assembleUserscript({ includeMapperTagHighlights = false } = {}) {
   const readSource = file => read(path.join(__dirname, 'src', file)).trimEnd();
-  const body = sourceFiles.map(readSource).join('\n\n');
+  const body = sourceFiles.map(file => file === 'ui/mapperTagHighlights.js' && !includeMapperTagHighlights
+    ? 'function mountMapperTagHighlights() {}'
+    : readSource(file)).join('\n\n');
   const indented = body.split('\n').map(line => line ? '  ' + line : '').join('\n');
   const script = `${readSource('header.txt')}\n\n(() => {\n  "use strict";\n${indented}\n})();\n`;
   new vm.Script(script, { filename: output });

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
 
@@ -75,4 +76,37 @@ test('import and in-memory assembly never create or update the distribution and 
   fs.appendFileSync(path.join(directory, 'src/main.js'), '\nconst = ;\n');
   assert.throws(() => assembleUserscript(), SyntaxError, 'invalid sources must fail before browser injection');
   assert.equal(fs.readFileSync(output, 'utf8'), updated);
+});
+
+test('distribution excludes experimental highlights while in-memory tests can opt in', t => {
+  const { directory, output } = fixture(t);
+  const { assembleUserscript } = require(path.join(directory, 'build.cjs'));
+  const release = assembleUserscript();
+  assert.match(release, /function mountMapperTagHighlights\(\) \{\}/);
+  assert.doesNotMatch(release, /MAPPER_TAG_CATEGORIES|GDER_TAG_HIGHLIGHT|modding-helper-mapper-tag-style/);
+  const experimental = assembleUserscript({ includeMapperTagHighlights: true });
+  assert.match(experimental, /const MAPPER_TAG_CATEGORIES/);
+  assert.match(experimental, /modding-helper-mapper-tag-style/);
+  assert.equal(fs.existsSync(output), false);
+  assert.equal(run(directory).status, 0);
+  assert.equal(fs.readFileSync(output, 'utf8'), release);
+
+  const highlights = path.join(directory, 'src/ui/mapperTagHighlights.js');
+  fs.appendFileSync(highlights, '\n// Experimental change.\n');
+  assert.equal(assembleUserscript(), release, 'experimental changes must not enter the distribution');
+  assert.notEqual(assembleUserscript({ includeMapperTagHighlights: true }), experimental);
+  assert.equal(run(directory, '--check').status, 0);
+  fs.unlinkSync(highlights);
+  assert.equal(assembleUserscript(), release, 'release must not depend on the experimental implementation');
+
+  // All page lifecycle calls remain safe without touching the DOM or report.
+  const stub = release.match(/function mountMapperTagHighlights\(\) \{\}/)[0];
+  const scope = vm.createContext({});
+  vm.runInContext(stub, scope);
+  const unexpectedRead = new Proxy({}, { get() { throw Error('Highlight code accessed page data'); } });
+  assert.doesNotThrow(() => {
+    scope.mountMapperTagHighlights(null);
+    scope.mountMapperTagHighlights(unexpectedRead);
+    scope.mountMapperTagHighlights(unexpectedRead, unexpectedRead);
+  });
 });

@@ -40,7 +40,8 @@ report paths, capture limits, and deliberate failure checks.
 Electron suites can be selected individually or together; `npm run test:electron
 -- --list` lists their names. All suites run when no selection is supplied.
 The userscript smoke test defaults to current sources assembled in memory using
-the same assembly as the distribution build. It injects the script into local
+the distribution assembly with experimental mapper tag highlights enabled.
+The distribution build excludes those highlights. The test injects the script into local
 fixture pages without writing a `.user.js` file or changing versions.
 `--distributed` explicitly selects the existing distributed file instead. See
 [browser verification](userscripts.md#browser-verification) for browser selection,

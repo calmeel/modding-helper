@@ -2877,6 +2877,35 @@
       }
     },
     {
+      "userId": 6506484,
+      "username": "duski",
+      "diffNamePrefixes": [
+        "duski's"
+      ],
+      "guestOnly": {
+        "required": {
+          "text": "duski",
+          "tags": [
+            "duski"
+          ]
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      },
+      "hostOrGuest": {
+        "required": {
+          "text": "",
+          "tags": []
+        },
+        "optional": {
+          "text": "",
+          "tags": []
+        }
+      }
+    },
+    {
       "userId": 4689256,
       "username": "eae",
       "diffNamePrefixes": [
@@ -12189,11 +12218,18 @@
   }
 
   // osu-web's metadata links encode the current setting as g/l, regardless of locale.
+  let genreLanguageSettingsSnapshot = null;
+
   function mountGenreLanguageSettings() {
     const className = "mh-unspecified-setting";
     const onBeatmapset = /^\/beatmapsets\/\d+\/?$/.test(location.pathname);
-    const links = document.querySelectorAll(
-      `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`);
+    const links = [...document.querySelectorAll(
+      `.beatmapset-info__row--half a.beatmapset-info__link, a.${className}`)];
+    const hrefs = links.map(link => link.href);
+    const previous = genreLanguageSettingsSnapshot;
+    if (previous && previous.onBeatmapset === onBeatmapset && links.length === previous.links.length &&
+        links.every((link, index) => link === previous.links[index] && hrefs[index] === previous.hrefs[index])) return;
+    genreLanguageSettingsSnapshot = { onBeatmapset, links, hrefs };
     for (const link of links) {
       let unspecified = false;
       if (onBeatmapset && link.closest(".beatmapset-info__half-entry")) {
@@ -12331,6 +12367,8 @@
     tbody.append(row); table.append(tbody); scroll.append(table); dialog.append(scroll);
   }
 
+  function mountMapperTagHighlights() {}
+
   let gderUi = null;
 
   function findGderTagsHeading() {
@@ -12454,16 +12492,42 @@
     gderUi.dialog.remove(); gderUi.button.remove(); gderUi = null;
   }
 
+  let gderPageJsonSnapshot = { text: null, signature: "" };
+
+  function getGderPageSignature(heading) {
+    const text = document.querySelector("#json-beatmapset")?.textContent || "";
+    if (text !== gderPageJsonSnapshot.text) {
+      let signature = text;
+      try {
+        const set = JSON.parse(text);
+        const identity = user => user && [user.id, user.username, user.is_deleted];
+        signature = JSON.stringify([set.id, set.user_id, identity(set.user),
+          set.related_users?.map(identity), set.tags, set.genre_id, set.genre, set.language_id, set.language, set.track_id,
+          set.beatmaps?.map(map => [map.id, map.user_id, map.owners?.map(identity)])]);
+      } catch { /* A missing or incomplete page JSON must not prevent DOM updates. */ }
+      gderPageJsonSnapshot = { text, signature };
+    }
+    const values = nodes => [...nodes].map(node => [node.textContent, node.getAttribute("href")]);
+    return JSON.stringify([
+      values(heading.parentElement.querySelectorAll("a.beatmapset-info__link")),
+      values(document.querySelectorAll(".beatmapset-info__row--half a.beatmapset-info__link")),
+      values(document.querySelectorAll(".beatmapset-header .beatmapset-mapping__user, .beatmapset-header__diff-extra a[href*='/users/']")),
+      document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "",
+      gderPageJsonSnapshot.signature,
+    ]);
+  }
+
   function mountGderTags() {
     mountGenreLanguageSettings();
     const match = location.pathname.match(/^\/beatmapsets\/(\d+)\/?$/);
+    const heading = match ? findGderTagsHeading() : null;
+    if (!heading) mountMapperTagHighlights(null);
     if (!match) { disposeGderUi(); return; }
-    const heading = findGderTagsHeading();
     if (!heading) { disposeGderUi(); return; }
-    const signature = [...heading.parentElement.querySelectorAll("a.beatmapset-info__link"),
-      ...document.querySelectorAll(".beatmapset-info__row--half")]
-      .map(link => link.textContent).join("\n") + "\n" +
-      (document.querySelector(".beatmapset-header .beatmapset-badge--featured_artist")?.getAttribute("href") || "");
+    const signature = getGderPageSignature(heading);
+    const currentReport = gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button) &&
+      gderUi.signature === signature && !gderUi.loading && !gderUi.error ? gderUi.report : null;
+    mountMapperTagHighlights(heading, currentReport);
     if (gderUi?.setId === Number(match[1]) && heading.contains(gderUi.button)) {
       if (gderUi.signature !== signature) { gderUi.signature = signature; refreshGderTags(gderUi); }
       return;
@@ -12476,7 +12540,7 @@
     const dialog = document.createElement("dialog");
     dialog.id = "modding-helper-gder-dialog";
     dialog.setAttribute("aria-labelledby", "modding-helper-gder-title");
-    const state = { button, dialog, setId: Number(match[1]), signature, request: 0 };
+    const state = { button, dialog, heading, setId: Number(match[1]), signature, request: 0 };
     gderUi = state;
     button.addEventListener("click", () => { if (!dialog.open) dialog.showModal(); });
     dialog.addEventListener("click", event => {
@@ -12492,6 +12556,7 @@
   async function refreshGderTags(state) {
     const request = ++state.request;
     state.loading = true;
+    mountMapperTagHighlights(state.heading);
     state.button.setAttribute("aria-busy", "true");
     renderGderDialog(state);
     try {
@@ -12506,20 +12571,27 @@
     } finally {
       if (gderIsCurrent(state) && request === state.request) {
         state.loading = false;
-        const report = state.report;
-        const genreLanguage = state.genreLanguageReport;
-        const levels = [report?.level || "warn", genreLanguage?.level || "warn", state.faReport?.level || "warn"];
-        const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
-        const message = !report ? label("手動で確認してください", "Please verify manually")
-          : level === "error" ? label("修正が必要です", "Changes are required")
-            : state.faReport?.unavailable ? label("手動で確認してください", "Please verify manually")
-            : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
-              : label("問題は見つかりませんでした", "No issues found");
+        mountMapperTagHighlights(state.heading, state.error ? null : state.report);
+        const { level, message } = getGderButtonStatus(state);
         setGderButtonState(state, level, message);
         state.button.setAttribute("aria-busy", "false");
         renderGderDialog(state);
       }
     }
+  }
+
+  function getGderButtonStatus(state) {
+    const { report, genreLanguageReport, faReport } = state;
+    const levels = [report?.level || "warn", genreLanguageReport?.level || "warn", faReport?.level || "warn"];
+    const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : "ok";
+    const needsManualCheck = !report || !genreLanguageReport || !faReport ||
+      report.results.some(result => result.reason) ||
+      genreLanguageReport.results.some(result => result.unavailable) || faReport.unavailable;
+    const message = level === "error" ? label("修正が必要です", "Changes are required")
+      : needsManualCheck ? label("手動確認が必要です", "Manual verification is required")
+        : level === "warn" ? label("追加可能なタグがあります", "Optional tags are available")
+          : label("問題は見つかりませんでした", "No issues found");
+    return { level, message };
   }
 
   function renderGderDialog(state) {

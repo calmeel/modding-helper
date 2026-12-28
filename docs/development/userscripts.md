@@ -39,6 +39,14 @@ source files in execution order and combines them into one shared scope inside
 an immediately invoked function. Add new fragments to that list as needed;
 `userscripts/src/main.js` starts the script after its dependencies are initialized.
 
+The default build and `check:userscript` use the distribution configuration, which
+omits the experimental mapper tag highlighting implementation and includes a no-op
+`mountMapperTagHighlights()` for the shared UI lifecycle. Tag checking, dialogs,
+and genre/language setting indicators remain enabled. For in-memory tests, use
+`assembleUserscript({ includeMapperTagHighlights: true })` to include highlights.
+The source browser smoke test uses this option; distribution browser tests verify
+that mapper tags retain their original appearance.
+
 - `userscripts/src/header.txt`: userscript metadata, including the userscript version.
 - `userscripts/src/common.js`: settings and language helpers.
 - `userscripts/src/transfer.js`: expired transfer cleanup and the Web app DOM bridge.
@@ -92,8 +100,9 @@ Japanese/English labels, and desktop/mobile layouts. It does not contact the liv
 osu! site or install a script into the user's browser profile.
 
 `userscripts/build.cjs` exports `assembleUserscript()`, which reads current
-fragments, combines them in the same order and scope as the distribution, validates
-JavaScript syntax, and returns the script string. Importing the module or calling
+fragments, combines them in the same order and scope as the distribution with the
+selected highlighting option, validates JavaScript syntax, and returns the script
+string. Importing the module or calling
 this function does not write files. The browser test injects that string directly
 through the browser debugger; no assembled `.user.js` is saved. Source mode works
 with a missing or stale distributed file and is the default for direct invocation

@@ -92,7 +92,7 @@ async function run() {
   report.checkpoint('browser/startup');
   script = distributed
     ? fs.readFileSync(path.join(root, 'userscripts/modding-helper.user.js'), 'utf8')
-    : assembleUserscript();
+    : assembleUserscript({ includeMapperTagHighlights: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -136,6 +136,12 @@ async function run() {
     ${script}
     true`);
   await settled('error');
+  assert.equal(await evaluate(`document.querySelector('#mapper-row a').classList.contains('mh-gder-tag')`), !distributed);
+  assert.equal(await evaluate(`!!document.getElementById('modding-helper-mapper-tag-style')`), !distributed);
+  if (distributed) {
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('#mapper-row a')).color`), 'rgb(164, 222, 245)');
+    assert.equal(await evaluate(`document.querySelector('#mapper-row a').getAttribute('title')`), null);
+  }
   report.checkpoint('userscript/dialog');
   assert.equal(await evaluate(`${button}.parentElement.parentElement.id`), 'mapper-row');
   assert.equal(await evaluate(`${button}.querySelector('svg circle').getAttribute('r')`), '9');

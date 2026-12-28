@@ -2750,6 +2750,35 @@ const GDER_TAG_RULES = [
     }
   },
   {
+    "userId": 6506484,
+    "username": "duski",
+    "diffNamePrefixes": [
+      "duski's"
+    ],
+    "guestOnly": {
+      "required": {
+        "text": "duski",
+        "tags": [
+          "duski"
+        ]
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    },
+    "hostOrGuest": {
+      "required": {
+        "text": "",
+        "tags": []
+      },
+      "optional": {
+        "text": "",
+        "tags": []
+      }
+    }
+  },
+  {
     "userId": 4689256,
     "username": "eae",
     "diffNamePrefixes": [
