@@ -269,6 +269,8 @@ function detectClientDoubleBarlines(events, client, redLines) {
       if (first.sectionIndex === second.sectionIndex) continue;
 
       const key = [
+        getBarlineEventSourceKey(first, redLines),
+        getBarlineEventSourceKey(second, redLines),
         normalizeBarlineIssueTime(first.time),
         normalizeBarlineIssueTime(second.time)
       ].join("|");
@@ -375,55 +377,77 @@ function mergeDoubleBarlineClientIssues(issues) {
     if (issue.reason && issue.reason !== "manual") sourcesWithSpecificReasons.add(key);
   }
 
-  const merged = mergeBarlineClientIssues(
-    issues.map(issue => {
-      const occursInBothClients = clientsBySource.get(getDoubleBarlineSourcePairKey(issue)).size === 2;
-      return {
-        ...issue,
-        // Preserve the shared scope even when precise times require separate rows.
-        occursInBothClients,
-        level: occursInBothClients ? "error" : issue.level ?? "none",
-        reason: occursInBothClients && !sourcesWithSpecificReasons.has(getDoubleBarlineSourcePairKey(issue))
-          ? "shared-generation" : issue.reason
-      };
-    }),
-    issue => [
-      getDoubleBarlineSourcePairKey(issue),
-      issue.reason,
-      issue.count,
-      normalizeBarlineIssueTime(issue.barlineTime),
-      normalizeBarlineIssueTime(issue.redLineTime)
-    ].join("|")
-  );
-  return deduplicateDoubleBarlineClientIssues(merged);
+  const matched = issues.map(issue => {
+    const occursInBothClients = clientsBySource.get(getDoubleBarlineSourcePairKey(issue)).size === 2;
+    return {
+      ...issue,
+      // Preserve the shared scope even when precise times require separate rows.
+      occursInBothClients,
+      level: occursInBothClients ? "error" : issue.level ?? "none",
+      reason: occursInBothClients && !sourcesWithSpecificReasons.has(getDoubleBarlineSourcePairKey(issue))
+        ? "shared-generation" : issue.reason
+    };
+  });
+  const consolidated = deduplicateDoubleBarlineClientIssues(matched);
+  const displayGroups = new Map();
+  for (const issue of consolidated) {
+    const key = getDoubleBarlineDisplayKey(issue);
+    if (!displayGroups.has(key)) displayGroups.set(key, []);
+    displayGroups.get(key).push(issue);
+  }
+  return mergeBarlineClientIssues(consolidated, issue => {
+    const key = getDoubleBarlineDisplayKey(issue);
+    const peer = displayGroups.get(key).find(other => other.clients[0] !== issue.clients[0]);
+    const sharesSource = peer && issue.sourceKeys.some(source => peer.sourceKeys.includes(source));
+    return sharesSource ? key : `${key}|${issue.clients[0]}`;
+  });
+}
+
+function getDoubleBarlineDisplayKey(issue) {
+  return [
+    normalizeBarlineIssueTime(issue.barlineTime),
+    normalizeBarlineIssueTime(issue.redLineTime),
+    issue.count,
+    issue.reason,
+    issue.firstBarlineSpeed,
+    issue.secondBarlineSpeed,
+    issue.delta
+  ].join("|");
 }
 
 function deduplicateDoubleBarlineClientIssues(issues) {
-  // Prefer a row that retains shared-client scope over an identical unmatched pair.
-  const preferred = issues.slice().sort((a, b) =>
-    b.clients.length - a.clients.length ||
-    Number(!!b.occursInBothClients) - Number(!!a.occursInBothClients) ||
-    Number(b.level === "error") - Number(a.level === "error")
-  );
-  const seen = new Set();
-  const retained = new Set();
-  for (const issue of preferred) {
-    const reason = ["manual", "shared-generation"].includes(issue.reason) ? "generic" : issue.reason;
-    const keys = issue.clients.map(client => [
-      client,
-      normalizeBarlineIssueTime(issue.barlineTime),
-      normalizeBarlineIssueTime(issue.redLineTime),
-      issue.clientCounts?.[client] ?? issue.count,
-      reason,
-      issue.firstBarlineSpeed,
-      issue.secondBarlineSpeed,
-      issue.delta
-    ].join("|"));
-    if (keys.every(key => seen.has(key))) continue;
-    retained.add(issue);
-    keys.forEach(key => seen.add(key));
+  const groups = new Map();
+  for (const issue of issues) {
+    for (const client of issue.clients) {
+      const count = issue.clientCounts?.[client] ?? issue.count;
+      const key = [client, normalizeBarlineIssueTime(issue.barlineTime),
+        normalizeBarlineIssueTime(issue.redLineTime), count].join("|");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ ...issue, clients: [client], count, clientCounts: { [client]: count } });
+    }
   }
-  return issues.filter(issue => retained.has(issue));
+  const result = [];
+  for (const group of groups.values()) {
+    const specific = group.filter(issue => issue.reason &&
+      !["manual", "shared-generation"].includes(issue.reason));
+    // Keep individual explanations, but carry shared scope from every pair at
+    // this client's displayed times and count, including generic pairs.
+    const candidates = specific.length ? specific : group.slice().sort((a, b) =>
+      Number(b.reason === "shared-generation") - Number(a.reason === "shared-generation") ||
+      Number(!!b.occursInBothClients) - Number(!!a.occursInBothClients)
+    ).slice(0, 1);
+    const occursInBothClients = group.some(issue => issue.occursInBothClients);
+    const sourceKeys = [...new Set(group.map(issue => getDoubleBarlineSourcePairKey(issue)))];
+    const seen = new Set();
+    for (const issue of candidates) {
+      const key = getDoubleBarlineDisplayKey(issue);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({ ...issue, sourceKeys, occursInBothClients,
+        level: occursInBothClients ? "error" : issue.level });
+    }
+  }
+  return result;
 }
 
 function classifyStableOnlyDoubleBarline(issue, timelines) {

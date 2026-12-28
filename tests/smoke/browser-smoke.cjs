@@ -349,8 +349,8 @@ async function run() {
         const previous = output.innerHTML;
         const t = key => window.i18n.${language.toLowerCase()}[key] || key;
         const result = runBarlineCheck(
-          '[TimingPoints]\\n-1000,500,4,1,0,80,1,0\\n1000,500,4,1,0,80,1,0\\n' +
-          '[HitObjects]\\n256,192,5000,1,0', 'different-reasons.osu');
+          '[TimingPoints]\\n-1999.8,1500,4,1,0,80,1,0\\n1000,750,4,1,0,80,1,0\\n' +
+          '4000.00000001,500,4,1,0,80,1,0\\n[HitObjects]\\n256,192,10000,1,0', 'hidden-common-pair.osu');
         setResultHtml(output, formatMultipleBarlineResults([result], t));
         const rows = Array.from(output.querySelectorAll('.result-error'));
         const bugNote = t('barlineNegativeStartDoubleMessage').replace('{message}', '');
@@ -358,6 +358,7 @@ async function run() {
         const actual = {
           clients: result.doubleBarlines.map(issue => issue.clients.join()),
           reasons: result.doubleBarlines.map(issue => issue.reason),
+          counts: result.doubleBarlines.map(issue => issue.count),
           both: result.doubleBarlines.map(issue => issue.occursInBothClients),
           bugNotes: rows.map(row => row.textContent.includes(bugNote)),
           overlapNotes: rows.map(row => row.textContent.includes(overlapNote)),
@@ -369,6 +370,7 @@ async function run() {
       })()`);
       assert.deepEqual(splitReasons.clients, ['stable', 'lazer']);
       assert.deepEqual(splitReasons.reasons, ['stable-initial-overshoot', 'lazer-boundary']);
+      assert.deepEqual(splitReasons.counts, [3, 2]);
       assert.deepEqual(splitReasons.both, [true, true]);
       assert.deepEqual(splitReasons.bugNotes, [true, false]);
       assert.deepEqual(splitReasons.overlapNotes, [true, true]);

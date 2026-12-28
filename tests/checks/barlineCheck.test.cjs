@@ -33,6 +33,64 @@ test('negative barline timestamps preserve signs and fractional details while ze
 });
 
 for (const lang of ['ja', 'en']) {
+  test(`${lang} hidden common pairs promote individual reasons without duplicate display rows`, () => {
+    const scope = runtime(lang);
+    const text = '[TimingPoints]\n-1999.8,1500,4,1,0,80,1,0\n' +
+      '1000,750,4,1,0,80,1,0\n4000.00000001,500,4,1,0,80,1,0\n' +
+      '[HitObjects]\n256,192,10000,1,0';
+    const timeline = scope.buildBarlineTimelines(text);
+    const candidates = scope.detectClientDoubleBarlines(timeline.stable.events, 'stable', timeline.redLines);
+    assert.equal(candidates.length, 3);
+    assert.equal(new Set(candidates.map(issue => issue.sourceKey)).size, 3);
+    assert.ok(candidates.some(issue => issue.sourceKey === '1:1|2:0'));
+    const result = scope.runBarlineCheck(text, 'hidden-common-pair.osu');
+    assert.equal(result.doubleBarlines.length, 2);
+    const [stable, lazer] = result.doubleBarlines;
+    assert.equal(stable.clients.join(), 'stable');
+    assert.equal(lazer.clients.join(), 'lazer');
+    assert.equal(stable.reason, 'stable-initial-overshoot');
+    assert.equal(lazer.reason, 'lazer-boundary');
+    assert.equal(stable.count, 3);
+    assert.equal(lazer.count, 2);
+    assert.ok(stable.sourceKeys.includes('1:1|2:0'));
+    assert.ok(lazer.sourceKeys.includes('1:1|2:0'));
+    assert.ok(result.doubleBarlines.every(issue => issue.level === 'error' && issue.occursInBothClients));
+    const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every(row => row.startsWith('<span class="result-error">')));
+    const bugNote = scope.t('barlineNegativeStartDoubleMessage').replace('{message}', '');
+    assert.ok(rows[0].includes(bugNote));
+    assert.ok(!rows[1].includes(bugNote));
+    for (const [index, row] of rows.entries()) {
+      const message = scope.t('barlineExactOverlapMessage').replace('{message}',
+        scope.t('barlineSameTimeMultiple').replace('{count}', index === 0 ? '3' : '2').replace(/[。.]$/, ''));
+      assert.ok(row.includes(message.replace(/[。.]$/, '')));
+    }
+    assert.equal(scope.getBarlineIssueLevel([result]), 'error');
+    assert.ok(!scope.formatMultipleBarlineResults([result], scope.t).includes(scope.t('barlineSingleClientNotice')));
+  });
+
+  test(`${lang} shared scope does not spread to a different interval or count`, () => {
+    const scope = runtime(lang);
+    const result = scope.runBarlineCheck(
+      '[TimingPoints]\n-2000.2,1500,4,1,0,80,1,0\n' +
+      '1000,749.9999999999999,4,1,0,80,1,0\n4000,500,4,1,0,80,1,0\n' +
+      '[HitObjects]\n256,192,10000,1,0', 'distinct-interval.osu');
+    assert.equal(result.doubleBarlines.length, 3);
+    const [onlyStable, sharedStable, sharedLazer] = result.doubleBarlines;
+    assert.equal(onlyStable.barlineTime, 3999);
+    assert.equal(onlyStable.redLineTime, 3999);
+    assert.equal(onlyStable.count, 2);
+    assert.equal(onlyStable.level, 'warn');
+    assert.equal(onlyStable.occursInBothClients, false);
+    assert.equal(sharedStable.count, 3);
+    assert.equal(sharedStable.redLineTime, 4000);
+    assert.equal(sharedStable.reason, 'stable-initial-overshoot');
+    assert.equal(sharedLazer.reason, 'lazer-boundary');
+    assert.ok([sharedStable, sharedLazer].every(issue => issue.level === 'error' && issue.occursInBothClients));
+    assert.ok(scope.formatMultipleBarlineResults([result], scope.t).includes(scope.t('barlineSingleClientNotice')));
+  });
+
   test(`${lang} different simultaneous barline counts keep two red client rows without duplicate lazer output`, () => {
     const scope = runtime(lang);
     for (const stableCount of [2, 3]) {
@@ -328,6 +386,21 @@ test('one-client and unrelated nearby pairs do not become errors', () => {
     }
     assert.equal(scope.getBarlineIssueLevel([result]), 'none');
   }
+});
+
+test('identical displayed times and reasons do not merge unrelated generation sources', () => {
+  const scope = runtime();
+  const redLines = Array.from({ length: 4 }, () => ({ time: 1000, beatLength: 500, meter: 4 }));
+  const events = [0, 1, 2, 3].map(sectionIndex => ({ time: 1000, rawTime: 1000, sectionIndex }));
+  const issues = [
+    ...scope.detectClientDoubleBarlines(events.slice(0, 2), 'stable', redLines),
+    ...scope.detectClientDoubleBarlines(events.slice(2), 'lazer', redLines)
+  ].map(issue => ({ ...issue, reason: 'manual', level: 'error' }));
+  const result = scope.mergeDoubleBarlineClientIssues(issues);
+  assert.equal(result.length, 2);
+  assert.equal(result[0].clients.join(), 'stable');
+  assert.equal(result[1].clients.join(), 'lazer');
+  assert.ok(result.every(issue => !issue.occursInBothClients));
 });
 
 test('different measures within the same sections do not match after truncation', () => {
