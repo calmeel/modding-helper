@@ -63,7 +63,7 @@ function formatBarlineDoubleBarlineLines(result, t) {
       2,
       ...Object.values(item.clientCounts ?? {})
     );
-    const message = isSameTime
+    let message = isSameTime
       ? t("barlineSameTimeMultiple")
           .replace("{count}", String(count))
       : t("barlineCloseMultiple")
@@ -73,6 +73,9 @@ function formatBarlineDoubleBarlineLines(result, t) {
               Math.abs(item.redLineTime - item.barlineTime), t
             )
           );
+    if (item.barlineTime === item.redLineTime) {
+      message = t("barlineExactOverlapMessage").replace("{message}", message.replace(/[。.]$/, ""));
+    }
     const detailedMessage = item.reason === "stable-initial-overshoot"
       ? t("barlineNegativeStartDoubleMessage").replace("{message}", message.replace(/[。.]$/, ""))
       : message;

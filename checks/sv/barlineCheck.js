@@ -66,17 +66,13 @@ function detectBarlineIssues(
     )
   ];
 
-  const doubleBarlines = mergeDoubleBarlineClientIssues(
-    perClient.flatMap(result => result.doubleBarlines)
-  ).map(issue => classifyStableOnlyDoubleBarline(issue, timelines))
-    .map(issue => classifyLazerOnlyDoubleBarline(
-      issue, timelines, greenLines, sliderMultiplier
-    ));
+  const doubleBarlines = perClient.flatMap(result => result.doubleBarlines)
+    .map(issue => classifyClientDoubleBarline(issue, timelines, greenLines, sliderMultiplier));
 
   return {
-    doubleBarlines: completeDoubleBarlineClientIssues(
+    doubleBarlines: mergeDoubleBarlineClientIssues(completeDoubleBarlineClientIssues(
       doubleBarlines, timelines, greenLines, sliderMultiplier
-    ).map(issue => classifyRemainingSingleClientDoubleBarline(issue, timelines)),
+    )),
     negativeStartBarlineWarnings:
       detectNegativeStartBarlineWarnings(timelines),
     detachedBarlines: mergeBarlineClientIssues(
@@ -308,26 +304,29 @@ function createDoubleBarlineIssue(first, second, events, client, redLines) {
     sectionIndices: [first.sectionIndex, second.sectionIndex],
     includesInitialCandidate:
       first.source === "initial-candidate" || second.source === "initial-candidate",
-    comparisonTimes: [first, second].map(event => {
-      const roundedTime = Math.round(event.rawTime);
-      // Match lazer's integer correction without changing displayed times.
-      return Math.abs(event.rawTime - roundedTime) <= BARLINE_ISSUE_TIME_EPSILON
-        ? roundedTime
-        : Math.trunc(event.rawTime);
-    }),
     sourceKey: [first, second].map(event => getBarlineEventSourceKey(event, redLines)).join("|"),
     clients: [client],
     clientCounts: { [client]: count }
   };
 }
 
+function classifyClientDoubleBarline(issue, timelines, greenLines, sliderMultiplier) {
+  const classified = classifyLazerOnlyDoubleBarline(
+    classifyStableOnlyDoubleBarline(issue, timelines), timelines, greenLines, sliderMultiplier
+  );
+  return classifyRemainingSingleClientDoubleBarline(classified, timelines);
+}
+
+function getDoubleBarlineSourcePairKey(issue) {
+  return issue.sourceKey.split("|").sort().join("|");
+}
+
 function completeDoubleBarlineClientIssues(issues, timelines, greenLines, sliderMultiplier) {
   const completed = issues.map(issue => ({ ...issue }));
-  const pairKey = sourceKey => sourceKey.split("|").sort().join("|");
   const existingPairs = new Map();
   for (const issue of completed) {
     if (issue.clients.length === 1) {
-      existingPairs.set(`${issue.clients[0]}|${pairKey(issue.sourceKey)}`, issue);
+      existingPairs.set(`${issue.clients[0]}|${getDoubleBarlineSourcePairKey(issue)}`, issue);
     }
   }
 
@@ -336,7 +335,7 @@ function completeDoubleBarlineClientIssues(issues, timelines, greenLines, slider
     // Known initial-candidate bugs and omit-boundary cases retain their handling.
     if (issue.reason !== "manual" || issue.occursInBothClients || issue.clients.length !== 1) continue;
     const client = issue.clients[0] === "stable" ? "lazer" : "stable";
-    const key = `${client}|${pairKey(issue.sourceKey)}`;
+    const key = `${client}|${getDoubleBarlineSourcePairKey(issue)}`;
     let counterpart = existingPairs.get(key);
     if (!counterpart) {
       if (!eventsByClient.has(client)) {
@@ -351,8 +350,7 @@ function completeDoubleBarlineClientIssues(issues, timelines, greenLines, slider
       if (pair.some(event => !event)) continue;
       pair.sort((a, b) => a.time - b.time || a.sectionIndex - b.sectionIndex);
       counterpart = createDoubleBarlineIssue(pair[0], pair[1], events, client, timelines.redLines);
-      counterpart = classifyStableOnlyDoubleBarline(counterpart, timelines);
-      counterpart = classifyLazerOnlyDoubleBarline(counterpart, timelines, greenLines, sliderMultiplier);
+      counterpart = classifyClientDoubleBarline(counterpart, timelines, greenLines, sliderMultiplier);
     }
     if (counterpart.reason !== "manual") continue;
 
@@ -368,32 +366,64 @@ function completeDoubleBarlineClientIssues(issues, timelines, greenLines, slider
 
 function mergeDoubleBarlineClientIssues(issues) {
   const clientsBySource = new Map();
-  const sourceKey = issue => [
-    issue.sourceKey,
-    ...issue.comparisonTimes
-  ].join("|");
+  const sourcesWithSpecificReasons = new Set();
 
   for (const issue of issues) {
-    const key = sourceKey(issue);
+    const key = getDoubleBarlineSourcePairKey(issue);
     if (!clientsBySource.has(key)) clientsBySource.set(key, new Set());
     for (const client of issue.clients) clientsBySource.get(key).add(client);
+    if (issue.reason && issue.reason !== "manual") sourcesWithSpecificReasons.add(key);
   }
 
-  return mergeBarlineClientIssues(
+  const merged = mergeBarlineClientIssues(
     issues.map(issue => {
-      const occursInBothClients = clientsBySource.get(sourceKey(issue)).size === 2;
+      const occursInBothClients = clientsBySource.get(getDoubleBarlineSourcePairKey(issue)).size === 2;
       return {
         ...issue,
         // Preserve the shared scope even when precise times require separate rows.
         occursInBothClients,
-        level: occursInBothClients ? "error" : "none"
+        level: occursInBothClients ? "error" : issue.level ?? "none",
+        reason: occursInBothClients && !sourcesWithSpecificReasons.has(getDoubleBarlineSourcePairKey(issue))
+          ? "shared-generation" : issue.reason
       };
     }),
     issue => [
+      getDoubleBarlineSourcePairKey(issue),
+      issue.reason,
+      issue.count,
       normalizeBarlineIssueTime(issue.barlineTime),
       normalizeBarlineIssueTime(issue.redLineTime)
     ].join("|")
   );
+  return deduplicateDoubleBarlineClientIssues(merged);
+}
+
+function deduplicateDoubleBarlineClientIssues(issues) {
+  // Prefer a row that retains shared-client scope over an identical unmatched pair.
+  const preferred = issues.slice().sort((a, b) =>
+    b.clients.length - a.clients.length ||
+    Number(!!b.occursInBothClients) - Number(!!a.occursInBothClients) ||
+    Number(b.level === "error") - Number(a.level === "error")
+  );
+  const seen = new Set();
+  const retained = new Set();
+  for (const issue of preferred) {
+    const reason = ["manual", "shared-generation"].includes(issue.reason) ? "generic" : issue.reason;
+    const keys = issue.clients.map(client => [
+      client,
+      normalizeBarlineIssueTime(issue.barlineTime),
+      normalizeBarlineIssueTime(issue.redLineTime),
+      issue.clientCounts?.[client] ?? issue.count,
+      reason,
+      issue.firstBarlineSpeed,
+      issue.secondBarlineSpeed,
+      issue.delta
+    ].join("|"));
+    if (keys.every(key => seen.has(key))) continue;
+    retained.add(issue);
+    keys.forEach(key => seen.add(key));
+  }
+  return issues.filter(issue => retained.has(issue));
 }
 
 function classifyStableOnlyDoubleBarline(issue, timelines) {

@@ -33,6 +33,123 @@ test('negative barline timestamps preserve signs and fractional details while ze
 });
 
 for (const lang of ['ja', 'en']) {
+  test(`${lang} different simultaneous barline counts keep two red client rows without duplicate lazer output`, () => {
+    const scope = runtime(lang);
+    for (const stableCount of [2, 3]) {
+      const repeatedRedLines = Array.from({ length: stableCount }, (_, index) =>
+        `1000,${index % 2 === 0 ? 250 : 500},4,1,0,80,1,0`).join('\n');
+      const result = scope.runBarlineCheck(
+        `[TimingPoints]\n0,250,4,1,0,80,1,0\n${repeatedRedLines}\n` +
+        '[HitObjects]\n256,192,5000,1,0', 'different-counts.osu');
+      assert.equal(result.doubleBarlines.length, 2);
+      for (const [index, issue] of result.doubleBarlines.entries()) {
+        const client = index === 0 ? 'stable' : 'lazer';
+        const count = stableCount + index;
+        assert.equal(issue.clients.join(), client);
+        assert.equal(issue.count, count);
+        assert.equal(issue.clientCounts[client], count);
+        assert.equal(Object.keys(issue.clientCounts).length, 1);
+        assert.equal(issue.barlineTime, 1000);
+        assert.equal(issue.redLineTime, 1000);
+        assert.equal(issue.reason, 'shared-generation');
+        assert.equal(issue.occursInBothClients, true);
+        assert.equal(issue.level, 'error');
+      }
+      const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+      assert.equal(rows.length, 2);
+      assert.equal(rows.filter(row => row.includes('[osu!lazer]')).length, 1);
+      for (const [index, row] of rows.entries()) {
+        const expected = scope.t('barlineExactOverlapMessage').replace('{message}',
+          scope.t('barlineSameTimeMultiple').replace('{count}', String(stableCount + index)).replace(/[。.]$/, ''));
+        assert.ok(row.endsWith(`${expected}</span>`));
+        assert.match(row, /^<span class="result-error">/);
+      }
+      assert.equal(scope.getBarlineIssueLevel([result]), 'error');
+      assert.ok(!scope.formatMultipleBarlineResults([result], scope.t).includes(scope.t('barlineSingleClientNotice')));
+    }
+  });
+
+  test(`${lang} exact overlap is annotated on both clients regardless of shared scope`, () => {
+    const scope = runtime(lang);
+    const note = scope.t('barlineExactOverlapMessage').replace('{message}', '').replace(/[。.]$/, '');
+    const expectedMessage = scope.t('barlineExactOverlapMessage').replace('{message}',
+      scope.t('barlineSameTimeMultiple').replace('{count}', '2').replace(/[。.]$/, ''));
+    for (const [timing, expectedRows, annotatedRows] of [
+      ['0,499.999999995,4,1,0,80,1,0\n199999.999999,500,4,1,0,80,1,0', 1, 1],
+      ['0,249.875,4,1,0,80,1,0\n999.75,500,4,1,0,80,1,0', 2, 1],
+      ['-1000,500,4,1,0,80,1,0\n1000,500,4,1,0,80,1,0', 2, 2],
+      ['0,500,4,1,0,80,1,0\n2000,500,4,1,0,80,1,0', 1, 1],
+      ['0,249.875,4,1,0,80,1,0\n1000.75,500,4,1,0,80,1,0', 2, 0]
+    ]) {
+      const result = scope.runBarlineCheck(
+        `[TimingPoints]\n${timing}\n[HitObjects]\n256,192,210000,1,0`, 'overlap.osu');
+      const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+      assert.equal(rows.length, expectedRows);
+      assert.equal(rows.filter(row => row.includes(note)).length, annotatedRows);
+      for (const [index, row] of rows.entries()) {
+        const issue = result.doubleBarlines[index];
+        if (row.includes(note)) {
+          assert.equal(issue.gap, 0);
+          assert.ok(row.includes(expectedMessage.replace(/[。.]$/, '')));
+          assert.ok(row.startsWith(`<span class="result-${issue.level}">`));
+        }
+      }
+    }
+  });
+
+  test(`${lang} different reasons at the same time keep separate red rows and stable annotations`, () => {
+    const scope = runtime(lang);
+    const result = scope.runBarlineCheck(
+      '[TimingPoints]\n-1000,500,4,1,0,80,1,0\n1000,500,4,1,0,80,1,0\n' +
+      '[HitObjects]\n256,192,5000,1,0', 'different-reasons.osu');
+    assert.equal(result.doubleBarlines.length, 2);
+    const [stable, lazer] = result.doubleBarlines;
+    assert.equal(stable.clients.join(), 'stable');
+    assert.equal(lazer.clients.join(), 'lazer');
+    assert.equal(stable.reason, 'stable-initial-overshoot');
+    assert.equal(lazer.reason, 'lazer-boundary');
+    for (const issue of [stable, lazer]) {
+      assert.equal(issue.barlineTime, 1000);
+      assert.equal(issue.redLineTime, 1000);
+      assert.equal(issue.occursInBothClients, true);
+      assert.equal(issue.level, 'error');
+    }
+    const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+    const bugAnnotation = scope.t('barlineNegativeStartDoubleMessage').replace('{message}', '');
+    const overlapAnnotation = scope.t('barlineExactOverlapMessage').replace('{message}', '').replace(/[。.]$/, '');
+    assert.ok(rows[0].includes(bugAnnotation));
+    assert.ok(rows[0].includes(overlapAnnotation));
+    assert.ok(!rows[1].includes(bugAnnotation));
+    assert.ok(rows[1].includes(overlapAnnotation));
+    assert.ok(rows.every(row => row.startsWith('<span class="result-error">')));
+    assert.equal(scope.getBarlineIssueLevel([result]), 'error');
+    assert.ok(!scope.formatMultipleBarlineResults([result], scope.t).includes(scope.t('barlineSingleClientNotice')));
+  });
+
+  test(`${lang} Hyouryuu Hyourei pairs share a reason and retain each client's times`, () => {
+    const scope = runtime(lang);
+    const result = scope.runBarlineCheck(
+      '[TimingPoints]\n-16,243.90243902439,4,1,0,5,1,0\n' +
+      '132667,254.237288135593,4,1,0,80,1,0\n133684,265.486725663717,4,1,0,80,1,0\n' +
+      '[HitObjects]\n256,192,140000,1,0', '[test].osu');
+    assert.equal(result.doubleBarlines.length, 4);
+    for (const [index, issue] of result.doubleBarlines.entries()) {
+      assert.equal(issue.clients.join(), index % 2 === 0 ? 'stable' : 'lazer');
+      assert.equal(issue.reason, 'shared-generation');
+      assert.equal(issue.level, 'error');
+      assert.equal(issue.occursInBothClients, true);
+    }
+    assert.equal(result.doubleBarlines[0].gap, 1);
+    assert.ok(Math.abs(result.doubleBarlines[1].gap - 0.07317073171725497) < 1e-7);
+    assert.equal(result.doubleBarlines[2].gap, 1);
+    assert.ok(Math.abs(result.doubleBarlines[3].gap - 0.05084745763451792) < 1e-7);
+    const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
+    assert.equal(rows.length, 4);
+    assert.ok(rows.every(row => row.startsWith('<span class="result-error">')));
+    assert.ok(rows[1].includes('(+0.927 ms)'));
+    assert.ok(rows[3].includes('(+0.949 ms)'));
+  });
+
   test(`${lang} other stable-only and lazer-only cases use red rows and error tab indicators`, () => {
     const scope = runtime(lang);
     for (const [client, timing, start, end] of [
@@ -131,6 +248,8 @@ test('exactly matching double barlines retain the combined row', () => {
   const result = scope.runBarlineCheck(beatmap(61207, 0), 'test.osu');
   assert.equal(result.doubleBarlines.length, 1);
   assert.equal(result.doubleBarlines[0].clients.join(), 'stable,lazer');
+  assert.equal(result.doubleBarlines[0].reason, 'shared-generation');
+  assert.equal(result.doubleBarlines[0].occursInBothClients, true);
   assert.match(scope.formatBarlineDoubleBarlineLines(result, scope.t)[0], /class="result-error"/);
   assert.equal(scope.getBarlineIssueLevel([result]), 'error');
 });
@@ -218,7 +337,7 @@ for (const lang of ['ja', 'en']) {
   });
 }
 
-test('integer correction does not extend to times outside floating-point tolerance', () => {
+test('matching generation sources retain distinct times outside integer correction tolerance', () => {
   const scope = runtime();
   const redLines = [
     { time: 0, beatLength: 1000, meter: 1 },
@@ -234,7 +353,9 @@ test('integer correction does not extend to times outside floating-point toleran
     ], 'lazer', redLines)
   ]);
   assert.equal(issues.length, 2);
-  assert.ok(issues.every(issue => issue.level === 'none'));
+  assert.ok(issues.every(issue => issue.level === 'error' && issue.reason === 'shared-generation'));
+  assert.equal(issues[0].barlineTime, 999);
+  assert.equal(issues[1].barlineTime, 1000);
 });
 
 function omitBoundaryMap(secondBeatLength = '266.666666666667', greens = '', endTime = 98140) {
@@ -246,7 +367,7 @@ function omitBoundaryMap(secondBeatLength = '266.666666666667', greens = '', end
 }
 
 for (const lang of ['ja', 'en']) {
-  test(`${lang} lazer boundary duplicate warns with only the generation message`, () => {
+  test(`${lang} lazer boundary duplicate keeps its warning and adds the exact-overlap annotation`, () => {
     const scope = runtime(lang);
     const result = scope.runBarlineCheck(
       '[TimingPoints]\n0,500,4,1,0,80,1,0\n2000,500,4,1,0,80,1,0\n' +
@@ -254,7 +375,9 @@ for (const lang of ['ja', 'en']) {
     const issue = result.doubleBarlines[0];
     assert.equal(issue.reason, 'lazer-boundary');
     const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
-    assert.ok(row.endsWith(`${scope.t('barlineSameTimeMultiple').replace('{count}', '2')}</span>`));
+    const message = scope.t('barlineExactOverlapMessage').replace('{message}',
+      scope.t('barlineSameTimeMultiple').replace('{count}', '2').replace(/[。.]$/, ''));
+    assert.ok(row.endsWith(`${message}</span>`));
     assert.match(row, /^<span class="result-warn">/);
     assert.equal(scope.getBarlineIssueLevel([result]), 'warn');
   });
@@ -304,9 +427,12 @@ for (const lang of ['ja', 'en']) {
       assert.equal(issues[0].level, 'error');
       const row = scope.formatBarlineDoubleBarlineLines({ doubleBarlines: issues }, scope.t)[0];
       assert.match(row, /^<span class="result-error">/);
-      const message = issues[0].gap === 0
+      let message = issues[0].gap === 0
         ? scope.t('barlineSameTimeMultiple').replace('{count}', '2')
         : scope.t('barlineCloseMultiple').replace('{gap}', '1');
+      if (issues[0].gap === 0) {
+        message = scope.t('barlineExactOverlapMessage').replace('{message}', message.replace(/[。.]$/, ''));
+      }
       assert.ok(row.endsWith(`${message}</span>`));
       assert.equal(scope.getBarlineIssueLevel([{ doubleBarlines: issues }]), 'error');
     }
@@ -512,9 +638,12 @@ for (const lang of ['ja', 'en']) {
         assert.equal(result.doubleBarlines.length, 1);
         assert.equal(result.doubleBarlines[0].reason, 'stable-initial-overshoot');
         const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
-        const message = gap === 0
+        let message = gap === 0
           ? scope.t('barlineSameTimeMultiple').replace('{count}', '2')
           : scope.t('barlineCloseMultiple').replace('{gap}', String(gap));
+        if (gap === 0) {
+          message = scope.t('barlineExactOverlapMessage').replace('{message}', message.replace(/[。.]$/, ''));
+        }
         const expected = annotation.replace('{message}', message.replace(/[。.]$/, ''));
         assert.ok(row.endsWith(`${expected}</span>`));
         if (lang === 'ja') {
@@ -558,6 +687,7 @@ for (const lang of ['ja', 'en']) {
         assert.equal(issue.redLineTime, times[index][1]);
         assert.ok(Math.abs(issue.gap - gaps[index]) < 1e-7);
         assert.equal(issue.occursInBothClients, true);
+        assert.equal(issue.reason, 'shared-generation');
         assert.equal(issue.level, 'error');
       });
       for (const row of scope.formatBarlineDoubleBarlineLines(result, scope.t)) {

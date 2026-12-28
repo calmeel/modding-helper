@@ -344,6 +344,65 @@ async function run() {
       })()`);
       assert.ok(negativeOutput.visible);
       assert.ok(negativeOutput.text.includes('-00:00:010 -> -00:00:009'));
+      const splitReasons = await evaluate(`(() => {
+        const output = document.getElementById('barlineOutput');
+        const previous = output.innerHTML;
+        const t = key => window.i18n.${language.toLowerCase()}[key] || key;
+        const result = runBarlineCheck(
+          '[TimingPoints]\\n-1000,500,4,1,0,80,1,0\\n1000,500,4,1,0,80,1,0\\n' +
+          '[HitObjects]\\n256,192,5000,1,0', 'different-reasons.osu');
+        setResultHtml(output, formatMultipleBarlineResults([result], t));
+        const rows = Array.from(output.querySelectorAll('.result-error'));
+        const bugNote = t('barlineNegativeStartDoubleMessage').replace('{message}', '');
+        const overlapNote = t('barlineExactOverlapMessage').replace('{message}', '').replace(/[。.]$/, '');
+        const actual = {
+          clients: result.doubleBarlines.map(issue => issue.clients.join()),
+          reasons: result.doubleBarlines.map(issue => issue.reason),
+          both: result.doubleBarlines.map(issue => issue.occursInBothClients),
+          bugNotes: rows.map(row => row.textContent.includes(bugNote)),
+          overlapNotes: rows.map(row => row.textContent.includes(overlapNote)),
+          positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left),
+          notices: output.querySelectorAll('.result-note').length
+        };
+        output.innerHTML = previous;
+        return actual;
+      })()`);
+      assert.deepEqual(splitReasons.clients, ['stable', 'lazer']);
+      assert.deepEqual(splitReasons.reasons, ['stable-initial-overshoot', 'lazer-boundary']);
+      assert.deepEqual(splitReasons.both, [true, true]);
+      assert.deepEqual(splitReasons.bugNotes, [true, false]);
+      assert.deepEqual(splitReasons.overlapNotes, [true, true]);
+      assert.equal(splitReasons.notices, 0);
+      assert.ok(Math.abs(splitReasons.positions[0] - splitReasons.positions[1]) < 0.1);
+      const splitCounts = await evaluate(`(() => {
+        const output = document.getElementById('barlineOutput');
+        const previous = output.innerHTML;
+        const t = key => window.i18n.${language.toLowerCase()}[key] || key;
+        const result = runBarlineCheck(
+          '[TimingPoints]\\n0,250,4,1,0,80,1,0\\n1000,250,4,1,0,80,1,0\\n' +
+          '1000,500,4,1,0,80,1,0\\n[HitObjects]\\n256,192,5000,1,0', 'different-counts.osu');
+        setResultHtml(output, formatMultipleBarlineResults([result], t));
+        const rows = Array.from(output.querySelectorAll('.result-error'));
+        const actual = {
+          clients: result.doubleBarlines.map(issue => issue.clients.join()),
+          counts: result.doubleBarlines.map(issue => issue.count),
+          messages: rows.map(row => row.textContent.includes(t('barlineSameTimeMultiple')
+            .replace('{count}', row.textContent.startsWith('[osu!stable]') ? '2' : '3').replace(/[。.]$/, ''))),
+          rowCount: rows.length,
+          lazerRows: rows.filter(row => row.textContent.startsWith('[osu!lazer]')).length,
+          positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left),
+          notices: output.querySelectorAll('.result-note').length
+        };
+        output.innerHTML = previous;
+        return actual;
+      })()`);
+      assert.deepEqual(splitCounts.clients, ['stable', 'lazer']);
+      assert.deepEqual(splitCounts.counts, [2, 3]);
+      assert.deepEqual(splitCounts.messages, [true, true]);
+      assert.equal(splitCounts.rowCount, 2);
+      assert.equal(splitCounts.lazerRows, 1);
+      assert.equal(splitCounts.notices, 0);
+      assert.ok(Math.abs(splitCounts.positions[0] - splitCounts.positions[1]) < 0.1);
     }
     console.log('PASS barline client labels, single-client notice, speed-column alignment and warning colours in Japanese and English');
     assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);
