@@ -66,13 +66,17 @@ function detectBarlineIssues(
     )
   ];
 
+  const doubleBarlines = mergeDoubleBarlineClientIssues(
+    perClient.flatMap(result => result.doubleBarlines)
+  ).map(issue => classifyStableOnlyDoubleBarline(issue, timelines))
+    .map(issue => classifyLazerOnlyDoubleBarline(
+      issue, timelines, greenLines, sliderMultiplier
+    ));
+
   return {
-    doubleBarlines: mergeDoubleBarlineClientIssues(
-      perClient.flatMap(result => result.doubleBarlines)
-    ).map(issue => classifyStableOnlyDoubleBarline(issue, timelines))
-      .map(issue => classifyLazerOnlyDoubleBarline(
-        issue, timelines, greenLines, sliderMultiplier
-      )),
+    doubleBarlines: completeDoubleBarlineClientIssues(
+      doubleBarlines, timelines, greenLines, sliderMultiplier
+    ),
     negativeStartBarlineWarnings:
       detectNegativeStartBarlineWarnings(timelines),
     detachedBarlines: mergeBarlineClientIssues(
@@ -275,41 +279,91 @@ function detectClientDoubleBarlines(events, client, redLines) {
       if (seen.has(key)) continue;
       seen.add(key);
 
-      const count = sortedEvents.filter(event =>
-        event.time >= first.time - BARLINE_ISSUE_TIME_EPSILON &&
-        event.time <= second.time + BARLINE_ISSUE_TIME_EPSILON
-      ).length;
-
-      issues.push({
-        barlineTime: first.time,
-        redLineTime: second.time,
-        gap,
-        count,
-        sectionIndices: [first.sectionIndex, second.sectionIndex],
-        includesInitialCandidate:
-          first.source === "initial-candidate" || second.source === "initial-candidate",
-        comparisonTimes: [first, second].map(event => {
-          const roundedTime = Math.round(event.rawTime);
-          // Match lazer's integer correction without changing displayed times.
-          return Math.abs(event.rawTime - roundedTime) <= BARLINE_ISSUE_TIME_EPSILON
-            ? roundedTime
-            : Math.trunc(event.rawTime);
-        }),
-        sourceKey: [first, second].map(event => {
-          const section = redLines[event.sectionIndex];
-          // Use the untruncated time to identify the measure within its section.
-          const measureIndex = Math.round(
-            (event.rawTime - section.time) / getBarlineMeasureLength(section)
-          );
-          return `${event.sectionIndex}:${measureIndex}`;
-        }).join("|"),
-        clients: [client],
-        clientCounts: { [client]: count }
-      });
+      issues.push(createDoubleBarlineIssue(first, second, sortedEvents, client, redLines));
     }
   }
 
   return issues;
+}
+
+function getBarlineEventSourceKey(event, redLines) {
+  const section = redLines[event.sectionIndex];
+  // Use the untruncated time to identify the measure within its section.
+  const measureIndex = Math.round(
+    (event.rawTime - section.time) / getBarlineMeasureLength(section)
+  );
+  return `${event.sectionIndex}:${measureIndex}`;
+}
+
+function createDoubleBarlineIssue(first, second, events, client, redLines) {
+  const count = events.filter(event =>
+    event.time >= first.time - BARLINE_ISSUE_TIME_EPSILON &&
+    event.time <= second.time + BARLINE_ISSUE_TIME_EPSILON
+  ).length;
+  return {
+    barlineTime: first.time,
+    redLineTime: second.time,
+    gap: second.time - first.time,
+    count,
+    sectionIndices: [first.sectionIndex, second.sectionIndex],
+    includesInitialCandidate:
+      first.source === "initial-candidate" || second.source === "initial-candidate",
+    comparisonTimes: [first, second].map(event => {
+      const roundedTime = Math.round(event.rawTime);
+      // Match lazer's integer correction without changing displayed times.
+      return Math.abs(event.rawTime - roundedTime) <= BARLINE_ISSUE_TIME_EPSILON
+        ? roundedTime
+        : Math.trunc(event.rawTime);
+    }),
+    sourceKey: [first, second].map(event => getBarlineEventSourceKey(event, redLines)).join("|"),
+    clients: [client],
+    clientCounts: { [client]: count }
+  };
+}
+
+function completeDoubleBarlineClientIssues(issues, timelines, greenLines, sliderMultiplier) {
+  const completed = issues.map(issue => ({ ...issue }));
+  const pairKey = sourceKey => sourceKey.split("|").sort().join("|");
+  const existingPairs = new Map();
+  for (const issue of completed) {
+    if (issue.clients.length === 1) {
+      existingPairs.set(`${issue.clients[0]}|${pairKey(issue.sourceKey)}`, issue);
+    }
+  }
+
+  const eventsByClient = new Map();
+  for (const issue of completed) {
+    // Known initial-candidate bugs and omit-boundary cases retain their handling.
+    if (issue.reason !== "manual" || issue.occursInBothClients || issue.clients.length !== 1) continue;
+    const client = issue.clients[0] === "stable" ? "lazer" : "stable";
+    const key = `${client}|${pairKey(issue.sourceKey)}`;
+    let counterpart = existingPairs.get(key);
+    if (!counterpart) {
+      if (!eventsByClient.has(client)) {
+        const events = timelines[client].events.filter(event => Number.isFinite(event.time));
+        eventsByClient.set(client, {
+          events,
+          bySource: new Map(events.map(event => [getBarlineEventSourceKey(event, timelines.redLines), event]))
+        });
+      }
+      const { events, bySource } = eventsByClient.get(client);
+      const pair = issue.sourceKey.split("|").map(source => bySource.get(source));
+      if (pair.some(event => !event)) continue;
+      pair.sort((a, b) => a.time - b.time || a.sectionIndex - b.sectionIndex);
+      counterpart = createDoubleBarlineIssue(pair[0], pair[1], events, client, timelines.redLines);
+      counterpart = classifyStableOnlyDoubleBarline(counterpart, timelines);
+      counterpart = classifyLazerOnlyDoubleBarline(counterpart, timelines, greenLines, sliderMultiplier);
+    }
+    if (counterpart.reason !== "manual") continue;
+
+    issue.level = counterpart.level = "error";
+    issue.occursInBothClients = counterpart.occursInBothClients = true;
+    if (!existingPairs.has(key)) {
+      existingPairs.set(key, counterpart);
+      completed.push(counterpart);
+    }
+  }
+  return completed.sort((a, b) => a.barlineTime - b.barlineTime);
 }
 
 function mergeDoubleBarlineClientIssues(issues) {

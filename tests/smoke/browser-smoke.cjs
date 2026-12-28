@@ -245,24 +245,24 @@ async function run() {
         const output = document.getElementById('barlineOutput');
         const previous = output.innerHTML;
         const t = key => window.i18n.${language.toLowerCase()}[key] || key;
-        setResultHtml(output, formatMultipleBarlineResults([{
-          fileName: '[Transcendence].osu',
-          doubleBarlines: [
-            { barlineTime: 61207, redLineTime: 61208, clients: ['stable'], level: 'error', occursInBothClients: true },
-            { barlineTime: 61207.641, redLineTime: 61208, clients: ['lazer'], level: 'error', occursInBothClients: true }
-          ],
-          negativeStartBarlineWarnings: [], detachedBarlines: [], intentionalDetachedBarlines: []
-        }], t));
+        const completed = runBarlineCheck(
+          '[TimingPoints]\\n0.2,250,4,1,0,80,1,0\\n1005.8,500,4,1,0,80,1,0\\n' +
+          '[HitObjects]\\n256,192,3000,1,0', '[Complement].osu');
+        setResultHtml(output, formatMultipleBarlineResults([completed], t));
         const rows = Array.from(output.querySelectorAll('.result-error'));
         const result = {
           notices: output.querySelectorAll('.result-note').length,
-          prefixes: rows.map(row => row.textContent.split('01:01:207')[0]),
+          gaps: completed.doubleBarlines.map(issue => issue.gap),
+          prefixes: rows.map(row => row.textContent.split('00:01:000')[0]),
           positions: rows.map(row => row.querySelector('.timestamp-link').getBoundingClientRect().left)
         };
         output.innerHTML = previous;
         return result;
       })()`);
       assert.deepEqual(alignment.prefixes, ['[osu!stable] ', '[osu!lazer]  ']);
+      assert.equal(alignment.gaps.length, 2);
+      assert.equal(alignment.gaps[0], 5);
+      assert.ok(Math.abs(alignment.gaps[1] - 5.6) < 1e-7);
       assert.equal(alignment.notices, 0, 'separate rows shared by both clients do not show the notice');
       assert.ok(Math.abs(alignment.positions[0] - alignment.positions[1]) < 0.1,
         `${language} barline timestamps align: ${alignment.positions}`);

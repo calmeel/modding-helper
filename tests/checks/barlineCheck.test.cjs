@@ -372,20 +372,20 @@ test('lazer-only omit-boundary speed checks also apply at a 5ms gap', () => {
 for (const lang of ['ja', 'en']) {
   test(`${lang} other stable-only pairs use warning colours and set the tab warning`, () => {
     const scope = runtime(lang);
-    // Truncation gives stable a 5ms gap, while lazer's 5.6ms gap is out of range.
+    // Stable generates these negative-time section starts, but lazer begins at t=0.
     const result = scope.runBarlineCheck(
-      '[TimingPoints]\n0.2,250,4,1,0,80,1,0\n1005.8,500,4,1,0,80,1,0\n' +
+      '[TimingPoints]\n-1000,500,4,1,0,80,1,0\n-10,500,4,1,0,80,1,0\n-9,500,4,1,0,80,1,0\n' +
       '[HitObjects]\n256,192,3000,1,0', 'stable-only.osu');
     assert.equal(result.doubleBarlines.length, 1);
     const issue = result.doubleBarlines[0];
     assert.equal(issue.clients.join(), 'stable');
-    assert.equal(issue.barlineTime, 1000);
-    assert.equal(issue.redLineTime, 1005);
+    assert.equal(issue.barlineTime, -10);
+    assert.equal(issue.redLineTime, -9);
     assert.equal(issue.level, 'warn');
     assert.equal(scope.getBarlineIssueLevel([result]), 'warn');
     const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
     assert.match(row, /^<span class="result-warn">/);
-    assert.ok(row.endsWith(`${scope.t('barlineCloseMultiple').replace('{gap}', '5')}</span>`));
+    assert.ok(row.endsWith(`${scope.t('barlineCloseMultiple').replace('{gap}', '1')}</span>`));
 
     // A negative-start bug elsewhere must not exempt an unrelated pair.
     const classified = scope.classifyStableOnlyDoubleBarline(issue, {
@@ -464,3 +464,84 @@ for (const lang of ['ja', 'en']) {
     }
   });
 }
+
+for (const lang of ['ja', 'en']) {
+  test(`${lang} a detected pair completes the other client beyond 5ms in either direction`, () => {
+    const scope = runtime(lang);
+    for (const [timing, times, gaps] of [
+      ['0.2,250,4,1,0,80,1,0\n1005.8,500,4,1,0,80,1,0',
+        [[1000, 1005], [1000.2, 1005.8]], [5, 5.6]],
+      ['0,500,4,1,0,80,1,0\n302139,333.333333333333,4,1,0,80,1,0\n306144,500,4,1,0,80,1,0',
+        [[306138, 306144], [306139, 306144]], [6, 5]]
+    ]) {
+      const text = `[TimingPoints]\n${timing}\n[HitObjects]\n256,192,400000,1,0`;
+      const result = scope.runBarlineCheck(text, '[Completed].osu');
+      assert.equal(result.doubleBarlines.length, 2);
+      result.doubleBarlines.forEach((issue, index) => {
+        assert.equal(issue.clients.join(), index === 0 ? 'stable' : 'lazer');
+        assert.equal(issue.barlineTime, times[index][0]);
+        assert.equal(issue.redLineTime, times[index][1]);
+        assert.ok(Math.abs(issue.gap - gaps[index]) < 1e-7);
+        assert.equal(issue.occursInBothClients, true);
+        assert.equal(issue.level, 'error');
+      });
+      for (const row of scope.formatBarlineDoubleBarlineLines(result, scope.t)) {
+        assert.match(row, /^<span class="result-error">/);
+      }
+      const output = scope.formatMultipleBarlineResults([result], scope.t);
+      assert.ok(!output.includes(scope.t('barlineSingleClientNotice')));
+      assert.equal(scope.getBarlineIssueLevel([result]), 'error');
+    }
+  });
+}
+
+function syntheticTimelines(stable, lazer) {
+  const event = ([time, sectionIndex]) => ({ time, rawTime: time, sectionIndex });
+  return {
+    redLines: [{ time: 0, beatLength: 1000, meter: 1 },
+      { time: 1005, beatLength: 500, meter: 1 }],
+    lastHitObjectEndTime: 5000,
+    stable: { events: stable.map(event) },
+    lazer: { events: lazer.map(event) }
+  };
+}
+
+test('completion has no gap cutoff when the same two generation sources exist', () => {
+  const scope = runtime();
+  // Precomputed timelines model the same section/measure sources with a large drift.
+  const result = scope.detectBarlineIssues(syntheticTimelines(
+    [[1000, 0], [1005, 1]], [[900, 0], [1100, 1]]
+  ), [], [], 1.4);
+  assert.equal(result.doubleBarlines.length, 2);
+  assert.deepEqual(Array.from(result.doubleBarlines, issue => issue.gap).sort((a, b) => a - b), [5, 200]);
+  assert.ok(result.doubleBarlines.every(issue => issue.occursInBothClients && issue.level === 'error'));
+});
+
+test('completion requires both exact section/measure sources and a normal 5ms detection', () => {
+  const scope = runtime();
+  for (const [stable, lazer] of [
+    [[[1000, 0], [1005, 1]], [[1005, 1]]], // One corresponding barline is absent.
+    [[[1000, 0], [1005, 1]], [[2000, 0], [1005, 1]]] // Another measure in the same section.
+  ]) {
+    const result = scope.detectBarlineIssues(syntheticTimelines(stable, lazer), [], [], 1.4);
+    assert.equal(result.doubleBarlines.length, 1);
+    assert.equal(result.doubleBarlines[0].clients.join(), 'stable');
+    assert.equal(result.doubleBarlines[0].level, 'warn');
+    assert.equal(result.doubleBarlines[0].occursInBothClients, false);
+  }
+  const neitherDetected = scope.detectBarlineIssues(syntheticTimelines(
+    [[1000, 0], [1006, 1]], [[1000.2, 0], [1006.2, 1]]
+  ), [], [], 1.4);
+  assert.equal(neitherDetected.doubleBarlines.length, 0);
+});
+
+test('completion does not duplicate an already detected counterpart when source order differs', () => {
+  const scope = runtime();
+  const result = scope.detectBarlineIssues(syntheticTimelines(
+    [[1000, 0], [1005, 1]], [[1010, 0], [1005, 1]]
+  ), [], [], 1.4);
+  assert.equal(result.doubleBarlines.length, 2);
+  assert.equal(result.doubleBarlines.filter(issue => issue.clients.join() === 'stable').length, 1);
+  assert.equal(result.doubleBarlines.filter(issue => issue.clients.join() === 'lazer').length, 1);
+  assert.ok(result.doubleBarlines.every(issue => issue.occursInBothClients && issue.level === 'error'));
+});
