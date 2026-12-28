@@ -67,6 +67,30 @@ test('current time menus freeze their timestamp independently of selection and p
   assert.equal(f.menus[0].anchorRect.top, 740);
 });
 
+test('negative positions and selections copy signed times but open zero in both display modes', async () => {
+  for (const mode of ['stable', 'lazer']) {
+    const f = fixture();
+    f.scope.fmtSpreadTime = ms => f.scope.formatElectronPreviewTime(ms, mode);
+    for (const [kind, notes, expected] of [
+      ['current', [], '-00:01:234'],
+      ['position', [], '-00:01:234'],
+      ['selection', [{ time: -1234, combo: 2 }], '-00:01:234 (2)'],
+      ['selection', [{ time: 1000, combo: 3 }, { time: -1234, combo: 2 }], '-00:01:234 (2,3)']
+    ]) {
+      f.scope.showTimestampMenu(kind, -1234, notes, { clientX: 10, clientY: 20 });
+      f.setTime(5678);
+      await f.choose('open');
+      assert.equal(f.scope.window.location.href, 'osu://edit/00:00:000');
+      await f.choose('copy');
+      assert.equal(f.copied.pop(), expected + ' - ');
+      f.setTime(-1234);
+      f.scope.previewInput.notes = notes;
+      f.handlers.dblclick({ preventDefault() {} });
+      assert.equal(f.copied.pop(), expected + ' - ');
+    }
+  }
+});
+
 test('time menus stay above the time label regardless of click position; timeline menus follow the pointer', () => {
   let element;
   const makeElement = () => ({

@@ -31,7 +31,11 @@ test('source timestamps retain Number digits, pad milliseconds and truncate dest
     [1.23e-7, '00:00:000.000000123', '00:00:000'],
     [0, '00:00:000', '00:00:000'],
     [1234, '00:01:234', '00:01:234'],
-    [-0.5, '00:00:000', '00:00:000']
+    [-0.5, '-00:00:000.5', '00:00:000'],
+    [-1234.567, '-00:01:234.567', '00:00:000'],
+    [-60001.25, '-01:00:001.25', '00:00:000'],
+    [-1e-7, '-00:00:000.0000001', '00:00:000'],
+    [-0, '00:00:000', '00:00:000']
   ]) {
     assert.equal(scope.msToTimestamp(time), display);
     assert.equal(scope.formatTimestampLink(time),
@@ -50,9 +54,22 @@ test('calculated timestamps truncate decimal text and mark only omitted digits',
     [59999.9999, '00:59:999.999…', '00:59:999'],
     [1e-7, '00:00:000.000…', '00:00:000'],
     [1.005, '00:00:001.005', '00:00:001'],
-    [1000, '00:01:000', '00:01:000']
+    [1000, '00:01:000', '00:01:000'],
+    [-1234.567891234, '-00:01:234.567…', '00:00:000'],
+    [-0.0001, '-00:00:000.000…', '00:00:000']
   ]) assert.equal(scope.formatTimestampLink(time, { calculated: true }),
     `<a class="timestamp-link" href="osu://edit/${destination}">${display}</a>`);
+});
+
+test('osu destinations clamp negative times without changing signed display or source values', () => {
+  const scope = runtime();
+  for (const time of [-60001.25, -1234, -0.5, -0, 0, 1234.567]) {
+    const source = { time };
+    const before = JSON.stringify(source);
+    assert.equal(scope.msToOsuTimestamp(source.time), time < 0 ? '00:00:000' : scope.msToTimestamp(Math.trunc(time)));
+    scope.formatTimestampLink(source.time);
+    assert.equal(JSON.stringify(source), before);
+  }
 });
 
 for (const lang of ['ja', 'en']) {

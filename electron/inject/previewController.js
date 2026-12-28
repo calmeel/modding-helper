@@ -621,6 +621,8 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
     };
     var showTimestampMenu = function (kind, time, notes, event) {
       var text = timestampText(time, notes);
+      var negativeTime = notes.length ? notes.some(function (note) { return note.time < 0; }) : time < 0;
+      var destination = negativeTime ? '00:00:000' : text;
       var key = kind === 'selection' ? 'electronPreviewOpenSelected' :
         kind === 'current' ? 'electronPreviewOpenCurrent' : 'electronPreviewOpenPosition';
       timestampMenu.show({
@@ -628,7 +630,7 @@ function createElectronPreview({ outBody, previewSettingsBody, viewSettingsBody,
         anchorRect: kind === 'current' ? document.getElementById('etb-sb-time').getBoundingClientRect() : null,
         preview: kind === 'current' ? '' : text + ' - ',
         openLabel: electronText(key), copyLabel: electronText('electronPreviewCopyTimestamp'),
-        onOpen: function () { window.location.href = 'osu://edit/' + text; },
+        onOpen: function () { window.location.href = 'osu://edit/' + destination; },
         onCopy: function () { copyTimestampText(text + ' - '); }
       });
     };

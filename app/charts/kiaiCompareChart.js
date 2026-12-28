@@ -370,7 +370,7 @@ function handleKiaiComparePointerUp(event) {
 
   if (interaction?.button === 2 && interaction.distance < 8) {
     const time = kiaiCompareXToTime(point.x, plot);
-    window.location.href = `osu://edit/${msToTimestamp(Math.round(time))}`;
+    window.location.href = `osu://edit/${msToOsuTimestamp(Math.round(time))}`;
   }
 
   state.hoverTime = null;

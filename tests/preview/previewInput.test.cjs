@@ -86,6 +86,18 @@ test('context menus use selected notes only when clicked, otherwise the timeline
   assert.equal(f.menus.length, 0);
 });
 
+test('timeline context menus preserve negative positions without seeking or changing notes', () => {
+  const f = fixture();
+  Object.assign(f.canvas.__spreadGeom, { currentTime: 0, judgmentX: 100 });
+  const before = JSON.stringify([f.playback, f.noteA, f.noteB, f.noteC]);
+  f.canvas.fire('contextmenu', { clientX: 60, clientY: 20 });
+  assert.deepEqual(f.menus.pop(), { kind: 'position', time: -40, notes: [] });
+  assert.equal(JSON.stringify([f.playback, f.noteA, f.noteB, f.noteC]), before);
+  assert.equal(f.audio.currentTime, 1);
+  assert.equal(f.silences(), 0);
+  assert.equal(f.resets(), 0);
+});
+
 test('right clicks on progress open a menu without seeking; right drags suppress menus', () => {
   const f = fixture();
   f.progress.fire('mousedown', { button: 2, clientX: 60 });

@@ -198,7 +198,7 @@ function createElectronPreviewInput({ canvas: spCanvas, playback, isActive,
     if (hit && spIsSelected(hit.note)) {
       showTimestampMenu('selection', null, spSelNotes.slice(), e);
     } else if (Number.isFinite(geom.currentTime) && Number.isFinite(geom.judgmentX)) {
-      showTimestampMenu('position', Math.max(0, geom.currentTime + (p.x - geom.judgmentX) / getPxPerMs()), [], e);
+      showTimestampMenu('position', geom.currentTime + (p.x - geom.judgmentX) / getPxPerMs(), [], e);
     }
   });
 

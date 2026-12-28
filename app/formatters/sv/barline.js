@@ -180,10 +180,7 @@ function formatBarlineClientScope(item, t) {
 
 function formatBarlineTimestampLink(time, t, options) {
   if (!Number.isFinite(time)) return formatResultCell(t("resultCalculationError"), 0, t);
-  if (time >= 0) return formatTimestampLink(time, options);
-
-  // Keep negative positions visible instead of clamping them to zero in the shared link formatter.
-  return `-${msToTimestamp(Math.abs(time), options)}`;
+  return formatTimestampLink(time, options);
 }
 
 function formatBarlineGap(value, t) {

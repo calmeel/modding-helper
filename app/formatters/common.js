@@ -1,5 +1,6 @@
 function msToTimestamp(ms, { calculated = false } = {}) {
-  if (ms < 0) ms = 0;
+  const sign = ms < 0 ? "-" : "";
+  ms = Math.abs(ms);
 
   const fraction = formatNumberFraction(ms, { calculated });
   if (Number.isFinite(ms) && !Number.isInteger(ms)) {
@@ -10,7 +11,12 @@ function msToTimestamp(ms, { calculated = false } = {}) {
   const seconds = Math.floor((ms % 60000) / 1000);
   const millis = ms % 1000;
 
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(millis).padStart(3, "0")}${fraction}`;
+  return `${sign}${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(millis).padStart(3, "0")}${fraction}`;
+}
+
+// osu! destinations use non-negative integer milliseconds; displayed times keep their sign.
+function msToOsuTimestamp(ms) {
+  return msToTimestamp(Math.max(0, Math.trunc(ms)));
 }
 
 function formatNumberFraction(value, { calculated = false } = {}) {
@@ -458,7 +464,7 @@ function formatMetadataConsistencyGroups(results, fields, t) {
 /** タイムスタンプのリンク用 */
 function formatTimestampLink(ms, options) {
   const ts = msToTimestamp(ms, options);
-  return `<a class="timestamp-link" href="osu://edit/${msToTimestamp(Math.trunc(ms))}">${ts}</a>`;
+  return `<a class="timestamp-link" href="osu://edit/${msToOsuTimestamp(ms)}">${ts}</a>`;
 }
 
 // Character-level comparison shared by filenames and metadata suggestions.

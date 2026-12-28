@@ -25,15 +25,15 @@ function beatmap(time, fraction) {
 
 test('negative barline timestamps preserve signs and fractional details while zero remains zero', () => {
   const scope = runtime();
-  assert.equal(scope.formatBarlineTimestampLink(-10, scope.t), '-00:00:010');
-  assert.equal(scope.formatBarlineTimestampLink(-60001.25, scope.t), '-01:00:001.25');
-  assert.equal(scope.formatBarlineTimestampLink(-0.5, scope.t), '-00:00:000.5');
+  assert.equal(scope.formatBarlineTimestampLink(-10, scope.t), '<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:010</a>');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.25, scope.t), '<a class="timestamp-link" href="osu://edit/00:00:000">-01:00:001.25</a>');
+  assert.equal(scope.formatBarlineTimestampLink(-0.5, scope.t), '<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:000.5</a>');
   assert.match(scope.formatBarlineTimestampLink(0, scope.t), />00:00:000<\/a>$/);
   assert.equal(scope.formatBarlineTimestampLink(1000.25, scope.t),
     '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000.25</a>');
-  assert.equal(scope.formatBarlineTimestampLink(-60001.23456789, scope.t), '-01:00:001.23456789');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.23456789, scope.t), '<a class="timestamp-link" href="osu://edit/00:00:000">-01:00:001.23456789</a>');
   assert.equal(scope.formatBarlineTimestampLink(-60001.23456789, scope.t, { calculated: true }),
-    '-01:00:001.234…');
+    '<a class="timestamp-link" href="osu://edit/00:00:000">-01:00:001.234…</a>');
 });
 
 for (const lang of ['ja', 'en']) {
@@ -89,7 +89,7 @@ for (const lang of ['ja', 'en']) {
     const scope = runtime(lang);
     for (const [time, expected] of [
       [1234.567, '<a class="timestamp-link" href="osu://edit/00:01:234">00:01:234.567</a>'],
-      [-0.5, '-00:00:000.5'],
+      [-0.5, '<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:000.5</a>'],
       [1000, '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000</a>']
     ]) {
       const warning = scope.formatBarlineNegativeStartWarningLines({
@@ -122,9 +122,11 @@ for (const lang of ['ja', 'en']) {
         '<a class="timestamp-link" href="osu://edit/00:59:999">00:59:999.999…</a>',
         '<a class="timestamp-link" href="osu://edit/01:00:001">01:00:001</a>'],
       [-60001.25, -60000,
-        '-01:00:001.25', '-01:00:000'],
+        '<a class="timestamp-link" href="osu://edit/00:00:000">-01:00:001.25</a>',
+        '<a class="timestamp-link" href="osu://edit/00:00:000">-01:00:000</a>'],
       [-0.5, 0,
-        '-00:00:000.5', '<a class="timestamp-link" href="osu://edit/00:00:000">00:00:000</a>']
+        '<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:000.5</a>',
+        '<a class="timestamp-link" href="osu://edit/00:00:000">00:00:000</a>']
     ]) {
       const row = scope.formatBarlineDoubleBarlineLines({
         doubleBarlines: [{ barlineTime, redLineTime, clients: ['lazer'], level: 'error' }]
@@ -824,7 +826,8 @@ for (const lang of ['ja', 'en']) {
     assert.equal(scope.getBarlineIssueLevel([result]), 'error');
     const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
     assert.match(row, /^<span class="result-error">/);
-    assert.ok(row.includes('-00:00:010 -> -00:00:009'));
+    assert.ok(row.includes('<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:010</a> -> ' +
+      '<a class="timestamp-link" href="osu://edit/00:00:000">-00:00:009</a>'));
     assert.ok(row.endsWith(`${scope.t('barlineCloseMultiple').replace('{gap}', '1')}</span>`));
 
     // A negative-start bug elsewhere must not exempt an unrelated pair.
