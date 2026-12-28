@@ -188,8 +188,10 @@ function formatBarlineTimestampLink(time, t) {
     return link;
   }
 
-  const sign = fraction > 0 ? "+" : "";
-  return `${link} (${sign}${formatBarlinePreciseNumber(fraction, t)} ms)`;
+  const [milliseconds, decimals] = Math.abs(time).toFixed(3).split(".");
+  const timestamp = `${time < 0 ? "-" : ""}${msToTimestamp(Number(milliseconds))}.${decimals}`;
+  return time < 0 ? timestamp
+    : `<a class="timestamp-link" href="osu://edit/${msToTimestamp(integerTime)}">${timestamp}</a>`;
 }
 
 function formatBarlinePreciseNumber(value, t) {
