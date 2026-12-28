@@ -175,7 +175,10 @@ function formatBarlineTimestampLink(time, t) {
   if (!Number.isFinite(time)) return formatResultCell(t("resultCalculationError"), 0, t);
 
   const integerTime = Math.trunc(time);
-  const link = formatTimestampLink(integerTime);
+  // Keep negative positions visible instead of clamping them to zero in the shared link formatter.
+  const link = time < 0
+    ? `-${msToTimestamp(Math.abs(integerTime))}`
+    : formatTimestampLink(integerTime);
   const fraction = time - integerTime;
 
   if (Math.abs(fraction) <= BARLINE_ISSUE_TIME_EPSILON) {

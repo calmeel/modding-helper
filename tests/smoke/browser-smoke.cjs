@@ -329,6 +329,21 @@ async function run() {
         assert.ok(Math.abs(speedRows[0].pipes[column] - speedRows[1].pipes[column]) < 0.1,
           language + ' double-barline speed column ' + column + ' aligns');
       }
+      const negativeOutput = await evaluate(`(() => {
+        const output = document.getElementById('barlineOutput');
+        const previous = output.innerHTML;
+        const t = key => window.i18n.${language.toLowerCase()}[key] || key;
+        const result = runBarlineCheck(
+          '[TimingPoints]\\n-1000,500,4,1,0,80,1,0\\n-10,500,4,1,0,80,1,0\\n-9,500,4,1,0,80,1,0\\n' +
+          '[HitObjects]\\n256,192,3000,1,0', 'negative.osu');
+        output.innerHTML = formatBarlineDoubleBarlineLines(result, t).join('\\n');
+        const row = output.querySelector('.result-error');
+        const actual = { text: row?.textContent, visible: !!row?.getClientRects().length };
+        output.innerHTML = previous;
+        return actual;
+      })()`);
+      assert.ok(negativeOutput.visible);
+      assert.ok(negativeOutput.text.includes('-00:00:010 -> -00:00:009'));
     }
     console.log('PASS barline client labels, single-client notice, speed-column alignment and warning colours in Japanese and English');
     assert.equal(await evaluate('offsetWaveformChartState.initialized'), false);

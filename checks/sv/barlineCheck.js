@@ -76,7 +76,7 @@ function detectBarlineIssues(
   return {
     doubleBarlines: completeDoubleBarlineClientIssues(
       doubleBarlines, timelines, greenLines, sliderMultiplier
-    ),
+    ).map(issue => classifyRemainingSingleClientDoubleBarline(issue, timelines)),
     negativeStartBarlineWarnings:
       detectNegativeStartBarlineWarnings(timelines),
     detachedBarlines: mergeBarlineClientIssues(
@@ -417,7 +417,36 @@ function classifyStableOnlyDoubleBarline(issue, timelines) {
     // Stable retains this initial candidate despite omit; lazer skips it.
     return { ...issue, level: "error", reason: "stable-initial-omit" };
   }
-  return { ...issue, level: "warn", reason: "manual" };
+  return { ...issue, level: "error", reason: "manual" };
+}
+
+function classifyRemainingSingleClientDoubleBarline(issue, timelines) {
+  if (issue.reason !== "manual" || issue.occursInBothClients || issue.clients.length !== 1 ||
+      timelines.stable.truncated || timelines.lazer.truncated) return issue;
+
+  const client = issue.clients[0];
+  if (issue.barlineTime < 0) {
+    return { ...issue, level: "error", reason: `${client}-negative-time` };
+  }
+  if (client === "lazer" && issue.redLineTime > timelines.lastHitObjectEndTime + 1) {
+    return { ...issue, level: "error", reason: "lazer-after-last-object" };
+  }
+  if (client === "stable" && issue.gap === 0) {
+    const [firstIndex, secondIndex] = issue.sectionIndices;
+    const boundary = timelines.redLines[secondIndex];
+    if (secondIndex === firstIndex + 1 && boundary && boundary.time !== Math.trunc(boundary.time)) {
+      const sources = issue.sourceKey.split("|");
+      const first = timelines.stable.events.find(event =>
+        getBarlineEventSourceKey(event, timelines.redLines) === sources[0]);
+      const lazerSources = new Set(timelines.lazer.events.map(event =>
+        getBarlineEventSourceKey(event, timelines.redLines)));
+      if (first && first.rawTime < boundary.time &&
+          !lazerSources.has(sources[0]) && lazerSources.has(sources[1])) {
+        return { ...issue, level: "error", reason: "stable-fractional-boundary" };
+      }
+    }
+  }
+  return issue;
 }
 
 function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMultiplier) {
@@ -425,7 +454,7 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
     return issue;
   }
 
-  const manual = { ...issue, level: "warn", reason: "manual" };
+  const manual = { ...issue, level: "error", reason: "manual" };
   if (
     issue.count !== 2 ||
     issue.barlineTime < 0 ||
@@ -451,8 +480,8 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
   }
 
   if (
-    secondIndex !== firstIndex + 2 ||
-    !boundary.omitFirstBarline ||
+    secondIndex < firstIndex + 2 ||
+    !redLines.slice(firstIndex + 1, secondIndex).every(line => line.omitFirstBarline) ||
     !atTime(boundary.time, issue.barlineTime) ||
     atTime(issue.barlineTime, issue.redLineTime)
   ) return manual;

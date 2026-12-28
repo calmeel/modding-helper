@@ -23,6 +23,80 @@ function beatmap(time, fraction) {
     `[HitObjects]\n256,192,${time + 10},1,0`;
 }
 
+test('negative barline timestamps preserve signs and fractional details while zero remains zero', () => {
+  const scope = runtime();
+  assert.equal(scope.formatBarlineTimestampLink(-10, scope.t), '-00:00:010');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.25, scope.t), '-01:00:001 (-0.25 ms)');
+  assert.equal(scope.formatBarlineTimestampLink(-0.5, scope.t), '-00:00:000 (-0.5 ms)');
+  assert.match(scope.formatBarlineTimestampLink(0, scope.t), />00:00:000<\/a>$/);
+  assert.match(scope.formatBarlineTimestampLink(1000.25, scope.t), /00:01:000<\/a> \(\+0.25 ms\)$/);
+});
+
+for (const lang of ['ja', 'en']) {
+  test(`${lang} other stable-only and lazer-only cases use red rows and error tab indicators`, () => {
+    const scope = runtime(lang);
+    for (const [client, timing, start, end] of [
+      ['stable', '-4000,500,4,1,0,80,1,0\n-1000,500,4,1,0,80,1,8\n1001,500,4,1,0,80,1,0', 1000, 1001],
+      ['stable', '0,500,4,1,0,80,1,0\n1000,0.0001,1,1,0,80,1,0\n1001,500,4,1,0,80,1,0', 1000, 1001],
+      ['lazer', '0,250,4,1,0,80,1,0\n1000,250,4,1,0,80,1,8\n1001,250,4,1,0,80,1,0\n1002,250,4,1,0,80,1,0', 1000, 1002]
+    ]) {
+      const result = scope.runBarlineCheck(
+        `[TimingPoints]\n${timing}\n[HitObjects]\n256,192,5000,1,0`, 'other.osu');
+      const issue = result.doubleBarlines.find(item => item.clients.join() === client &&
+        item.barlineTime === start && item.redLineTime === end);
+      assert.ok(issue);
+      assert.equal(issue.reason, 'manual');
+      assert.equal(issue.level, 'error');
+      assert.equal(issue.occursInBothClients, false);
+      const singleResult = { doubleBarlines: [issue] };
+      assert.equal(scope.getBarlineIssueLevel([singleResult]), 'error');
+      const row = scope.formatBarlineDoubleBarlineLines(singleResult, scope.t)[0];
+      assert.match(row, /^<span class="result-error">/);
+      assert.ok(row.endsWith(scope.t('barlineCloseMultiple').replace('{gap}', String(end - start)) + '</span>'));
+      assert.ok(!row.includes('px/s'));
+    }
+  });
+}
+
+test('stable-only fractional boundary duplicates become errors', () => {
+  const scope = runtime();
+  const result = scope.runBarlineCheck(
+    '[TimingPoints]\n0,499.999999995,4,1,0,80,1,0\n199999.999999,500,4,1,0,80,1,0\n' +
+    '[HitObjects]\n256,192,210000,1,0', 'fractional.osu');
+  assert.equal(result.doubleBarlines.length, 1);
+  const issue = result.doubleBarlines[0];
+  assert.equal(issue.clients.join(), 'stable');
+  assert.equal(issue.barlineTime, 199999);
+  assert.equal(issue.gap, 0);
+  assert.equal(issue.reason, 'stable-fractional-boundary');
+  assert.equal(issue.level, 'error');
+  assert.match(scope.formatBarlineDoubleBarlineLines(result, scope.t)[0], /class="result-error"/);
+});
+
+test('multiple omit boundaries compare speeds and a non-omit boundary interrupts the classification', () => {
+  const scope = runtime();
+  for (const [middleOmit, finalBeat, expectedReason, expectedLevel] of [
+    [8, 250, 'omit-boundary', 'warn'],
+    [8, 200, 'omit-boundary', 'error'],
+    [0, 250, 'manual', 'error']
+  ]) {
+    const result = scope.runBarlineCheck(
+      '[Difficulty]\nSliderMultiplier:1.4\n[TimingPoints]\n0,250,4,1,0,80,1,0\n' +
+      `1000,250,4,1,0,80,1,8\n1001,250,4,1,0,80,1,${middleOmit}\n` +
+      `1002,${finalBeat},4,1,0,80,1,0\n[HitObjects]\n256,192,3000,1,0`, 'omit-chain.osu');
+    const issue = result.doubleBarlines.find(item => item.clients.join() === 'lazer' &&
+      item.barlineTime === 1000 && item.redLineTime === 1002);
+    assert.ok(issue);
+    assert.equal(issue.reason, expectedReason);
+    assert.equal(issue.level, expectedLevel);
+    if (expectedReason === 'omit-boundary') {
+      assert.ok(Math.abs(issue.firstBarlineSpeed - 980) < 1e-6);
+      assert.ok(Math.abs(issue.secondBarlineSpeed - (finalBeat === 250 ? 980 : 1225)) < 1e-6);
+      assert.equal(scope.formatBarlineDoubleBarlineLines({ doubleBarlines: [issue] }, scope.t)[0].split(' | ').length, 5);
+    }
+  }
+});
+
 for (const lang of ['ja', 'en']) {
   test(`${lang} corresponding fractional double barlines keep both details and mark both rows as errors`, () => {
     const scope = runtime(lang);
@@ -213,7 +287,7 @@ for (const lang of ['ja', 'en']) {
     }
   });
 
-  test(`${lang} unclassified lazer pairs keep warning colours without additional instructions`, () => {
+  test(`${lang} negative and post-object lazer pairs use error colours`, () => {
     const scope = runtime(lang);
     const maps = [
       // The duplicate lies after the last hit object.
@@ -227,14 +301,14 @@ for (const lang of ['ja', 'en']) {
       const result = scope.runBarlineCheck(text, 'manual.osu');
       const issues = result.doubleBarlines.filter(issue => issue.clients.join() === 'lazer');
       assert.equal(issues.length, 1);
-      assert.equal(issues[0].level, 'warn');
+      assert.equal(issues[0].level, 'error');
       const row = scope.formatBarlineDoubleBarlineLines({ doubleBarlines: issues }, scope.t)[0];
-      assert.match(row, /^<span class="result-warn">/);
+      assert.match(row, /^<span class="result-error">/);
       const message = issues[0].gap === 0
         ? scope.t('barlineSameTimeMultiple').replace('{count}', '2')
         : scope.t('barlineCloseMultiple').replace('{gap}', '1');
       assert.ok(row.endsWith(`${message}</span>`));
-      assert.equal(scope.getBarlineIssueLevel([{ doubleBarlines: issues }]), 'warn');
+      assert.equal(scope.getBarlineIssueLevel([{ doubleBarlines: issues }]), 'error');
     }
   });
 }
@@ -250,7 +324,7 @@ test('omit-boundary speed tolerance separates warnings from errors before displa
   }
 });
 
-test('unavailable speed data requests manual review', () => {
+test('unavailable speed data uses the other-case error classification', () => {
   const scope = runtime();
   const text = omitBoundaryMap();
   const timelines = scope.buildBarlineTimelines(text);
@@ -258,7 +332,7 @@ test('unavailable speed data requests manual review', () => {
   const issue = { ...result.doubleBarlines[0], level: 'none' };
   scope.calculateBarlineVisualScrollSpeed = () => null;
   const classified = scope.classifyLazerOnlyDoubleBarline(issue, timelines, [], 1.4);
-  assert.equal(classified.level, 'warn');
+  assert.equal(classified.level, 'error');
   assert.equal(classified.reason, 'manual');
 });
 
@@ -370,7 +444,7 @@ test('lazer-only omit-boundary speed checks also apply at a 5ms gap', () => {
 });
 
 for (const lang of ['ja', 'en']) {
-  test(`${lang} other stable-only pairs use warning colours and set the tab warning`, () => {
+  test(`${lang} negative intermediate stable-only pairs use errors and signed times`, () => {
     const scope = runtime(lang);
     // Stable generates these negative-time section starts, but lazer begins at t=0.
     const result = scope.runBarlineCheck(
@@ -381,17 +455,18 @@ for (const lang of ['ja', 'en']) {
     assert.equal(issue.clients.join(), 'stable');
     assert.equal(issue.barlineTime, -10);
     assert.equal(issue.redLineTime, -9);
-    assert.equal(issue.level, 'warn');
-    assert.equal(scope.getBarlineIssueLevel([result]), 'warn');
+    assert.equal(issue.level, 'error');
+    assert.equal(scope.getBarlineIssueLevel([result]), 'error');
     const row = scope.formatBarlineDoubleBarlineLines(result, scope.t)[0];
-    assert.match(row, /^<span class="result-warn">/);
+    assert.match(row, /^<span class="result-error">/);
+    assert.ok(row.includes('-00:00:010 -> -00:00:009'));
     assert.ok(row.endsWith(`${scope.t('barlineCloseMultiple').replace('{gap}', '1')}</span>`));
 
     // A negative-start bug elsewhere must not exempt an unrelated pair.
     const classified = scope.classifyStableOnlyDoubleBarline(issue, {
       redLines: [{ time: -1000 }, { time: 999 }], stable: { initialCandidate: 1000 }
     });
-    assert.equal(classified.level, 'warn');
+    assert.equal(classified.level, 'error');
   });
 }
 
@@ -526,7 +601,7 @@ test('completion requires both exact section/measure sources and a normal 5ms de
     const result = scope.detectBarlineIssues(syntheticTimelines(stable, lazer), [], [], 1.4);
     assert.equal(result.doubleBarlines.length, 1);
     assert.equal(result.doubleBarlines[0].clients.join(), 'stable');
-    assert.equal(result.doubleBarlines[0].level, 'warn');
+    assert.equal(result.doubleBarlines[0].level, 'error');
     assert.equal(result.doubleBarlines[0].occursInBothClients, false);
   }
   const neitherDetected = scope.detectBarlineIssues(syntheticTimelines(
