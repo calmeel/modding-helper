@@ -301,6 +301,8 @@ function createDoubleBarlineIssue(first, second, events, client, redLines) {
   return {
     barlineTime: first.time,
     redLineTime: second.time,
+    barlineTimeCalculated: first.time !== redLines[first.sectionIndex].time,
+    redLineTimeCalculated: second.time !== redLines[second.sectionIndex].time,
     gap: second.time - first.time,
     count,
     sectionIndices: [first.sectionIndex, second.sectionIndex],
@@ -648,6 +650,10 @@ function mergeBarlineClientIssues(issues, keyBuilder) {
         existing.clients.push(client);
       }
     }
+
+    // If either client uses the timestamp read from a red line, keep all its digits.
+    if (issue.barlineTimeCalculated === false) existing.barlineTimeCalculated = false;
+    if (issue.redLineTimeCalculated === false) existing.redLineTimeCalculated = false;
 
     if (issue.clientCounts) {
       existing.clientCounts = {

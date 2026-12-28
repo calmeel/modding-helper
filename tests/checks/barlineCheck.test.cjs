@@ -26,19 +26,70 @@ function beatmap(time, fraction) {
 test('negative barline timestamps preserve signs and fractional details while zero remains zero', () => {
   const scope = runtime();
   assert.equal(scope.formatBarlineTimestampLink(-10, scope.t), '-00:00:010');
-  assert.equal(scope.formatBarlineTimestampLink(-60001.25, scope.t), '-01:00:001.250');
-  assert.equal(scope.formatBarlineTimestampLink(-0.5, scope.t), '-00:00:000.500');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.25, scope.t), '-01:00:001.25');
+  assert.equal(scope.formatBarlineTimestampLink(-0.5, scope.t), '-00:00:000.5');
   assert.match(scope.formatBarlineTimestampLink(0, scope.t), />00:00:000<\/a>$/);
   assert.equal(scope.formatBarlineTimestampLink(1000.25, scope.t),
-    '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000.250</a>');
+    '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000.25</a>');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.23456789, scope.t), '-01:00:001.23456789');
+  assert.equal(scope.formatBarlineTimestampLink(-60001.23456789, scope.t, { calculated: true }),
+    '-01:00:001.234…');
 });
 
 for (const lang of ['ja', 'en']) {
+  test(`${lang} unapplied SV offsets truncate at three decimals and mark only omitted digits`, () => {
+    const scope = runtime(lang);
+    for (const targetType of ['note', 'barline']) {
+      for (const [offset, expected] of [
+        [1, '1'], [1.25, '1.25'], [1.359, '1.359'],
+        [1.3599, '1.359…'], [1.3589999999967404, '1.358…'],
+        [1.00001, '1.000…'], [4.9999, '4.999…']
+      ]) {
+        const html = scope.formatUnappliedSvIssueLine({
+          targetType, targetTime: 1000, greenTime: 1000 + offset, offset,
+          targetGreenLine: { beatLength: -100 }, greenLine: { beatLength: -50 }
+        }, scope.t);
+        assert.ok(html.includes(`(+${expected} ms)`), html);
+      }
+    }
+  });
+
+  test(`${lang} double-barline gaps truncate at three decimals and mark only omitted digits`, () => {
+    const scope = runtime(lang);
+    for (const [gap, expected] of [
+      [0.359, '0.359'], [0.3599, '0.359…'],
+      [0.35899999999674037, '0.358…'], [0.00001, '0.000…'],
+      [1, '1'], [1.25, '1.25'], [5, '5']
+    ]) {
+      const row = scope.formatBarlineDoubleBarlineLines({ doubleBarlines: [{
+        barlineTime: 0, redLineTime: gap, clients: ['lazer'], level: 'error'
+      }] }, scope.t)[0];
+      assert.ok(row.endsWith(scope.t('barlineCloseMultiple').replace('{gap}', expected) + '</span>'), row);
+    }
+    assert.equal(scope.formatBarlineGap(1e-7, scope.t), '0.000…');
+    assert.equal(scope.formatBarlineGap(NaN, scope.t), scope.t('resultCalculationError'));
+  });
+
+  test(`${lang} double barlines distinguish calculated positions from fractional red-line timestamps`, () => {
+    const scope = runtime(lang);
+    const result = scope.runBarlineCheck(
+      '[TimingPoints]\n0.123456789,250,4,1,0,80,1,0\n' +
+      '1000.654321987,500,4,1,0,80,1,0\n[HitObjects]\n256,192,3000,1,0', 'test.osu');
+    const issue = result.doubleBarlines.find(item => item.clients.includes('lazer'));
+    assert.equal(issue.barlineTimeCalculated, true);
+    assert.equal(issue.redLineTimeCalculated, false);
+    const row = scope.formatBarlineDoubleBarlineLines({ doubleBarlines: [issue] }, scope.t)[0];
+    assert.ok(row.includes('href="osu://edit/00:01:000">00:01:000.123…</a>'));
+    assert.ok(row.includes('href="osu://edit/00:01:000">00:01:000.654321987</a>'));
+    assert.equal(scope.formatBarlineTimestampLink(1000.654321987, scope.t),
+      '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000.654321987</a>');
+  });
+
   test(`${lang} remaining barline sections and unapplied SV share fractional timestamp display`, () => {
     const scope = runtime(lang);
     for (const [time, expected] of [
       [1234.567, '<a class="timestamp-link" href="osu://edit/00:01:234">00:01:234.567</a>'],
-      [-0.5, '-00:00:000.500'],
+      [-0.5, '-00:00:000.5'],
       [1000, '<a class="timestamp-link" href="osu://edit/00:01:000">00:01:000</a>']
     ]) {
       const warning = scope.formatBarlineNegativeStartWarningLines({
@@ -66,14 +117,14 @@ for (const lang of ['ja', 'en']) {
     for (const [barlineTime, redLineTime, expectedStart, expectedEnd] of [
       [1234.567, 1235.25,
         '<a class="timestamp-link" href="osu://edit/00:01:234">00:01:234.567</a>',
-        '<a class="timestamp-link" href="osu://edit/00:01:235">00:01:235.250</a>'],
+        '<a class="timestamp-link" href="osu://edit/00:01:235">00:01:235.25</a>'],
       [59999.9999, 60001,
-        '<a class="timestamp-link" href="osu://edit/00:59:999">01:00:000.000</a>',
+        '<a class="timestamp-link" href="osu://edit/00:59:999">00:59:999.999…</a>',
         '<a class="timestamp-link" href="osu://edit/01:00:001">01:00:001</a>'],
       [-60001.25, -60000,
-        '-01:00:001.250', '-01:00:000'],
+        '-01:00:001.25', '-01:00:000'],
       [-0.5, 0,
-        '-00:00:000.500', '<a class="timestamp-link" href="osu://edit/00:00:000">00:00:000</a>']
+        '-00:00:000.5', '<a class="timestamp-link" href="osu://edit/00:00:000">00:00:000</a>']
     ]) {
       const row = scope.formatBarlineDoubleBarlineLines({
         doubleBarlines: [{ barlineTime, redLineTime, clients: ['lazer'], level: 'error' }]
@@ -293,8 +344,8 @@ for (const lang of ['ja', 'en']) {
     const rows = Array.from(scope.formatBarlineDoubleBarlineLines(result, scope.t));
     assert.equal(rows.length, 4);
     assert.ok(rows.every(row => row.startsWith('<span class="result-error">')));
-    assert.ok(rows[1].includes('href="osu://edit/02:12:666">02:12:666.927</a>'));
-    assert.ok(rows[3].includes('href="osu://edit/02:13:683">02:13:683.949</a>'));
+    assert.ok(rows[1].includes('href="osu://edit/02:12:666">02:12:666.926…</a>'));
+    assert.ok(rows[3].includes('href="osu://edit/02:13:683">02:13:683.949…</a>'));
   });
 
   test(`${lang} other stable-only and lazer-only cases use red rows and error tab indicators`, () => {
@@ -389,9 +440,9 @@ test('lazer classifications and speeds ignore discarded coincident timing points
 for (const lang of ['ja', 'en']) {
   test(`${lang} corresponding fractional double barlines keep both details and mark both rows as errors`, () => {
     const scope = runtime(lang);
-    for (const [time, fraction] of [
-      [61207, 0.641], [63600, 0.641], [64968, 0.521],
-      [67361, 0.521], [69925, 0.462], [146335, 0.581]
+    for (const [time, fraction, gapText] of [
+      [61207, 0.641, '0.358…'], [63600, 0.641, '0.358…'], [64968, 0.521, '0.478…'],
+      [67361, 0.521, '0.479…'], [69925, 0.462, '0.538…'], [146335, 0.581, '0.418…']
     ]) {
       const result = scope.runBarlineCheck(beatmap(time, fraction), '[Transcendence].osu');
       const issues = result.doubleBarlines;
@@ -410,7 +461,7 @@ for (const lang of ['ja', 'en']) {
       assert.match(rows[1], /osu!lazer/);
       const timestamp = scope.msToTimestamp(time);
       assert.ok(rows[1].includes(`href="osu://edit/${timestamp}">${timestamp}.${fraction.toFixed(3).split('.')[1]}</a>`));
-      assert.ok(rows[1].includes(`${Math.round((1 - fraction) * 1000) / 1000} ms`));
+      assert.ok(rows[1].includes(`${gapText} ms`));
       assert.equal(scope.getBarlineIssueLevel([result]), 'error');
     }
   });

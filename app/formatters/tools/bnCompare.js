@@ -5,16 +5,16 @@ function formatBnNotesResult(items, t) {
 
   for (const item of items) {
     if (item.type === "added") {
-      lines.push(`${formatTimestampLink(item.time)} ${formatBnObjectLabel(item.object.kind, t)} ${t("bnAdded")}`);
+      lines.push(`${formatTimestampLink(item.time, { calculated: item.object.timeCalculated })} ${formatBnObjectLabel(item.object.kind, t)} ${t("bnAdded")}`);
     } else if (item.type === "deleted") {
       lines.push(`${formatTimestampLink(item.time)} ${formatBnObjectLabel(item.object.kind, t)} ${t("bnDeleted")}`);
     } else if (item.type === "changed") {
       lines.push(
-        `${formatTimestampLink(item.time)} ${formatBnObjectLabel(item.beforeObject.kind, t)} -> ${formatBnObjectLabel(item.afterObject.kind, t)} ${t("bnChanged")}`
+        `${formatTimestampLink(item.time, { calculated: item.afterObject.timeCalculated })} ${formatBnObjectLabel(item.beforeObject.kind, t)} -> ${formatBnObjectLabel(item.afterObject.kind, t)} ${t("bnChanged")}`
       );
     } else if (item.type === "moved") {
       lines.push(
-        `${formatTimestampLink(item.beforeTime)} -> ${formatTimestampLink(item.afterTime)} ${formatBnObjectLabel(item.object.kind, t)} ${t("bnMoved")}`
+        `${formatTimestampLink(item.beforeTime)} -> ${formatTimestampLink(item.afterTime, { calculated: item.afterTimeCalculated })} ${formatBnObjectLabel(item.object.kind, t)} ${t("bnMoved")}`
       );
     } else if (item.type === "tailMoved") {
       const label = item.objectKind === "slider"
@@ -22,7 +22,7 @@ function formatBnNotesResult(items, t) {
         : `${formatBnObjectLabel("spinner", t)}${escapeHtml(t("bnTail"))}`;
 
       lines.push(
-        `${formatTimestampLink(item.beforeTime)} -> ${formatTimestampLink(item.afterTime)} ${label} ${t("bnMoved")}`
+        `${formatTimestampLink(item.beforeTime)} -> ${formatTimestampLink(item.afterTime, { calculated: item.afterTimeCalculated })} ${label} ${t("bnMoved")}`
       );
     }
   }
@@ -70,13 +70,13 @@ function formatBnTimingLineChanges(items, t, options = {}) {
       }
 
       const cells = getBnTimingChangeCells(item.beforePoint, item.afterPoint, t);
-      cells[0] = `${formatTimestampLink(item.afterPoint.time)} ${cells[0]}`;
+      cells[0] = `${formatTimestampLink(item.afterPoint.time, { calculated: item.afterPoint.timeCalculated })} ${cells[0]}`;
       cells[cells.length - 1] += ` ${t("bnChanged")}`;
       lines.push(cells);
 
     } else if (item.type === "added") {
       const cells = getBnTimingPointCells(item.point, t);
-      cells[0] = `${formatTimestampLink(item.point.time)} ${cells[0]}`;
+      cells[0] = `${formatTimestampLink(item.point.time, { calculated: item.point.timeCalculated })} ${cells[0]}`;
       cells[cells.length - 1] += ` ${t("bnAdded")}`;
       lines.push(cells);
 
@@ -95,7 +95,7 @@ function formatBnTimingVolumeSections(items, t) {
   if (!items || !items.length) return t("bnNoVolumeSections");
 
   return formatAlignedDetailRows(items.map(item => [
-    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)}`,
+    `${formatTimestampLink(item.start, { calculated: item.startCalculated })} - ${formatTimestampLink(item.end, { calculated: item.endCalculated })}`,
     `${t("bnBefore")} ${formatBnNullableValue(item.beforeValue)}% / ` +
     `${t("bnAfter")} ${formatBnNullableValue(item.afterValue)}%`
   ])).join("\n");
@@ -105,7 +105,7 @@ function formatBnTimingKiaiSections(items, t) {
   if (!items || !items.length) return t("bnNoKiaiSections");
 
   return formatAlignedDetailRows(items.map(item => [
-    `${formatTimestampLink(item.start)} - ${formatTimestampLink(item.end)}`,
+    `${formatTimestampLink(item.start, { calculated: item.startCalculated })} - ${formatTimestampLink(item.end, { calculated: item.endCalculated })}`,
     `${t("bnBefore")} ${formatBnKiaiValue(item.beforeValue)} / ` +
     `${t("bnAfter")} ${formatBnKiaiValue(item.afterValue)}`
   ])).join("\n");

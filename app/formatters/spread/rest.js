@@ -168,13 +168,13 @@ function formatSpreadRestThresholdValue(value, options = {}) {
   return formatSpreadRestThresholdBeat(value);
 }
 
-function formatSpreadRestThresholdGap(rule, options = {}, t) {
+function formatSpreadRestThresholdGap(rule, options = {}, t, showSingleCount = true) {
   if (!options.useMsGap) return getSpreadRestThresholdBeatGap(rule).replaceAll(" or ", ` ${t("spreadRestOr")} `);
 
   return rule.acceptableRests
     .map(rest => {
       const ms = rest.beats * SPREAD_REST_MOMENT_BPM180_BEAT_LENGTH;
-      const count = rest.consecutiveGaps > 1 ? ` x${rest.consecutiveGaps}` : " x1";
+      const count = rest.consecutiveGaps > 1 || showSingleCount ? ` x${rest.consecutiveGaps}` : "";
       return `${formatSpreadRestThresholdMs(ms)} ms${count}`;
     })
     .join(` ${t("spreadRestOr")} `);
@@ -192,8 +192,8 @@ function formatSpreadRestThresholdNumber(value) {
 
 function formatSpreadRestThresholdMs(value) {
   if (!Number.isFinite(value)) return "-";
-  if (Number.isInteger(value)) return String(value);
-  return value.toFixed(3).replace(/\.?0+$/, "");
+  return `${value < 0 ? "-" : ""}${Math.trunc(Math.abs(value))}` +
+    formatNumberFraction(value, { calculated: true });
 }
 
 function getSpreadRestMomentsIssueLevel(results, manualCategories = {}) {
@@ -303,13 +303,20 @@ function formatSpreadRestMomentsResult(results, t, diffOrder = null, manualCateg
 
     for (const issue of issues) {
       const cls = issue.level === "error" ? "result-error" : "result-warn";
+      const options = result.restMoments.scaleOptions;
+      const rule = SPREAD_REST_MOMENT_RULES[category];
+      // Rebuild ms labels from the numeric rule; issue.breakType is already
+      // rounded text produced by the analysis and cannot recover omitted digits.
+      const breakType = options?.useMsGap && rule
+        ? formatSpreadRestThresholdGap(rule, options, t, false)
+        : issue.breakType.replaceAll(" or ", ` ${t("spreadRestOr")} `);
       const message = t("spreadRestMomentMessage")
-        .replace("{break}", issue.breakType.replaceAll(" or ", ` ${t("spreadRestOr")} `))
+        .replace("{break}", breakType)
         .replace("{length}", formatSpreadRestMomentIssueLength(issue));
 
       lines.push(
         `<span class="${cls}">` +
-        `${formatTimestampLink(issue.start)} -> ${formatTimestampLink(issue.end)} - ` +
+        `${formatTimestampLink(issue.start)} -> ${formatTimestampLink(issue.end, { calculated: true })} - ` +
         `${escapeHtml(message)}` +
         `</span>`
       );

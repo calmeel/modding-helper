@@ -1,11 +1,33 @@
-function msToTimestamp(ms) {
+function msToTimestamp(ms, { calculated = false } = {}) {
   if (ms < 0) ms = 0;
+
+  const fraction = formatNumberFraction(ms, { calculated });
+  if (Number.isFinite(ms) && !Number.isInteger(ms)) {
+    ms = Math.trunc(ms);
+  }
 
   const minutes = Math.floor(ms / 60000);
   const seconds = Math.floor((ms % 60000) / 1000);
   const millis = ms % 1000;
 
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(millis).padStart(3, "0")}`;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(millis).padStart(3, "0")}${fraction}`;
+}
+
+function formatNumberFraction(value, { calculated = false } = {}) {
+  if (!Number.isFinite(value) || Number.isInteger(value)) return "";
+
+  // Split decimal text instead of multiplying the fraction, so displaying a
+  // calculated value cannot round it across a decimal boundary.
+  const [coefficient, exponent = "0"] = String(Math.abs(value)).split("e");
+  const [integer, decimals = ""] = coefficient.split(".");
+  const digits = integer + decimals;
+  const position = integer.length + Number(exponent);
+  const decimalText = position < 0
+    ? "0".repeat(-position) + digits
+    : digits.slice(position);
+  return calculated && decimalText.length > 3
+    ? `.${decimalText.slice(0, 3)}…`
+    : `.${decimalText}`;
 }
 
 function formatDuration(ms) {
@@ -434,9 +456,9 @@ function formatMetadataConsistencyGroups(results, fields, t) {
 }
 
 /** タイムスタンプのリンク用 */
-function formatTimestampLink(ms) {
-  const ts = msToTimestamp(ms);
-  return `<a class="timestamp-link" href="osu://edit/${ts}">${ts}</a>`;
+function formatTimestampLink(ms, options) {
+  const ts = msToTimestamp(ms, options);
+  return `<a class="timestamp-link" href="osu://edit/${msToTimestamp(Math.trunc(ms))}">${ts}</a>`;
 }
 
 // Character-level comparison shared by filenames and metadata suggestions.

@@ -251,9 +251,10 @@ function setupBnCompareUi(params) {
     if (!bnOffsetStatus) return;
 
     const offset = state.bnCompare.offsetMs || 0;
-    const sign = offset > 0 ? "+" : "";
+    const sign = offset > 0 ? "+" : offset < 0 ? "-" : "";
+    const value = `${Math.trunc(Math.abs(offset))}${formatNumberFraction(offset, { calculated: true })}`;
 
-    bnOffsetStatus.textContent = `${t("bnOffsetApplied")} ${sign}${offset} ms`;
+    bnOffsetStatus.textContent = `${t("bnOffsetApplied")} ${sign}${value} ms`;
   }
 
   function showBnOffsetFailed() {

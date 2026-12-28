@@ -71,7 +71,7 @@ for (const lang of ["ja", "en"]) {
       const issues = [
         { targetType, targetTime: 1000, greenTime: 1001, offset: 1,
           targetGreenLine: { beatLength: -100 }, greenLine: { beatLength: -80 }, clients: ["stable"] },
-        { targetType, targetTime: 2000.25, greenTime: 2012, offset: 11.75,
+        { targetType, targetTime: 2000.24001, greenTime: 2012, offset: 11.75999,
           targetGreenLine: { beatLength: -50 }, greenLine: { beatLength: -100 }, clients: ["stable", "lazer"] }
       ];
       const rows = aligned(ctx, ctx.formatMultipleUnappliedSvResults([
@@ -80,7 +80,7 @@ for (const lang of ["ja", "en"]) {
       ], ctx.t));
       assert.ok(rows[0].includes("x1 "));
       assert.ok(rows[0].includes("x1.25"));
-      assert.ok(rows[1].includes("+11.75 ms"));
+      assert.ok(rows[1].includes("+11.759… ms"));
       assert.ok(!rows.join("\n").includes("x1.000"));
     }
   });

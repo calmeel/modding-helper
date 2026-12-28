@@ -49,12 +49,12 @@ function getUnappliedSvIssueCells(issue, t) {
   const targetSvText = `${targetSvLabel} x${formatUnappliedSvNumber(targetSv, t)}`;
   const followingSvText = `${t("unappliedSvFollowingSvLabel")} x${formatUnappliedSvNumber(followingSv, t)}`;
   const deltaText = `${t("unappliedSvDeltaLabel")} ${formatUnappliedSvDelta(followingSv - targetSv, t)}`;
-  const offsetText = `+${formatBarlinePreciseNumber(issue.offset, t)} ms`;
+  const offsetText = `+${formatBarlineGap(issue.offset, t)} ms`;
   const clientScope = issue.targetType === "barline"
     ? formatBarlineClientScope(issue, t)
     : "";
   const targetTimeLink = issue.targetType === "barline"
-    ? formatBarlineTimestampLink(issue.targetTime, t)
+    ? formatBarlineTimestampLink(issue.targetTime, t, { calculated: true })
     : formatTimestampLink(issue.targetTime);
 
   return [

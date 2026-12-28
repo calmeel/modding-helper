@@ -69,7 +69,7 @@ function formatBarlineDoubleBarlineLines(result, t) {
       : t("barlineCloseMultiple")
           .replace(
             "{gap}",
-            formatBarlinePreciseNumber(
+            formatBarlineGap(
               Math.abs(item.redLineTime - item.barlineTime), t
             )
           );
@@ -79,10 +79,14 @@ function formatBarlineDoubleBarlineLines(result, t) {
     const detailedMessage = item.reason === "stable-initial-overshoot"
       ? t("barlineNegativeStartDoubleMessage").replace("{message}", message.replace(/[。.]$/, ""))
       : message;
+    const firstTimestamp = formatBarlineTimestampLink(item.barlineTime, t, {
+      calculated: item.barlineTimeCalculated ?? true
+    });
     const timestamps = isSameTime
-      ? formatBarlineTimestampLink(item.barlineTime, t)
-      : `${formatBarlineTimestampLink(item.barlineTime, t)} -> ` +
-        `${formatBarlineTimestampLink(item.redLineTime, t)}`;
+      ? firstTimestamp
+      : `${firstTimestamp} -> ` + formatBarlineTimestampLink(item.redLineTime, t, {
+        calculated: item.redLineTimeCalculated ?? false
+      });
     const classAttribute = isBothClients || item.level === "error"
       ? ` class="result-error"`
       : item.level === "warn" ? ` class="result-warn"` : "";
@@ -145,7 +149,7 @@ function getBarlineDetachedBarlineCells(item, t) {
   return [
     `<span class="result-warn">` +
     `${formatBarlineClientScope(item, t)}` +
-    `${formatBarlineTimestampLink(item.barlineTime, t)} ` +
+    `${formatBarlineTimestampLink(item.barlineTime, t, { calculated: true })} ` +
     `${escapeHtml(t("barlineGeneratedBarline"))}: ${formatBarlineSpeed(item.barlineSpeed, t)} px/s`,
     `${formatTimestampLink(item.noteTime)} ` +
     `${escapeHtml(objectLabel)}: ${formatBarlineSpeed(item.noteSpeed, t)} px/s`,
@@ -174,26 +178,16 @@ function formatBarlineClientScope(item, t) {
   return `[${labels.join(", ")}] `;
 }
 
-function formatBarlineTimestampLink(time, t) {
+function formatBarlineTimestampLink(time, t, options) {
   if (!Number.isFinite(time)) return formatResultCell(t("resultCalculationError"), 0, t);
+  if (time >= 0) return formatTimestampLink(time, options);
 
-  const integerTime = Math.trunc(time);
   // Keep negative positions visible instead of clamping them to zero in the shared link formatter.
-  const link = time < 0
-    ? `-${msToTimestamp(Math.abs(integerTime))}`
-    : formatTimestampLink(integerTime);
-  const fraction = time - integerTime;
-
-  if (Math.abs(fraction) <= BARLINE_ISSUE_TIME_EPSILON) {
-    return link;
-  }
-
-  const [milliseconds, decimals] = Math.abs(time).toFixed(3).split(".");
-  const timestamp = `${time < 0 ? "-" : ""}${msToTimestamp(Number(milliseconds))}.${decimals}`;
-  return time < 0 ? timestamp
-    : `<a class="timestamp-link" href="osu://edit/${msToTimestamp(integerTime)}">${timestamp}</a>`;
+  return `-${msToTimestamp(Math.abs(time), options)}`;
 }
 
-function formatBarlinePreciseNumber(value, t) {
-  return formatResultNumber(value, t, number => (Math.round(number * 1000) / 1000).toString(), "resultCalculationError");
+function formatBarlineGap(value, t) {
+  return formatResultNumber(value, t,
+    number => `${Math.trunc(number)}${formatNumberFraction(number, { calculated: true })}`,
+    "resultCalculationError");
 }

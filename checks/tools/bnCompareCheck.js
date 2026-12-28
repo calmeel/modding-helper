@@ -96,7 +96,8 @@ function compareBnNotes(beforeText, afterText, options = {}) {
         type: "tailMoved",
         objectKind: afterObj.kind,
         beforeTime: beforeObj.tailTime,
-        afterTime: afterObj.tailTime
+        afterTime: afterObj.tailTime,
+        afterTimeCalculated: offsetMs !== 0
       });
     }
   }
@@ -126,7 +127,8 @@ function parseBnHitObjects(text, offsetMs = 0) {
 
   return hitObjects
     .map(line => parseBnHitObject(line, redTimingPoints, inheritedTimingPoints, sliderMultiplier, offsetMs))
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(object => ({ ...object, timeCalculated: offsetMs !== 0 }));
 }
 
 function parseBnHitObject(line, redTimingPoints, inheritedTimingPoints, sliderMultiplier, offsetMs = 0) {
@@ -306,7 +308,8 @@ function compareBnTimingPoints(beforeText, afterText, options = {}) {
     .map(normalizeBnTimingPoint)
     .map(point => ({
       ...point,
-      time: point.time - offsetMs
+      time: point.time - offsetMs,
+      timeCalculated: offsetMs !== 0
     }));
 
   return {
@@ -418,6 +421,8 @@ function compareBnTimingStateSections(beforePoints, afterPoints, beforeText, aft
     .filter(v => Number.isFinite(v))
     .sort((a, b) => a - b);
 
+  const sourceTimes = new Set([0, beforeEndTime, ...beforePoints.map(point => point.time)]);
+  const isCalculatedTime = time => offsetMs !== 0 && !sourceTimes.has(time);
   const sections = [];
 
   for (let i = 0; i < sorted.length - 1; i++) {
@@ -437,6 +442,8 @@ function compareBnTimingStateSections(beforePoints, afterPoints, beforeText, aft
     sections.push({
       start,
       end,
+      startCalculated: isCalculatedTime(start),
+      endCalculated: isCalculatedTime(end),
       beforeValue,
       afterValue
     });
@@ -469,6 +476,7 @@ function mergeAdjacentBnTimingStateSections(sections) {
       last.afterValue === section.afterValue
     ) {
       last.end = section.end;
+      last.endCalculated = section.endCalculated;
     } else {
       merged.push(section);
     }
