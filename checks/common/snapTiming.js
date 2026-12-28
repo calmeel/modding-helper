@@ -392,7 +392,12 @@ function roundOffsetToEven(value) {
 function roundOffsetAwayFromZero(value) {
   if (!Number.isFinite(value)) return value;
 
-  return value < 0
-    ? -Math.floor(-value + 0.5)
-    : Math.floor(value + 0.5);
+  // Match C# Math.Round(..., MidpointRounding.AwayFromZero) without adding
+  // 0.5: that addition rounds the double immediately below 0.5 up to 1.
+  const absolute = Math.abs(value);
+  const integer = Math.floor(absolute);
+  const fraction = absolute - integer;
+  const rounded = fraction >= 0.5 ? integer + 1 : integer;
+
+  return value < 0 ? -rounded : rounded;
 }

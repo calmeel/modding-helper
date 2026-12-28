@@ -45,6 +45,70 @@ function offsetSummaryMap(objects, beat = 480) {
     `[HitObjects]\n${objects.join("\n")}\n`;
 }
 
+test("lazer rounding matches C# AwayFromZero at and immediately beside midpoints", () => {
+  const run = runtime();
+  const bits = new DataView(new ArrayBuffer(8));
+  // Expected results follow Math.Round(value, MidpointRounding.AwayFromZero).
+  // Move by one binary64 value so decimal parsing cannot hide the boundary.
+  for (const midpoint of [0.5, 1.5, 2.5, 15.5, 1023.5, 65535.5, 1048575.5, 2147483646.5]) {
+    bits.setFloat64(0, midpoint);
+    const midpointBits = bits.getBigUint64(0);
+    for (const step of [-1n, 0n, 1n]) {
+      bits.setBigUint64(0, midpointBits + step);
+      const magnitude = bits.getFloat64(0);
+      const expected = step < 0n ? Math.floor(midpoint) : Math.ceil(midpoint);
+      for (const sign of [1, -1]) {
+        const value = sign * magnitude;
+        assert.equal(run("roundOffsetAwayFromZero(value)", { value }),
+          expected === 0 ? 0 : sign * expected, `round(${value})`);
+      }
+    }
+  }
+  for (const value of [0, 1, -1, 1.4, -1.4, 1.6, -1.6, Number.MAX_SAFE_INTEGER]) {
+    const expected = [1.4, 1.6].includes(Math.abs(value))
+      ? Math.sign(value) * (Math.abs(value) < 1.5 ? 1 : 2)
+      : value;
+    assert.equal(run("roundOffsetAwayFromZero(value)", { value }), expected);
+  }
+  for (const value of [NaN, Infinity, -Infinity]) {
+    assert.equal(run("Object.is(roundOffsetAwayFromZero(value), value)", { value }), true);
+  }
+});
+
+test("lazer snap candidates use the C# result on either side of a half beat", () => {
+  const run = runtime();
+  for (const [red, beat, expected] of [
+    [750, 500.00000000000006, 750],
+    [750, 500, 1250],
+    [750, 499.99999999999994, 1250],
+    [1250, 500.00000000000006, 1250],
+    [1250, 500, 750],
+    [1250, 499.99999999999994, 750]
+  ]) {
+    assert.equal(run("getLazerOffsetSnapTime(1000, red, beat, 1)", { red, beat }), expected);
+  }
+  // Stable's tie-to-even rounding is a separate calculation.
+  assert.equal(run("getStableResnapInteger(1000, 750, 500, 1)"), 750);
+  assert.equal(run("getStableResnapInteger(1000, 1250, 500, 1)"), 1250);
+});
+
+test("half-beat boundary keeps the finer exact snap in offset, Kiai and preview checks", () => {
+  const { run, offset, kiai, preview } = analyze(1000, { red: 750, beat: 500.00000000000006 });
+  assert.deepEqual(offset.results, []);
+  assert.deepEqual(offset.wheelResults, []);
+  assert.equal(offset.summary.snapped, 1);
+  assert.equal(offset.summary.shifted, 0);
+  assert.equal(offset.summary.unknown, 0);
+  assert.deepEqual(kiai.results.map(item => ({ snap: item.snap, diff: item.diff, level: item.level })),
+    [{ snap: "1/2", diff: 0, level: "warn" }]);
+  assert.deepEqual(kiai.wheelResults, []);
+  assert.equal(preview.level, "ok");
+  assert.equal(preview.snap, "1/2");
+  assert.equal(preview.diff, 0);
+  assert.deepEqual(preview.wheelResults, []);
+  assert.deepEqual(run("getTimingSnapDisplayCandidates(1000, [{time: 750, beatLength: 500.00000000000006}])"), [2]);
+});
+
 test("divisor-dependent resnap times are plain information for either accepted integer", () => {
   const run = runtime();
   for (const time of [191948, 191949]) {
