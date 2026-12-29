@@ -1,5 +1,6 @@
 const BARLINE_SCROLL_BASE_PX_PER_BEAT = 175;
 const BARLINE_SCROLL_SPEED_EPSILON = 1e-6;
+const BARLINE_SCROLL_SPEED_ISSUE_THRESHOLD_PX_PER_SECOND = 1;
 const BARLINE_ISSUE_TIME_EPSILON = 1e-7;
 const BARLINE_DOUBLE_MAX_GAP_MS = 5;
 const BARLINE_SEPARATION_DIRECT_MAX_GAP_MS = 1;
@@ -561,7 +562,7 @@ function classifyLazerOnlyDoubleBarline(issue, timelines, greenLines, sliderMult
   return {
     ...issue,
     reason: "omit-boundary",
-    level: Math.abs(delta) <= BARLINE_SCROLL_SPEED_EPSILON ? "warn" : "error",
+    level: Math.abs(delta) < BARLINE_SCROLL_SPEED_ISSUE_THRESHOLD_PX_PER_SECOND ? "warn" : "error",
     firstBarlineSpeed,
     secondBarlineSpeed,
     delta
@@ -720,7 +721,7 @@ function addDetachedBarlineIssue(
   if (
     !Number.isFinite(barlineSpeed) ||
     !Number.isFinite(noteSpeed) ||
-    Math.abs(barlineSpeed - noteSpeed) <= BARLINE_SCROLL_SPEED_EPSILON
+    Math.abs(barlineSpeed - noteSpeed) < BARLINE_SCROLL_SPEED_ISSUE_THRESHOLD_PX_PER_SECOND
   ) {
     return;
   }

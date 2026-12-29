@@ -1065,10 +1065,10 @@ Each result is labeled <code>[osu!stable]</code>, <code>[osu!lazer]</code>, or <
     <tr>
       <td>A previous section's barline remains at the same time as an omit-enabled red timing point and is close to the following barline.</td>
       <td class="ratio-warn">Warning</td>
-      <td>The speeds of Barline 1 and Barline 2 and their difference are displayed.</td>
+      <td>Applies when the absolute speed difference is less than 1 px/s. The speeds of Barline 1 and Barline 2 and their difference are displayed.</td>
     </tr>
     <tr>
-      <td>In the case above, the scroll speeds of the two barlines differ.</td>
+      <td>In the case above, the absolute scroll speed difference between the two barlines is at least 1 px/s.</td>
       <td class="ratio-error">Error</td>
       <td>The speeds of Barline 1 and Barline 2 and their difference are displayed.</td>
     </tr>
@@ -1128,13 +1128,13 @@ If the first generated barline position matches or passes the next red timing po
 
 <div class="section section-detect">
 <span class="label label-detect">■ Detection Content 3: Separation Between Notes and Barlines</span><br>
-For each client, when the start of a Circle, Slider, or Spinner exists within 1 ms before or after an actually generated barline, the check compares the effective visual scroll speed at the barline position with the speed at the object position. An object 2 ms away is also compared when a scroll-speed boundary created by a red or green timing point lies between them and is within 1 ms of both. Results that do not match are shown as a yellow Warning for separation between notes and barlines.<br>
+For each client, when the start of a Circle, Slider, or Spinner exists within 1 ms before or after an actually generated barline, the check compares the effective visual scroll speed at the barline position with the speed at the object position. An object 2 ms away is also compared when a scroll-speed boundary created by a red or green timing point lies between them and is within 1 ms of both. Results with an absolute speed difference of at least 1 px/s are shown as a yellow Warning for separation between notes and barlines.<br>
 For an object after the barline, the check applies when an SV line exists at the object position or when the scroll-speed boundary described above bridges the object and barline.<br>
 Lazer's fractional generation time is converted to integer milliseconds with <code>Math.trunc()</code> before comparison. If the normalized time, target object, and result are the same, the stable and lazer results are merged into one entry.<br>
 <code>omit first barline</code> is applied during each client's generation process, so the check does not use a barline that would not actually be drawn.<br><br>
 The visual scroll speed is calculated using the same idea as the Spread Comparison / Scroll Speed subtab, based on the current BPM, current SV, and <code>SliderMultiplier</code>.<br><br>
 Example:<br>
-<code>[osu!stable only] 02:45:635 Generated barline: 934.18 px/s | 02:45:636 Note: 935.08 px/s | Delta: +0.9 px/s</code>
+<code>[osu!stable only] 02:45:635 Generated barline: 934.18 px/s | 02:45:636 Note: 935.28 px/s | Delta: +1.1 px/s</code>
 </div>
 
 <div class="section section-bg">

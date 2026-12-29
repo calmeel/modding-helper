@@ -681,14 +681,113 @@ for (const lang of ['ja', 'en']) {
   });
 }
 
-test('omit-boundary speed tolerance separates warnings from errors before display rounding', () => {
+test('omit-boundary speed differences below 1px/s remain warnings', () => {
   const scope = runtime();
-  for (const [sv, withinTolerance] of [['-99.99999999', true], ['-99.99999', false]]) {
+  for (const sv of ['-99.99999999', '-99.99999']) {
     const result = scope.runBarlineCheck(
       omitBoundaryMap('266.666666666667', `98126,${sv},4,1,0,80,0,0`), 'precision.osu');
     const issue = result.doubleBarlines[0];
-    assert.equal(issue.level, withinTolerance ? 'warn' : 'error');
-    assert.equal(Math.abs(issue.delta) <= 1e-6, withinTolerance);
+    assert.equal(issue.level, 'warn');
+    assert.ok(Math.abs(issue.delta) < 1);
+  }
+});
+
+for (const lang of ['ja', 'en']) {
+  test(`${lang} omit-boundary speed classification includes exactly 1px/s in errors`, () => {
+    const scope = runtime(lang);
+    const text = omitBoundaryMap();
+    const timelines = scope.buildBarlineTimelines(text);
+    const original = scope.runBarlineCheck(text, 'threshold.osu').doubleBarlines[0];
+    const cases = [
+      [857.4999999999998, 857.500034300001, 'warn'],
+      ...[0, 0.999, 1, 1.001].flatMap(delta =>
+        [1, -1].map(sign => [800, 800 + sign * delta, delta < 1 ? 'warn' : 'error']))
+    ];
+    for (const [firstSpeed, secondSpeed, level] of cases) {
+      scope.calculateBarlineVisualScrollSpeed = (_red, _green, _multiplier, time) =>
+        time === original.barlineTime ? firstSpeed : secondSpeed;
+      const issue = scope.classifyLazerOnlyDoubleBarline(
+        original, timelines, [], 1.4);
+      assert.equal(issue.reason, 'omit-boundary');
+      assert.equal(issue.delta, secondSpeed - firstSpeed);
+      assert.equal(issue.level, level);
+      assert.equal(scope.getBarlineIssueLevel([{ doubleBarlines: [issue] }]), level);
+      assert.match(doubleBarlineLines(scope, { doubleBarlines: [issue] }, scope.t)[0],
+        new RegExp(`^<span class="result-${level}">`));
+    }
+  });
+}
+
+test('note-barline separation warns only at absolute speed differences of at least 1px/s', () => {
+  const scope = runtime();
+  for (const withRedBoundary of [false, true]) {
+    const text = '[Difficulty]\nSliderMultiplier:1.4\n[TimingPoints]\n' +
+      '0,500,4,1,0,80,1,0\n' +
+      (withRedBoundary ? '2000,500,4,1,0,80,1,0\n' : '') +
+      '2001,-50,4,1,0,80,0,0\n[HitObjects]\n256,192,2001,1,0';
+    for (const delta of [0, 0.000034300001175324724, 0.999, 1, 1.001]) {
+      for (const sign of [1, -1]) {
+        scope.calculateBarlineVisualScrollSpeed = (_red, _green, _multiplier, time) =>
+          time === 2000 ? 800 : 800 + sign * delta;
+        const result = scope.runBarlineCheck(text, 'threshold.osu');
+        const expected = delta >= 1 ? 1 : 0;
+        assert.equal(result.detachedBarlines.length, withRedBoundary ? expected : 0);
+        assert.equal(result.intentionalDetachedBarlines.length, withRedBoundary ? 0 : expected);
+        const issues = [...result.detachedBarlines, ...result.intentionalDetachedBarlines];
+        if (expected) {
+          assert.equal(issues[0].clients.join(), 'stable,lazer');
+          assert.equal(issues[0].delta, 800 + sign * delta - 800);
+          assert.equal(scope.getBarlineIssueLevel([result]), 'warn');
+        }
+      }
+    }
+  }
+});
+
+test('minor SV precision changes at a stable barline no longer produce separation warnings', () => {
+  const scope = runtime();
+  const text = '[Difficulty]\nSliderMultiplier:1.4\n[TimingPoints]\n' +
+    '215,342.857142857143,4,1,0,50,1,0\n' +
+    '76957,-83.3333333333333,4,1,0,90,0,0\n' +
+    '77015,-83.33333,4,1,0,90,0,1\n' +
+    '[HitObjects]\n196,177,77015,1,12,0:0:0:0:';
+  const timelines = scope.buildBarlineTimelines(text);
+  assert.ok(timelines.stable.events.some(event => event.time === 77014));
+  const result = scope.runBarlineCheck(text, 'precision.osu');
+  assert.equal(result.detachedBarlines.length, 0);
+  assert.equal(result.intentionalDetachedBarlines.length, 0);
+});
+
+test('client separation results still merge at micro precision and preserve original speeds', () => {
+  const scope = runtime();
+  const timelines = {
+    redLines: [{ time: 0, beatLength: 500, meter: 4 }],
+    stable: { events: [] }, lazer: { events: [] }
+  };
+  for (const issueKey of ['detachedBarlines', 'intentionalDetachedBarlines']) {
+    for (const [stableSpeed, lazerSpeed, count] of [
+      [800.0000001, 800.0000002, 1],
+      [800.00000049, 800.00000051, 2],
+      [857.4999999999998, 857.500034300001, 2]
+    ]) {
+      scope.detectClientBarlineIssues = client => {
+        const speed = client === 'stable' ? stableSpeed : lazerSpeed;
+        return {
+          doubleBarlines: [], detachedBarlines: [], intentionalDetachedBarlines: [],
+          [issueKey]: [{ barlineTime: 2000, noteTime: 2001, objectType: 'circle',
+            barlineSpeed: speed, noteSpeed: 900, delta: 900 - speed, clients: [client] }]
+        };
+      };
+      const issues = scope.detectBarlineIssues(timelines, [], [], 1.4)[issueKey];
+      assert.equal(issues.length, count);
+      assert.equal(issues[0].clients.join(), count === 1 ? 'stable,lazer' : 'stable');
+      assert.equal(issues[0].barlineSpeed, stableSpeed);
+      assert.equal(issues[0].delta, 900 - stableSpeed);
+      if (count === 2) {
+        assert.equal(issues[1].clients.join(), 'lazer');
+        assert.equal(issues[1].barlineSpeed, lazerSpeed);
+      }
+    }
   }
 });
 
