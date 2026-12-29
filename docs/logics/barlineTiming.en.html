@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer Barline Position Calculations</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">This page is a technical supplement to the <a href="docs-en.html">Modding Helper documentation</a>.</div>
+  <div class="doc-parent-link">This page is a technical supplement to the <a href="../docs-en.html">Modding Helper documentation</a>.</div>
 </div>
 
 <p class="lead">
@@ -56,9 +56,9 @@
 <h2 id="sources">1. Research Method and Sources</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">Reverse engineering osu!.exe</div>
-    <p>Because the osu!stable source code is not public, the taiko barline-generation path was traced through the disassembled IL of the osu!.exe build under investigation. The core routine is method <code>060020D7</code> in that build. The investigation covered the timing point <code>float64</code> values, repeated measure-length addition, the position of <code>conv.i4</code>, and the condition used to switch to the next red timing point.</p>
-    <p class="muted">Method IDs and obfuscated names are specific to the build under investigation.</p>
+    <div class="source-label">osu!stable</div><div class="source-title">Static analysis of the target executable build</div>
+    <p>The stable taiko barline description is based on static analysis obtained by reverse engineering the executable. The investigation records identify method <code>060020D7</code> as the core routine. The analysis covered timing point <code>float64</code> values, repeated measure-length addition, the position of <code>conv.i4</code>, and the condition used to switch to the next red timing point.</p>
+    <p class="muted">Method IDs and obfuscated names are build-specific. The internal build number and SHA-256 corresponding to the ID above have not been identified; the same ID need not apply to another build.</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">Official GitHub source code</div>
@@ -71,6 +71,8 @@
     </ul>
   </div>
 </div>
+<div class="section section-yellow" id="verification-scope"><strong>Verification scope:</strong> the stable description is based on static executable analysis, while the lazer description refers to the public sources above. Formulas, pseudocode, and worked examples explain the calculation rules for barline times, counts, and timing-section boundaries. Automated tests of this tool are separate from checks in the stable client; whether each worked example has been checked in the client is unconfirmed. These references do not establish a match across all builds and conditions.</div>
+
 <div class="section section-yellow"><strong>Scope:</strong> “Barline” on this page means the automatically generated barline that travels across the osu!taiko playfield. It is generated through a different path from the beat and measure lines drawn on the editor timeline.</div>
 
 <h2 id="terms">2. Terms and Assumptions</h2>
@@ -375,6 +377,8 @@ next red-line section:
   <div><span>lazer total</span><strong class="good">1</strong></div>
 </div>
 
+<div class="section section-yellow"><strong>Current implementation:</strong> <a href="../../checks/sv/barlineTiming.js"><code>barlineTiming.js</code></a> generates comparison events with <code>buildStableBarlineTimeline</code> and <code>buildLazerBarlineTimeline</code>. It retains repeated addition, integer conversion, and section-boundary handling as described above. Input validation, the generation limit, and the guard for extremely short measures are tool-specific controls, not additional stable specifications. The preview uses these generated times but applies its own rendering.</div>
+
 <div class="notes"><div class="notes-title">Summary</div>
   stable truncates repeated-addition results with <code>conv.i4</code>, so a barline can appear 1 ms before the resnap time.<br>
   lazer corrects errors close to integers and retains the time as a <code>double</code>, preventing a 1 ms-early barline caused by the same mechanism.<br>
@@ -382,8 +386,8 @@ next red-line section:
   Conversely, stable draws the initial candidate normalized from a negative first red timing point once without checking it against the next red timing point. If that candidate is at or after the next red timing point, stable generates one extra barline that lazer does not. If its time after integer conversion matches the next red timing point, the result is an exact doubled barline.
 </div>
 <footer>
-  <p class="muted">Reference and adaptation source: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
-  <p class="muted">Numerical comparison reference: osu-framework, Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-framework-MIT.txt">Full MIT notice</a>.</p>
+  <p class="muted">Reference and adaptation source for this page's lazer-related explanations and pseudocode: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
+  <p class="muted">Numerical comparison reference for the lazer-related sections: osu-framework, Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-framework-MIT.txt">Full MIT notice</a>.</p>
 </footer>
 </body>
 </html>

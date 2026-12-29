@@ -372,7 +372,7 @@
 <div class="doc-header">
   <div class="doc-parent-link">
     このページは
-    <a href="docs.html">Modding Helper 説明書</a>
+    <a href="../docs.html">Modding Helper 説明書</a>
     の技術資料です。
   </div>
 </div>
@@ -464,13 +464,13 @@
 <div class="source-grid">
   <div class="source-card">
     <div class="source-label">osu!stable</div>
-    <div class="source-title">osu!.exeのリバースエンジニアリング</div>
+    <div class="source-title">対象buildの実行ファイルの静的解析</div>
     <p>
-      osu!stableはソースコードが公開されていないため、osu!.exeを逆アセンブルしたILからeditorの処理を追跡しました。
+      osu!stableのeditorに関する説明は、実行ファイルの逆解析による静的解析結果を参照しています。
       再スナップではメソッドID <code>0600347E</code>と呼び出し元、グリッド時刻の算出処理では<code>06003484</code>を中心に、<code>float64</code>、<code>Math.Round</code>、<code>conv.i4</code>の位置まで確認しています。
     </p>
     <p class="muted">
-      メソッドIDと難読化名は解析対象build固有です。将来のstable buildや別buildで同じ番号になる保証はありません。
+      メソッドIDと難読化名はbuild固有です。上記IDに対応する対象の内部build番号・SHA-256は未特定であり、別buildでも同じ番号になるとは限りません。
     </p>
   </div>
 
@@ -489,6 +489,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>確認範囲：</strong>stableの記述は実行ファイルの静的解析に基づき、lazerの記述は上記の公開ソースを参照しています。数式・疑似コード・計算例は、このページで扱う時刻の計算規則を説明するものです。本ツールの自動テストとstable実機での確認は別であり、各計算例の実機確認状況は未確認です。全build・全条件での一致を示すものではありません。</div>
 
 <div class="notes">
   <div class="notes-title">表記</div>
@@ -889,6 +891,8 @@ lazer:
   Charlotte&apos;s Inner Oniの<code>00:34:787</code>も、両クライアントの再スナップ先は<code>34788</code>です。
 </div>
 
+<div class="section"><strong>現行実装との対応：</strong><a href="../../checks/common/snapTiming.js"><code>snapTiming.js</code></a>はstableの再スナップ計算（<code>getStableResnapInteger</code>）とホイール／グリッドの整数候補計算（<code>getStableWheelSeekIntegerAtOffset</code>）を分離しています。プレビューのTiming Point選択や方向を伴うシークは、別途<a href="../../electron/inject/previewGridTiming.js"><code>previewGridTiming.js</code></a>で扱います。これらの計算の再現は、stableのeditor全体や全入力操作の再現を示すものではありません。</div>
+
 <div class="notes">
   <div class="notes-title">まとめ</div>
   <strong>同じsnapという概念を使っていても、3種類の時刻は別メソッドです。</strong><br>
@@ -898,8 +902,8 @@ lazer:
 </div>
 
 <footer>
-  <p class="muted">参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
-  <p class="muted">数値比較の参照元：osu-framework、Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-framework-MIT.txt">MITライセンス全文</a>。</p>
+  <p class="muted">本ページのlazer関連の説明・疑似コードの参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
+  <p class="muted">lazer関連の数値比較の参照元：osu-framework、Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-framework-MIT.txt">MITライセンス全文</a>。</p>
 </footer>
 </body>
 </html>

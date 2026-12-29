@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer 小節線描画位置の計算</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">このページは <a href="docs.html">Modding Helper 説明書</a> の技術資料です。</div>
+  <div class="doc-parent-link">このページは <a href="../docs.html">Modding Helper 説明書</a> の技術資料です。</div>
 </div>
 
 <p class="lead">
@@ -56,9 +56,9 @@
 <h2 id="sources">1. 調査方法と情報源</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">osu!.exeのリバースエンジニアリング</div>
-    <p>osu!stableはソースコードが公開されていないため、解析対象のosu!.exeを逆アセンブルしたILからtaikoの小節線生成経路を追跡しました。中核は解析対象buildのメソッド<code>060020D7</code>です。timing pointの<code>float64</code>値、小節長の反復加算、<code>conv.i4</code>の位置、次の赤線へ切り替える条件まで確認しています。</p>
-    <p class="muted">メソッドIDと難読化名は解析対象build固有です。</p>
+    <div class="source-label">osu!stable</div><div class="source-title">対象buildの実行ファイルの静的解析</div>
+    <p>osu!stableのtaiko小節線に関する説明は、実行ファイルの逆解析による静的解析結果を参照しています。調査記録で中核とされているメソッドは<code>060020D7</code>です。解析で扱った項目は、timing pointの<code>float64</code>値、小節長の反復加算、<code>conv.i4</code>の位置、次の赤線へ切り替える条件です。</p>
+    <p class="muted">メソッドIDと難読化名はbuild固有です。上記IDに対応する対象の内部build番号・SHA-256は未特定であり、別buildでも同じ番号になるとは限りません。</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">公式GitHubソースコード</div>
@@ -71,6 +71,8 @@
     </ul>
   </div>
 </div>
+<div class="section section-yellow" id="verification-scope"><strong>確認範囲：</strong>stableの記述は実行ファイルの静的解析に基づき、lazerの記述は上記の公開ソースを参照しています。数式・疑似コード・計算例は、小節線の時刻・本数・区間境界に関する計算規則を説明するものです。本ツールの自動テストとstable実機での確認は別であり、各計算例の実機確認状況は未確認です。全build・全条件での一致を示すものではありません。</div>
+
 <div class="section section-yellow"><strong>対象：</strong>このページでいう「小節線」は、osu!taikoのプレイフィールドを流れる自動生成小節線です。editorのタイムラインに描かれるbeat線・小節線とは別の生成経路です。</div>
 
 <h2 id="terms">2. 記号と前提</h2>
@@ -373,6 +375,8 @@ barLength = 419.58041958042 × 4
   <div><span>lazer 合計</span><strong class="good">1本</strong></div>
 </div>
 
+<div class="section section-yellow"><strong>現行実装との対応：</strong><a href="../../checks/sv/barlineTiming.js"><code>barlineTiming.js</code></a>の<code>buildStableBarlineTimeline</code>・<code>buildLazerBarlineTimeline</code>が比較用の時刻列を生成し、上述の反復加算・整数化・区間境界の扱いを保持しています。入力値の検証、生成数の上限、極端に短い小節に対する処理は本ツールの制御であり、stableの仕様を追加で示すものではありません。プレビューは生成した時刻を使いますが、描画は本ツールの処理です。</div>
+
 <div class="notes"><div class="notes-title">まとめ</div>
   stableは反復加算結果を<code>conv.i4</code>で切り捨てるため、再スナップ位置より小節線が1 ms前になることがあります。<br>
   lazerは整数付近の誤差を補正し、<code>double</code>のまま保持するため、同じ仕組みによる1 ms早い小節線を防ぎます。<br>
@@ -380,8 +384,8 @@ barLength = 419.58041958042 × 4
   逆にstableは、負時刻の最初の赤線から正規化した初期候補に対して、次の赤線との境界判定を行わず1回描画します。その初期候補が次の赤線以上なら、stableでは余分な小節線が1本生成され、lazerとの差が生じます。さらに整数化後の時刻が次の赤線と一致する場合は完全な二重小節線になります。
 </div>
 <footer>
-  <p class="muted">参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
-  <p class="muted">数値比較の参照元：osu-framework、Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-framework-MIT.txt">MITライセンス全文</a>。</p>
+  <p class="muted">本ページのlazer関連の説明・疑似コードの参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
+  <p class="muted">lazer関連の数値比較の参照元：osu-framework、Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-framework-MIT.txt">MITライセンス全文</a>。</p>
 </footer>
 </body>
 </html>

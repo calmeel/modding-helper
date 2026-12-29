@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer Taiko Spinner Appearance Timing</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">This page is a technical reference for the <a href="docs-en.html">Modding Helper documentation</a>.</div>
+  <div class="doc-parent-link">This page is a technical reference for the <a href="../docs-en.html">Modding Helper documentation</a>.</div>
 </div>
 
 <p class="lead">
@@ -50,20 +50,20 @@
   <li><a href="#first-point">stable's first timing-point dependency</a></li>
   <li><a href="#example">Worked examples</a></li>
   <li><a href="#comparison">stable / lazer comparison</a></li>
-  <li><a href="#implementation">Preview implementation proposal</a></li>
+  <li><a href="#implementation">Current preview implementation and scope</a></li>
 </ol></nav>
 
 <h2 id="sources">1. Investigation and sources</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">Reverse engineering osu!.exe</div>
-    <p>Because osu!stable's source code is not public, the target osu!.exe was decompiled to IL. The Taiko HitObjectManager, Swell class, timing-point lookup, and fade transformations were then traced.</p>
+    <div class="source-label">osu!stable</div><div class="source-title">Static analysis of the target executable build</div>
+    <p>The stable description is based on static analysis obtained by reverse engineering the executable. It covers the Taiko HitObjectManager, Swell class, timing-point lookup, and fade transformations.</p>
     <div class="table-wrap"><table><tbody>
       <tr><th>FileVersion</th><td><code>1.3.3.8</code></td></tr>
       <tr><th>Last modified</th><td><code>2026-07-11 16:31:18</code></td></tr>
       <tr><th>SHA-256</th><td><code>6E182C10D1813209D12753DBC70B3A5BBA00FEF4ECF64BC42051870E6DFE4B7D</code></td></tr>
     </tbody></table></div>
-    <p class="muted">The obfuscated type and method names are specific to the analysed build, so this page names them according to their observed behaviour.</p>
+    <p class="muted">The table contains the identity information recorded for this page's analysis target. Its internal build number is unconfirmed, and FileVersion alone does not identify a game release. Obfuscated type and method names are build-specific, so the text names them according to the operations they perform.</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">Official GitHub source code</div>
@@ -79,6 +79,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>Verification scope:</strong> the stable description is based on static executable analysis, while the lazer description refers to the public sources above. The lazer links point to the moving <code>master</code> branch; the commit originally consulted has not been identified. Formulas, pseudocode, and worked examples explain the display-time calculation rules. Automated tests of this tool are separate from checks in the stable client; whether each worked example has been checked in the client is unconfirmed. These references do not establish a match across all builds and conditions.</div>
 
 <h2 id="terms">2. Notation and display stages</h2>
 <div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
@@ -140,7 +142,7 @@ X = max(0, X)</code></pre>
 <h3><span class="tag">stable 2</span>Effective beat length from uninherited and inherited points</h3>
 <p>Within the normal range, the effective beat length is the uninherited beat length divided by SV.</p>
 <pre><code>E(t) = B(t) / SV(t)</code></pre>
-<p>Expressed directly in terms of stable's raw inherited beat-length value, the calculation is:</p>
+<p>Expressed in terms of the raw inherited beat-length value, the calculation can be summarised as follows. The formulas omit intermediate float32 rounding; see the precision note below.</p>
 <pre><code>q(G) = clamp(-G(t), 10, 10000) / 100
 
 if a valid inherited point occurs after the selected uninherited point:
@@ -155,6 +157,7 @@ else:
 L(t) = trunc(600 / V(t) / 0.6000000238418579 × 1000)
      ≒ trunc(1000000 / V(t))
      ≒ trunc(10 × E(t) / SM_taiko)</code></pre>
+<p><strong>Precision note:</strong> these formulas describe the calculation order, and the lines marked <code>≒</code> are approximations. The current implementation uses a float32 <code>1.4</code> constant and <code>Math.fround</code> for the inherited multiplier. The worked examples use simplified decimal values; the approximations are not substitutes for the implementation near integer boundaries.</p>
 <p>The spinner becomes eligible for drawing at approximately:</p>
 <pre><code>objectLifetimeStart = S - L(S)</code></pre>
 <p><code>L(S)</code> uses the uninherited and inherited timing points active at the spinner. It represents the travel time from outside the playfield to the hit position and is also used for normal notes and drum rolls.</p>
@@ -188,7 +191,7 @@ P = trunc(min(5000,
               10 × E(t_first) / SM_taiko))</code></pre>
 <p>This value is used by stable's spinner warning and related display logic. As a result, changing the first uninherited timing point can change the warning lead-in even if all timing around the spinner itself remains unchanged.</p>
 
-<h3><span class="tag">stable bug</span>When the first point is inherited</h3>
+<h3><span class="tag">stable legacy</span>When the first point is inherited</h3>
 <p>In the timing-point lookup, both the latest uninherited index and latest inherited index are initialised to <code>0</code>.</p>
 <pre><code>redIndex = 0
 greenIndex = 0
@@ -205,7 +208,7 @@ for point in TimingPoints:
 P_greenFirst
     = trunc(min(5000, 1000000 / V_fallback))
     = trunc(min(5000, 10000 / SM_taiko))</code></pre>
-<div class="section section-red"><strong>Interpretation:</strong> stable is not correctly applying the first inherited point's SV here. Instead, the uninherited lookup's initial index still refers to that inherited point, which sends the calculation into the fallback path. This is best understood as a stable-specific bug preserved as legacy behaviour rather than an intentional rule.</div>
+<div class="section section-red"><strong>Analysed behaviour:</strong> the uninherited lookup's initial index still refers to the first inherited point, so the calculation enters the fallback path. This describes the behaviour in the analysed calculation; whether it was intentional is unconfirmed.</div>
 
 <h2 id="example">6. Worked examples</h2>
 <div class="section section-yellow">
@@ -253,14 +256,38 @@ L(S) = trunc(10 × 250 / 1.96)
   <tr><td>Input</td><td>Valid from <code>S</code></td><td>Valid from <code>S</code></td></tr>
 </tbody></table></div>
 
+<h2 id="implementation">8. Current preview implementation and scope</h2>
+<p>This section describes the current preview in game-style display (SV applied) with note information hidden. Spinners move in from the right at a speed derived from the BPM and SV at their start time, then remain at the hit target after the start. Equal-speed display and note-information display use a separate duration-based drawing.</p>
+<div class="source-grid">
+  <div class="source-card">
+    <div class="source-label">lazer-compatible display</div><div class="source-title">Scrolling and layer switching 100 ms before the start</div>
+    <ol>
+      <li>Scroll at a BPM- and SV-dependent speed corresponding to <code>M(S)</code>, with coordinate conversion handled by this tool.</li>
+      <li>Switch to the upper layer at <code>S - 100</code>.</li>
+      <li>Reach the hit target at <code>S</code> and remain there.</li>
+    </ol>
+  </div>
+  <div class="source-card">
+    <div class="source-label">stable-compatible display</div><div class="source-title">Separate warning and main-body display</div>
+    <ol>
+      <li>Calculate <code>P</code> from timing points sorted by time, preserving file order for ties.</li>
+      <li>Calculate <code>L(S)</code> from the timing active at the spinner.</li>
+      <li>Start warning display at <code>S - min(P, L(S))</code>.</li>
+      <li>Fade in the main body from <code>S - 1</code> to <code>S + 200</code>.</li>
+    </ol>
+  </div>
+</div>
+<div class="section section-yellow"><strong>Implementation scope:</strong> reproducing the inherited-first fallback and same-time uninherited/inherited ordering requires timestamps, file order for equal timestamps, and the inherited flag. This tool truncates timestamps and sorts by time, preserving file order for ties, to calculate stable lead-ins. Scroll positions use the preview speed calculation shared by both display modes, with uninherited points applied first at equal timestamps. Dimensions, off-screen checks, and the 300 ms fade after the end are also handled by this tool. This section does not establish a match with either client's entire rendering system.</div>
+<p>Current implementation: <code>applyTaikoStableSwellTimings</code> and <code>applyTaikoNoteVelocities</code> in <a href="../../app/electron/taikoTiming.js"><code>taikoTiming.js</code></a>, plus <code>drawTaikoGameSwell</code> and visibility/layer-order control in <a href="../../app/electron/taikoSpreadView.js"><code>taikoSpreadView.js</code></a>.</p>
+
 <div class="notes"><div class="notes-title">Summary</div>
   In lazer, the normal Taiko scrolling formula determines when a spinner enters the screen, and its content moves to the top-level layer 100 ms before the start.<br>
   In stable, the per-spinner display lifetime <code>L(S)</code> is combined with a shared preempt value <code>P</code> calculated from the first timing point in the beatmap.<br>
   If the first point is inherited, the initial uninherited index still refers to that point, so the fallback velocity is used instead of the normal SV calculation.<br>
-  An accurate preview should model playfield entry, warning display, main-body display, and input start separately, with distinct stable and lazer profiles.
+  This tool switches lead-ins, fades, and layer order by display mode. The input-start description concerns game judgement conditions; it does not describe manual input judgement in the preview.
 </div>
 <footer>
-  <p class="muted">Reference and adaptation source: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
+  <p class="muted">Reference and adaptation source for this page's lazer-related explanations and pseudocode: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
 </footer>
 </body>
 </html>

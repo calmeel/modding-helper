@@ -310,7 +310,7 @@
 <div class="doc-header">
   <div class="doc-parent-link">
     This page is a technical supplement to the
-    <a href="docs-en.html">Modding Helper documentation</a>.
+    <a href="../docs-en.html">Modding Helper documentation</a>.
   </div>
 </div>
 
@@ -399,13 +399,13 @@
 <div class="source-grid">
   <div class="source-card">
     <div class="source-label">osu!stable</div>
-    <div class="source-title">Reverse engineering osu!.exe</div>
+    <div class="source-title">Static analysis of the target executable build</div>
     <p>
-      osu!stable is not open source, so the editor paths were followed in disassembled IL.
+      The editor behaviour described here is based on static analysis obtained by reverse engineering the executable.
       The resnap analysis centres on method <code>0600347E</code> and its caller; the analysis of the grid time calculation centres on <code>06003484</code>.
       The positions of <code>float64</code> operations, <code>Math.Round</code>, and <code>conv.i4</code> were included.
     </p>
-    <p class="muted">Method IDs and obfuscated names are specific to the analysed build.</p>
+    <p class="muted">Method IDs and obfuscated names are build-specific. The internal build number and SHA-256 corresponding to the IDs above have not been identified; the same IDs need not apply to another build.</p>
   </div>
 
   <div class="source-card">
@@ -420,6 +420,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>Verification scope:</strong> the stable description is based on static executable analysis, while the lazer description refers to the public sources above. Formulas, pseudocode, and worked examples explain the timestamp calculation rules covered by this page. Automated tests of this tool are separate from checks in the stable client; whether each worked example has been checked in the client is unconfirmed. These references do not establish a match across all builds and conditions.</div>
 
 <div class="notes">
   <div class="notes-title">Notation</div>
@@ -771,6 +773,8 @@ lazer:
   For example, both resnap <code>00:34:787</code> in Charlotte&apos;s Inner Oni to <code>34788</code>.
 </div>
 
+<div class="section"><strong>Current implementation:</strong> <a href="../../checks/common/snapTiming.js"><code>snapTiming.js</code></a> separates stable resnap calculation (<code>getStableResnapInteger</code>) from integer wheel/grid candidate calculation (<code>getStableWheelSeekIntegerAtOffset</code>). Preview timing-point selection and directional seeking are handled separately in <a href="../../electron/inject/previewGridTiming.js"><code>previewGridTiming.js</code></a>. Reproducing these calculations does not establish that the entire stable editor or every input operation is reproduced.</div>
+
 <div class="notes">
   <div class="notes-title">Summary</div>
   The three values are separate methods even though they describe the same snap concept.<br>
@@ -780,8 +784,8 @@ lazer:
 </div>
 
 <footer>
-  <p class="muted">Reference and adaptation source: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
-  <p class="muted">Numerical comparison reference: osu-framework, Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-framework-MIT.txt">Full MIT notice</a>.</p>
+  <p class="muted">Reference and adaptation source for this page's lazer-related explanations and pseudocode: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
+  <p class="muted">Numerical comparison reference for the lazer-related sections: osu-framework, Copyright (c) 2024 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-framework-MIT.txt">Full MIT notice</a>.</p>
 </footer>
 </body>
 </html>

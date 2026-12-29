@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer Taikoスピナー出現時間の計算</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">このページは <a href="docs.html">Modding Helper 説明書</a> の技術資料です。</div>
+  <div class="doc-parent-link">このページは <a href="../docs.html">Modding Helper 説明書</a> の技術資料です。</div>
 </div>
 
 <p class="lead">
@@ -50,20 +50,20 @@
   <li><a href="#first-point">stableの先頭Timing Point依存</a></li>
   <li><a href="#example">計算例</a></li>
   <li><a href="#comparison">stable / lazerの比較</a></li>
-  <li><a href="#implementation">プレビューへの実装方針</a></li>
+  <li><a href="#implementation">現在のプレビュー実装と対応範囲</a></li>
 </ol></nav>
 
 <h2 id="sources">1. 調査方法と情報源</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">osu!.exeのリバースエンジニアリング</div>
-    <p>osu!stableはソースコードが公開されていないため、解析対象のosu!.exeをIL逆コンパイルし、TaikoのHitObjectManager、Swell、Timing Point検索、フェード変換を追跡しました。</p>
+    <div class="source-label">osu!stable</div><div class="source-title">対象buildの実行ファイルの静的解析</div>
+    <p>osu!stableの説明は、実行ファイルの逆解析による静的解析結果を参照しています。対象はTaikoのHitObjectManager、Swell、Timing Point検索、フェード変換です。</p>
     <div class="table-wrap"><table><tbody>
       <tr><th>FileVersion</th><td><code>1.3.3.8</code></td></tr>
       <tr><th>更新日時</th><td><code>2026-07-11 16:31:18</code></td></tr>
       <tr><th>SHA-256</th><td><code>6E182C10D1813209D12753DBC70B3A5BBA00FEF4ECF64BC42051870E6DFE4B7D</code></td></tr>
     </tbody></table></div>
-    <p class="muted">難読化された型名・メソッド名は解析対象build固有のため、このページでは処理内容に沿った名称で説明します。</p>
+    <p class="muted">表はこのページの解析対象として記録された識別情報です。内部build番号は未確認であり、FileVersionだけではゲームのリリース版を特定できません。難読化された型名・メソッド名はbuild固有のため、本文では処理内容に沿った名称を使います。</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">公式GitHubソースコード</div>
@@ -79,6 +79,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>確認範囲：</strong>stableの記述は実行ファイルの静的解析に基づき、lazerの記述は上記の公開ソースを参照しています。lazerのリンクは移動する<code>master</code>を指しており、当初参照したcommitは未特定です。数式・疑似コード・計算例は、表示時刻の計算規則を説明するものです。本ツールの自動テストとstable実機での確認は別であり、各計算例の実機確認状況は未確認です。全build・全条件での一致を示すものではありません。</div>
 
 <h2 id="terms">2. 記号と表示段階</h2>
 <div class="table-wrap"><table><thead><tr><th>記号</th><th>意味</th></tr></thead><tbody>
@@ -140,7 +142,7 @@ X = max(0, X)</code></pre>
 <h3><span class="tag">stable 2</span>赤線と緑線から有効beat lengthを求める</h3>
 <p>通常範囲では、有効beat lengthは赤線のbeat lengthをSVで割った値です。</p>
 <pre><code>E(t) = B(t) / SV(t)</code></pre>
-<p>生の緑線値を使ったstableの処理をそのまま書くと、次の式です。</p>
+<p>生の緑線値を使う計算は、次のように要約できます。式では途中のfloat32丸めを省略しています。精度については後述の注意を参照してください。</p>
 <pre><code>q(G) = clamp(-G(t), 10, 10000) / 100
 
 if 有効な緑線が赤線より後にある:
@@ -155,6 +157,7 @@ else:
 L(t) = trunc(600 / V(t) / 0.6000000238418579 × 1000)
      ≒ trunc(1000000 / V(t))
      ≒ trunc(10 × E(t) / SM_taiko)</code></pre>
+<p><strong>精度の注意：</strong>数式は計算順序を説明し、<code>≒</code>の行は近似です。現行実装はfloat32の<code>1.4</code>定数を用い、緑線倍率の計算にも<code>Math.fround</code>を使います。計算例は簡略化した十進値を使っており、整数化の境界付近では近似式を実装の代わりに使えません。</p>
 <p>スピナー自身が描画対象になる開始時刻は、概ね次です。</p>
 <pre><code>objectLifetimeStart = S - L(S)</code></pre>
 <p><code>L(S)</code>はスピナー位置の赤線・緑線から求めます。これは通常ノーツや連打にも使われる、画面外から判定位置までの移動時間に相当します。</p>
@@ -188,7 +191,7 @@ P = trunc(min(5000,
               10 × E(t_first) / SM_taiko))</code></pre>
 <p>この値が、stableのスピナー予告表示などに使われます。そのため、スピナー位置のタイミングが同じでも、譜面先頭の赤線を変えると予告時間が変わる場合があります。</p>
 
-<h3><span class="tag">stable bug</span>最初のポイントが緑線の場合</h3>
+<h3><span class="tag">stable legacy</span>最初のポイントが緑線の場合</h3>
 <p>タイミングポイント検索では、最新の赤線を示すインデックスと最新の緑線を示すインデックスが、どちらも<code>0</code>で初期化されています。</p>
 <pre><code>redIndex = 0
 greenIndex = 0
@@ -205,7 +208,7 @@ for point in TimingPoints:
 P_greenFirst
     = trunc(min(5000, 1000000 / V_fallback))
     = trunc(min(5000, 10000 / SM_taiko))</code></pre>
-<div class="section section-red"><strong>判断：</strong>「最初の緑線を基準に正しくSVを計算している」のではなく、赤線検索の初期値が先頭要素を指したままになることでフォールバックへ入ります。意図的な仕様より、stable固有のバグが互換挙動として残ったものと考えるのが自然です。</div>
+<div class="section section-red"><strong>解析で確認した処理：</strong>赤線検索の初期値が先頭の緑線を指したままになることで、計算がフォールバックへ入ります。これは解析した計算処理の説明であり、意図的な挙動かどうかは未確認です。</div>
 
 <h2 id="example">6. 計算例</h2>
 <div class="section section-yellow">
@@ -253,13 +256,13 @@ L(S) = trunc(10 × 250 / 1.96)
   <tr><td>入力受付</td><td><code>S</code>から</td><td><code>S</code>から</td></tr>
 </tbody></table></div>
 
-<h2 id="implementation">8. Modding Helperプレビューへの実装方針</h2>
-<p>現在のゲーム画面風Testでは、スピナーを通常ノーツと同じ速度で右から移動させ、開始後は判定枠に留めています。各クライアントを正確に再現するには、表示段階を個別に扱う必要があります。</p>
+<h2 id="implementation">8. 現在のプレビュー実装と対応範囲</h2>
+<p>この節は、ゲーム画面表示（SV適用）でノーツ情報を表示しない場合の現行プレビューを説明します。スピナーは開始時刻のBPM・SVから求めた速度で右から移動し、開始後は判定枠に留まります。等速表示やノーツ情報表示では、長さを持つ別の描画を使います。</p>
 <div class="source-grid">
   <div class="source-card">
     <div class="source-label">lazer互換</div><div class="source-title">スクロール＋100 ms前のレイヤー切替</div>
     <ol>
-      <li>スピナー位置の<code>M(S)</code>を使用してスクロールさせる。</li>
+      <li><code>M(S)</code>に対応するBPM・SV依存の速度でスクロールさせる（座標換算は本ツールの描画処理）。</li>
       <li><code>S - 100</code>で上位レイヤー表示へ切り替える。</li>
       <li><code>S</code>で判定枠へ到達し、その位置に留める。</li>
     </ol>
@@ -267,23 +270,24 @@ L(S) = trunc(10 × 250 / 1.96)
   <div class="source-card">
     <div class="source-label">stable互換</div><div class="source-title">予告表示と本体表示を分離</div>
     <ol>
-      <li>ファイル上の順序を保ったTiming Point一覧から<code>P</code>を計算する。</li>
+      <li>時刻順・同時刻のファイル順を保持したTiming Point一覧から<code>P</code>を計算する。</li>
       <li>スピナー位置で有効なタイミングから<code>L(S)</code>を計算する。</li>
       <li><code>S - min(P, L(S))</code>から予告表示を開始する。</li>
       <li><code>S - 1</code>から<code>S + 200</code>にかけて本体をフェードインする。</li>
     </ol>
   </div>
 </div>
-<div class="section section-yellow"><strong>実装上の注意：</strong>stableの「最初が緑線」のバグや、同時刻にある赤線・緑線の順序を再現するには、ファイル上の順序とinheritedフラグを保持した単一のTiming Point一覧が必要です。赤線と緑線を別々の配列へ分けて解析するだけでは足りません。</div>
+<div class="section section-yellow"><strong>実装上の確認範囲：</strong>先頭が緑線の場合のフォールバックや同時刻の赤線・緑線の扱いには、時刻、同時刻のファイル順、inheritedフラグの情報が必要です。本ツールは時刻を整数化して時刻順・同時刻のファイル順に並べた一覧で、stable用の先行時間を計算します。スクロール位置は両表示モード共通のプレビュー用速度計算を使い、赤線と緑線が同時刻なら赤線を先に適用します。描画寸法・画面外判定・終了後300 msのフェードも本ツールの描画処理です。この節は両クライアントの描画全体の一致を示すものではありません。</div>
+<p>現行実装：<a href="../../app/electron/taikoTiming.js"><code>taikoTiming.js</code></a>の<code>applyTaikoStableSwellTimings</code>・<code>applyTaikoNoteVelocities</code>、<a href="../../app/electron/taikoSpreadView.js"><code>taikoSpreadView.js</code></a>の<code>drawTaikoGameSwell</code>と描画対象・レイヤー順の制御。</p>
 
 <div class="notes"><div class="notes-title">まとめ</div>
   lazerでは、スピナーが画面へ入る時刻は通常のTaikoスクロール式で決まり、開始100 ms前に内容を上位レイヤーへ移します。<br>
   stableでは、スピナー自身のタイミングから求める表示寿命<code>L(S)</code>に加え、譜面先頭のTiming Pointから共通プリエンプト<code>P</code>を計算します。<br>
   最初が緑線の場合は赤線検索の初期インデックスが先頭の緑線を参照するため、通常のSV計算ではなくフォールバック速度となります。<br>
-  プレビューで正確に再現する場合は、「レーンへの出現」「予告表示」「本体表示」「入力開始」を分離し、stable / lazerを別プロファイルとして扱う必要があります。
+  本ツールでは表示モードごとに先行時間・フェード・レイヤー順を切り替えます。入力受付の説明はゲーム側の判定条件であり、プレビューでの手動入力判定を示すものではありません。
 </div>
 <footer>
-  <p class="muted">参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
+  <p class="muted">本ページのlazer関連の説明・疑似コードの参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
 </footer>
 </body>
 </html>

@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer Taikoスピナー必要打数の計算</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">このページは <a href="docs.html">Modding Helper 説明書</a> の技術資料です。表示タイミングについては <a href="spinnerTiming.html">スピナー出現時間の計算</a> を参照してください。</div>
+  <div class="doc-parent-link">このページは <a href="../docs.html">Modding Helper 説明書</a> の技術資料です。表示タイミングについては <a href="spinnerTiming.html">スピナー出現時間の計算</a> を参照してください。</div>
 </div>
 
 <p class="lead">
@@ -50,20 +50,21 @@
   <li><a href="#input">交互入力の判定</a></li>
   <li><a href="#comparison">stable / lazerの比較</a></li>
   <li><a href="#examples">計算例</a></li>
-  <li><a href="#implementation">プレビューへの実装方針</a></li>
+  <li><a href="#implementation">現在のプレビュー実装と対応範囲</a></li>
 </ol></nav>
 
 <h2 id="sources">1. 調査方法と情報源</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">osu!.exeの解析とlazerのstable互換処理</div>
+    <div class="source-label">osu!stable</div><div class="source-title">実行ファイルの静的解析とlazerのstable互換処理</div>
+    <p>stableに関する記述は、実行ファイルの逆解析による静的解析結果を参照しています。下記の公開されたlazerのlegacy score計算は、別の参照元として区別します。</p>
     <p>osu!stableでは、スピナーの進行値が必要half-spin数を<strong>越えた時</strong>に完了します。lazer側のlegacy score再現コードも、stable用の必要数を求めた後、<code>i &lt;= required</code>の包含ループで<code>required + 1</code>個のSwellTickを生成しています。</p>
     <div class="table-wrap"><table><tbody>
       <tr><th>FileVersion</th><td><code>1.3.3.8</code></td></tr>
       <tr><th>更新日時</th><td><code>2026-07-11 16:31:18</code></td></tr>
       <tr><th>SHA-256</th><td><code>6E182C10D1813209D12753DBC70B3A5BBA00FEF4ECF64BC42051870E6DFE4B7D</code></td></tr>
     </tbody></table></div>
-    <p class="muted">難読化された型名・メソッド名は解析対象build固有です。本文では処理内容に沿った名前を使用します。</p>
+    <p class="muted">表はこのページの解析対象として記録された識別情報です。内部build番号は未確認であり、FileVersionだけではゲームのリリース版を特定できません。難読化された型名・メソッド名はbuild固有のため、本文では処理内容に沿った名称を使います。</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">公式GitHubソースコード</div>
@@ -78,6 +79,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>確認範囲：</strong>stableの記述は実行ファイルの静的解析に基づき、lazerの記述は上記の公開ソースを参照しています。公式テストの例は、そのソースに記載されたテスト条件を示します。数式・疑似コード・計算例は、必要打数と完了条件の計算規則を説明するものです。本ツールの自動テストとstable実機での確認は別であり、各計算例の実機確認状況は未確認です。全build・全条件での一致を示すものではありません。</div>
 
 <h2 id="scope">2. 対象と用語</h2>
 <div class="section section-yellow"><strong>対象：</strong>このページはosu!taikoの<code>Swell</code>（風船／denden）だけを扱います。.osuファイルではspinner型のHitObjectを使いますが、osu!standardの円運動スピナーとはゲームプレイも判定クラスも異なります。</div>
@@ -117,6 +120,7 @@ Hstable = trunc(max(1, Hbase × 1.65))</code></pre>
 <p><code>trunc</code>は0方向への切り捨てです。長さとODから得た値を一度整数へ落としてから<code>1.65</code>倍するため、lazerのように全要素を掛けてから最後に切り捨てる式とは一致しません。</p>
 
 <h3><span class="tag">stable 2</span>閾値を越える最後の1打</h3>
+<p><strong>精度の注意：</strong>上の式は整数化の順序を要約したものです。現行の<code>taikoSwellRequiredHits</code>は、<code>1.65</code>定数と基礎値との積を<code>Math.fround</code>でfloat32へ丸めます。整数化の境界付近ではこの精度も結果に影響します。</p>
 <p><code>Hstable</code>は実入力数そのものではなく、完了判定の閾値です。進行値がこの閾値を越えるまで入力が必要です。</p>
 <pre><code>Nstable = Hstable + 1</code></pre>
 <p>lazerのstable互換スコア計算でも、次の包含ループとして再現されています。</p>
@@ -197,12 +201,17 @@ lazer:
 <h3>速度変更Mod</h3>
 <p>stableの必要half-spin閾値には速度変更Modによる倍率もあり、公式のlegacy互換コードでは<code>DT = 0.75</code>、<code>HT = 1.5</code>と説明されています。本ページの表はNMを前提としており、プレビューの25%～150%再生はゲームModとは別の操作として扱います。</p>
 
+<h2 id="implementation">9. 現在のプレビュー実装と対応範囲</h2>
+<p>プレビューの必要打数は、stable / lazerの表示モードにかかわらず、<a href="../../app/electron/taikoNotes.js"><code>taikoNotes.js</code></a>のstable方式の<code>taikoSwellRequiredHits</code>で計算します。lazer表示への切替は表示方法の変更であり、必要打数を第5節のlazer式へ切り替えるものではありません。</p>
+<p><code>taikoSwellHitTimes</code>は必要打数をスピナー区間全体へ等間隔に配置し、終端ちょうどを含めず自動演奏します。<code>taikoSwellRemainingHits</code>は同じ時刻列で残り打数を表示します。これはプレビュー用の再生規則であり、手動入力の判定・中央と縁の交互入力の検証・Relaxの再現ではありません。</p>
+<p>この必要打数計算はNMを前提とします。プレビューの再生速度を変えても、DT・HTとして必要打数を再計算しません。</p>
+
 <div class="notes"><div class="notes-title">まとめ</div>
   osu!stableの最低値<code>1</code>は完了閾値であり、実際にはそれを越える2打目が必要です。<br>
   osu!lazerの<code>RequiredHits</code>は実入力数そのもので、最低値<code>1</code>なら1打で完了します。<br>
 </div>
 <footer>
-  <p class="muted">参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
+  <p class="muted">本ページのlazer関連の説明・疑似コードの参照・移植元：osu! (lazer)、Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;。<a href="../../third-party-licenses/references/osu-lazer-MIT.txt">MITライセンス全文</a>。<a href="../../third-party-licenses/references/osu-source-references.md">参照箇所と版</a>。</p>
 </footer>
 </body>
 </html>

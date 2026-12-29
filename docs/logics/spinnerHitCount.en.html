@@ -26,7 +26,7 @@
 <h1>osu!stable / osu!lazer Taiko Spinner Required Hit Calculation</h1>
 
 <div class="doc-header">
-  <div class="doc-parent-link">This page is a technical reference for the <a href="docs-en.html">Modding Helper documentation</a>. For appearance timing, see <a href="spinnerTiming.en.html">Taiko Spinner Appearance Timing</a>.</div>
+  <div class="doc-parent-link">This page is a technical reference for the <a href="../docs-en.html">Modding Helper documentation</a>. For appearance timing, see <a href="spinnerTiming.en.html">Taiko Spinner Appearance Timing</a>.</div>
 </div>
 
 <p class="lead">
@@ -50,19 +50,21 @@
   <li><a href="#input">Alternating-input validation</a></li>
   <li><a href="#comparison">stable / lazer comparison</a></li>
   <li><a href="#examples">Worked examples</a></li>
+  <li><a href="#implementation">Current preview implementation and scope</a></li>
 </ol></nav>
 
 <h2 id="sources">1. Investigation and sources</h2>
 <div class="source-grid">
   <div class="source-card">
-    <div class="source-label">osu!stable</div><div class="source-title">Analysis of osu!.exe and lazer's stable-compatible logic</div>
+    <div class="source-label">osu!stable</div><div class="source-title">Static executable analysis and lazer's stable-compatible logic</div>
+    <p>The stable description is based on static analysis obtained by reverse engineering the executable. The public lazer legacy score calculation linked below is a separate reference.</p>
     <p>In osu!stable, a spinner completes when its progress value <strong>exceeds</strong> the required number of half-spins. lazer's legacy score simulation also reproduces this behaviour: after calculating stable's required value, it uses an inclusive <code>i &lt;= required</code> loop to generate <code>required + 1</code> SwellTicks.</p>
     <div class="table-wrap"><table><tbody>
       <tr><th>FileVersion</th><td><code>1.3.3.8</code></td></tr>
       <tr><th>Last modified</th><td><code>2026-07-11 16:31:18</code></td></tr>
       <tr><th>SHA-256</th><td><code>6E182C10D1813209D12753DBC70B3A5BBA00FEF4ECF64BC42051870E6DFE4B7D</code></td></tr>
     </tbody></table></div>
-    <p class="muted">The obfuscated type and method names are specific to the analysed build, so this page names them according to their observed behaviour.</p>
+    <p class="muted">The table contains the identity information recorded for this page's analysis target. Its internal build number is unconfirmed, and FileVersion alone does not identify a game release. Obfuscated type and method names are build-specific, so the text names them according to the operations they perform.</p>
   </div>
   <div class="source-card">
     <div class="source-label">osu!lazer</div><div class="source-title">Official GitHub source code</div>
@@ -77,6 +79,8 @@
     </ul>
   </div>
 </div>
+
+<div class="section section-yellow" id="verification-scope"><strong>Verification scope:</strong> the stable description is based on static executable analysis, while the lazer description refers to the public sources above. The official-test example describes the test conditions recorded in that source. Formulas, pseudocode, and worked examples explain the required hit count and completion condition. Automated tests of this tool are separate from checks in the stable client; whether each worked example has been checked in the client is unconfirmed. These references do not establish a match across all builds and conditions.</div>
 
 <h2 id="scope">2. Scope and terminology</h2>
 <div class="section section-yellow"><strong>Scope:</strong> this page covers only osu!taiko <code>Swells</code> (balloons / denden). Although they use spinner-type HitObjects in an .osu file, their gameplay and judgement classes are different from osu!standard's circular-motion spinners.</div>
@@ -116,6 +120,7 @@ Hstable = trunc(max(1, Hbase × 1.65))</code></pre>
 <p><code>trunc</code> means truncation toward zero. Because the value derived from duration and OD is converted to an integer before the <code>1.65</code> multiplier is applied, this does not match lazer's calculation, which multiplies all factors before truncating once at the end.</p>
 
 <h3><span class="tag">stable 2</span>The final hit that exceeds the threshold</h3>
+<p><strong>Precision note:</strong> the formulas above summarise the integer-conversion order. The current <code>taikoSwellRequiredHits</code> implementation also rounds the <code>1.65</code> constant and its product with the base count to float32 using <code>Math.fround</code>. This affects values near integer boundaries.</p>
 <p><code>Hstable</code> is a completion threshold rather than the actual input count. Inputs must continue until the progress value exceeds that threshold.</p>
 <pre><code>Nstable = Hstable + 1</code></pre>
 <p>lazer's stable-compatible score simulation reproduces this with the following inclusive loop.</p>
@@ -196,12 +201,17 @@ lazer:
 <h3>Rate-changing mods</h3>
 <p>stable also applies a rate-changing mod multiplier to the required half-spin threshold. The official legacy-compatible code describes this as <code>DT = 0.75</code> and <code>HT = 1.5</code>. The table on this page assumes NM; the preview's 25%–150% playback speeds are separate from in-game mods.</p>
 
+<h2 id="implementation">9. Current preview implementation and scope</h2>
+<p>The preview calculates the required input count with the stable-style <code>taikoSwellRequiredHits</code> function in <a href="../../app/electron/taikoNotes.js"><code>taikoNotes.js</code></a>, regardless of whether stable or lazer display mode is selected. Selecting lazer changes display behaviour; it does not switch the hit-count formula to the lazer formula in section 5.</p>
+<p><code>taikoSwellHitTimes</code> distributes that many automatic hits evenly across the spinner duration, excluding the endpoint. <code>taikoSwellRemainingHits</code> uses the same sequence for the remaining-hit display. These are preview playback rules; they do not simulate manual input judgement, alternating-input validation, or Relax.</p>
+<p>The calculations here assume NM. Changing the preview playback speed does not recalculate the required count as DT or HT.</p>
+
 <div class="notes"><div class="notes-title">Summary</div>
   osu!stable's minimum value of <code>1</code> is a completion threshold, so a second hit is required to exceed it.<br>
   osu!lazer's <code>RequiredHits</code> is the actual input count, so a minimum value of <code>1</code> completes after one hit.<br>
 </div>
 <footer>
-  <p class="muted">Reference and adaptation source: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
+  <p class="muted">Reference and adaptation source for this page's lazer-related explanations and pseudocode: osu! (lazer), Copyright (c) 2025 ppy Pty Ltd &lt;contact@ppy.sh&gt;. <a href="../../third-party-licenses/references/osu-lazer-MIT.txt">Full MIT notice</a>. <a href="../../third-party-licenses/references/osu-source-references.md">Source references and revisions</a>.</p>
 </footer>
 </body>
 </html>

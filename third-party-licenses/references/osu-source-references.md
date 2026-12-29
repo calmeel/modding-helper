@@ -54,6 +54,15 @@ For those references, the local osu! checkout reviewed for this attribution was
 not a recovered record of which revision was originally used for every line.
 The individual documentation pages retain their detailed source links.
 
+The pages distinguish static stable analysis from public lazer/framework
+references and describe the current local implementation separately. Their MIT
+footers identify only the lazer/framework-related material. Stable build
+identification and client verification remain limited to what each page records;
+the osu! revisions above do not identify a stable executable. In particular,
+the spinner preview uses the stable hit-count calculation in both display modes;
+the lazer hit-count description documents the upstream calculation, not a
+separate local preview mode.
+
 ## osu-framework
 
 Repository: [ppy/osu-framework](https://github.com/ppy/osu-framework).
