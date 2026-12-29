@@ -55,14 +55,17 @@ test("column padding counts rendered text, preserves HTML, and treats literal pi
 });
 
 for (const lang of ["ja", "en"]) {
-  test(`${lang} preview OK is gray while warning details retain yellow delimiters and wording`, () => {
+  test(`${lang} preview OK is gray while supplemental snap notes are yellow inside the table`, () => {
     const ctx = runtime(lang);
-    const ok = ctx.formatPreviewPointSingleResult({ previewTime: 1000, snap: "1/1", diff: 0, level: "ok" }, ctx.t);
+    const ok = ctx.formatPreviewPointResult([{ fileName: "[Oni].osu", previewTime: 1000, snap: "1/1", diff: 0, level: "ok" }], ctx.t);
     assert.ok(ok.includes('<span class="ok">OK</span>'));
-    const warn = ctx.formatPreviewPointSingleResult({ previewTime: 1000, snap: "1/3", diff: -4, level: "warn",
-      supplementalSnaps: [{ snap: "1/32", diff: -1 }] }, ctx.t);
-    assert.match(unwrapTextTables(warn), /^<span class="result-warn">.* \| 1\/3 snap \| -4 ms \| /);
-    assert.ok(warn.includes(ctx.t("previewPointSnapWarning")));
+    const item = { fileName: "[Oni].osu", previewTime: 1000, snap: "1/3", diff: -4, level: "warn",
+      supplementalSnaps: [{ snap: 32, diff: -1 }, { snap: 7, diff: 0 }] };
+    const warn = ctx.formatPreviewPointResult([item], ctx.t);
+    const [summary, details] = warn.split(ctx.formatSeparator());
+    assert.ok(summary.includes(`<span class="result-warn">1/3 snap -4 ms ${ctx.formatSnapSupplemental(item, ctx.t)}</span>`));
+    assert.ok(summary.includes(ctx.t("previewPointSnapSummaryWarning")));
+    assert.doesNotMatch(details, /osu:\/\/edit|1\/32|1\/7|\[Oni\]/);
     assert.ok(!warn.includes('class="ok"'));
   });
 
@@ -179,7 +182,10 @@ for (const lang of ["ja", "en"]) {
       { fileName: "[Oni].osu", previewTime: 2000, snap: "1/16", diff: -10, level: "warn" },
       { fileName: "[Inner Oni].osu", previewTime: 3000, snap: null, diff: null, timingUnavailable: true, level: "warn" }
     ];
-    aligned(ctx, ctx.formatPreviewPointResult(items, ctx.t), 3);
+    const html = ctx.formatPreviewPointResult(items, ctx.t);
+    const [summary, details] = html.split(ctx.formatSeparator());
+    aligned(ctx, summary, 4);
+    assert.doesNotMatch(details, /osu:\/\/edit|\[Kantan\]|\[Oni\]/);
     const wheels = items.slice(0, 2).map(item => ({ ...item, wheelResults: [
       { snap: item.snap, diff: item.diff, compatibility: "stableWheelOnly" }
     ] }));

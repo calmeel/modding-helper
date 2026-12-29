@@ -506,7 +506,7 @@ function getPreviewPointIssueLevel(results) {
   let hasWarn = false;
 
   for (const result of results) {
-    if (result.level === "error") {
+    if (result.level === "error" || result.timingUnavailable) {
       return TAB_LEVEL_ERROR;
     }
 

@@ -425,6 +425,9 @@ const i18n = {
     previewPointVbrOk: "No mp3 variable bitrate issues found.",
     previewPointVbrWarning: "The mp3 uses variable bitrate. The preview point may be placed differently than intended on osu!web. Consider using constant bitrate.",
     previewPointMismatch: "Preview point differs between difficulties.",
+    previewPointSnapHeader: "Snap",
+    previewPointMissingSummary: "Preview point is not set",
+    previewPointSnapSummaryWarning: "Preview point is not on snap.",
     previewPointMissingError: "Preview point is not set.",
     previewPointSnapWarning: "Preview point is not on snap. Please check whether this is intentional.",
 
@@ -1205,7 +1208,10 @@ const i18n = {
     previewPointAudioTitle: "mp3の可変ビットレート判定",
     previewPointVbrOk: "mp3の可変ビットレートは検出されませんでした。",
     previewPointVbrWarning: "mp3が可変ビットレートです。osu-web上で意図しないプレビューポイントの位置になる可能性があります。固定ビットレートの使用を検討してください。",
-    previewPointMismatch: "Diff間でプレビューポイントが一致していません。",
+    previewPointMismatch: "Diff間で一致していません",
+    previewPointSnapHeader: "スナップ",
+    previewPointMissingSummary: "プレビューポイント未設定",
+    previewPointSnapSummaryWarning: "スナップからずれています。",
     previewPointMissingError: "プレビューポイントが設定されていません。",
     previewPointSnapWarning: "プレビューポイントがスナップからずれています。意図しているものか確認してください。",
 

@@ -452,7 +452,7 @@ for (const [time, snap, diff, nearest, offset] of [
     }), preview.supplementalSnaps);
     const html = run('formatPreviewPointResult([preview], k => i18n.en[k])', { preview });
     assert.match(html, new RegExp(`1/${snap} snap`));
-    assert.ok(html.includes(`${nearest} snap | ${offset > 0 ? "+" : ""}${offset} ms | `));
+    assert.ok(html.includes(`<span class="result-warn">${nearest} snap ${offset > 0 ? "+" : ""}${offset} ms `));
     assert.doesNotMatch(html, /\| Warning \|/);
     const khtml = run('formatKiaiSnapResult(kiai, k => i18n.en[k])', { kiai });
     assert.ok(khtml.includes(`${nearest} snap`));
@@ -541,11 +541,13 @@ test("missing or invalid timing shows dashes instead of inventing a nearest snap
     const { run, kiai, preview } = analyze(100, options);
     assert.equal(kiai.results[0].timingUnavailable, true);
     assert.equal(preview.timingUnavailable, true);
+    assert.equal(preview.level, "error");
+    assert.equal(run("getPreviewPointIssueLevel([preview])", { preview }), "error");
     assert.equal(preview.snap, null);
     assert.equal(preview.diff, null);
     assert.deepEqual(preview.supplementalSnaps, []);
     assert.deepEqual(preview.wheelResults, []);
-    const html = run('formatPreviewPointSingleResult(preview, k => i18n.en[k])', { preview });
+    const html = run('formatPreviewPointResult([preview], k => i18n.en[k])', { preview });
     assert.match(html, /no valid timing point/);
     assert.doesNotMatch(html, /unknown snap|null snap/);
     const khtml = run('formatKiaiSnapResult(kiai, k => i18n.en[k])', { kiai });
@@ -608,10 +610,9 @@ test("preview consistency never claims a match when a difficulty is missing its 
       [missing, configured, { ...other, previewTime: 1500 }]
     ]) {
       const html = run(`formatPreviewPointResult(items, k => i18n.${lang}[k])`, { items });
-      const snapTitle = run(`i18n.${lang}.previewPointSnapTitle`);
-      const consistency = html.slice(0, html.indexOf(snapTitle));
+      const consistency = html.split(run("formatSeparator()"))[0];
       assert.doesNotMatch(html, new RegExp(run(`i18n.${lang}.previewPointConsistencyOk`)));
-      assert.ok(consistency.includes(run(`i18n.${lang}.previewPointMissingError`)));
+      assert.ok(consistency.includes(run(`i18n.${lang}.previewPointMissingSummary`)));
       assert.ok(consistency.includes("[Kantan]"));
       assert.match(consistency, /result-error/);
       assert.equal(run("getPreviewPointIssueLevel(items)"), "error");
@@ -619,8 +620,52 @@ test("preview consistency never claims a match when a difficulty is missing its 
     const html = run(`formatPreviewPointResult(items, k => i18n.${lang}[k])`, {
       items: [configured, other]
     });
-    assert.ok(html.includes(run(`i18n.${lang}.previewPointConsistencyOk`)));
+    assert.match(html, /class="ok">OK/);
+    assert.doesNotMatch(html, /result-error/);
     assert.equal(run("getPreviewPointIssueLevel(items)"), "none");
+  }
+});
+
+test("preview summary prioritizes missing, mismatch, unavailable timing and snap warnings in both languages", () => {
+  const run = runtime();
+  const base = { fileName: "[Oni].osu", previewTime: 1000, snap: "1/2", diff: 0, level: "ok" };
+  for (const lang of ["ja", "en"]) {
+    const render = items => run(`formatPreviewPointSummaryTable(items, k => i18n.${lang}[k])`, { items });
+    const label = key => run(`i18n.${lang}.${key}`);
+    const shifted = { ...base, diff: 1, level: "warn" };
+    const unavailable = { ...base, snap: null, diff: null, timingUnavailable: true, level: "error" };
+    const missing = { ...unavailable, previewTime: null };
+    const mismatch = { ...base, fileName: "[Inner Oni].osu", previewTime: 2000 };
+
+    const warning = render([shifted]);
+    assert.ok(warning.includes(`<span class="result-warn">1/2 snap +1 ms</span>`));
+    assert.ok(warning.includes(`<span class="result-warn">${label("previewPointSnapSummaryWarning")}</span>`));
+    assert.match(warning, /href="osu:\/\/edit\/00:01:000"/);
+    assert.ok(warning.includes(label("previewPointSnapHeader")));
+    assert.ok(warning.includes(label("status")));
+
+    const noTiming = render([unavailable]);
+    assert.ok(noTiming.includes('<span class="result-error">-</span>'));
+    assert.ok(noTiming.includes(`<span class="result-error">${label("timingSnapUnavailable")}</span>`));
+    assert.doesNotMatch(noTiming, /class="ok"/);
+    assert.equal(run("getPreviewPointIssueLevel(items)", { items: [{ ...unavailable, level: "warn" }] }), "error");
+
+    const mixed = render([missing, shifted, unavailable, mismatch]);
+    const rows = unwrapTextTables(mixed).split("\n").filter(line => line.includes(" | ")).slice(1);
+    assert.equal(rows.length, 4);
+    assert.ok(rows.some(row => row.includes(label("previewPointMissingSummary")) &&
+      (row.match(/<span class="result-error">-<\/span>/g) ?? []).length === 1));
+    assert.equal(rows.filter(row => row.includes(label("previewPointMismatch"))).length, 3);
+    assert.ok(mixed.includes('<span class="result-warn">1/2 snap +1 ms</span>'));
+    assert.ok(!mixed.includes(label("previewPointSnapSummaryWarning")));
+    assert.ok(!mixed.includes(label("timingSnapUnavailable")));
+
+    const details = run(`formatPreviewPointResult(items, k => i18n.${lang}[k])`, { items: [shifted] });
+    const detail = details.split(run("formatSeparator()"))[1];
+    assert.ok(!details.includes(label("previewPointSnapWarning")));
+    assert.doesNotMatch(detail, /osu:\/\/edit|\[Oni\]|1\/2 snap|\+1 ms/);
+    assert.ok(!details.includes(label("previewPointConsistencyTitle")));
+    assert.ok(!details.includes(label("previewPointSnapTitle")));
   }
 });
 

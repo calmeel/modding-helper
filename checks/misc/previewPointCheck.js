@@ -14,7 +14,7 @@ function runPreviewPointCheck(text, fileName, options = {}) {
   const snap = analysis.snap;
   return {
     ...base,
-    level: !snap || snap.compatibility || snap.diff !== 0 ? "warn" : "ok",
+    level: !snap ? "error" : snap.compatibility || snap.diff !== 0 ? "warn" : "ok",
     snap: snap ? `1/${snap.snap}` : null,
     diff: snap ? snap.diff : null,
     compatibility: snap?.compatibility ?? null,
