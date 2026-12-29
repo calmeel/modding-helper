@@ -1,3 +1,7 @@
+// Portions based on osu! (lazer): timing-point lookup and getLazerOffsetSnapTime.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notice: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 // Shared resnap and grid candidate calculations for timing checks.
 const DEFAULT_BEAT_SNAPS = [1, 2, 3, 4, 6, 8, 12, 16];
 const ADVANCED_SNAPS = [5, 7, 9];

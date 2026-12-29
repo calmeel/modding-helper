@@ -15,6 +15,12 @@ known. The existing monitoring history names projects but does not establish
 which lines were adapted from which revision. Do not invent such a mapping or
 replace original third-party copyright holders with the application author's name.
 
+The [osu! source reference map](../../third-party-licenses/references/osu-source-references.md)
+records the lazer/framework portions in source and technical documentation, with
+fixed upstream revisions where available. Retain both upstream MIT notices in
+`third-party-licenses/references/` and the attribution links in those files.
+The original grants remain applicable to these portions within the GPLv3 app.
+
 ## File layout and GitHub detection
 
 ```text

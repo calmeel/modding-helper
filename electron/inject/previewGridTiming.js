@@ -1,3 +1,9 @@
+// Portions based on osu! (lazer): legacy timing-point selection and editor seek;
+// osu-framework: Precision.AlmostEquals comparison used by editor seek.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notices: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// and ../../third-party-licenses/references/osu-framework-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 // グリッド時刻用には、小数時刻・緑線・ファイル内の順番を保持する。
 function parseElectronPreviewGridTiming(text) {
   var points = [], inSection = false;

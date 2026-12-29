@@ -1,3 +1,7 @@
+// Portions based on osu! (lazer): buildTaikoNcCymbals synchronization rules.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notice: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 // 太鼓プレビューのタイミング、速度、表示用イベントの計算。
 // osu!taiko の実機スクロール定数（800x600 換算）
 //   175 px/beat × SliderMultiplier（既定1.4 → 245 px/beat）

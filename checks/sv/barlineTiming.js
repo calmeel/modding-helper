@@ -1,3 +1,9 @@
+// Portions based on osu! (lazer): timing-point selection and lazer barlines;
+// osu-framework: Precision comparisons and double-precision tolerance.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notices: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// and ../../third-party-licenses/references/osu-framework-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 const BARLINE_TIMING_LAZER_EPSILON = 1e-7;
 const BARLINE_TIMING_MIN_MEASURE_LENGTH = 0.001;
 const BARLINE_TIMING_MAX_EVENTS = 200000;

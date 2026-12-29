@@ -1,4 +1,9 @@
 // 太鼓プレビューのCanvas描画。解析・タイミング・音声は隣接モジュールが担当する。
+// Portions based on osu! (lazer): swell display/layer behavior, drumroll tick
+// sizing, and the waveform visual-offset reference.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notice: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 const TAIKO_COLORS = {
   don: "#f24b4b",
   kat: "#5b9bd5",

@@ -1,3 +1,7 @@
+// Portions based on osu! (lazer): taikoDifficultyRange and drumroll tick rules.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Full upstream notice: ../../third-party-licenses/references/osu-lazer-MIT.txt
+// Source map: ../../third-party-licenses/references/osu-source-references.md
 // 太鼓ノーツ解析 + スプレッド表示の描画（web/exe 共通。現状は exe のタブから利用）
 // 参考: Alchyr/TaikoEditor 風の「右→左に流れる」ノーツ表示
 //   - スプレッド表示は等速（SV無視）
