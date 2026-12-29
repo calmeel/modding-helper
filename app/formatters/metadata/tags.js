@@ -9,17 +9,12 @@ function formatMultipleTagResults(results, t) {
   const lines = [];
 
   lines.push(formatTagTokenView(sortedResults, t));
-  lines.push("");
-  lines.push(formatSeparator());
 
-  lines.push(formatSectionTitle(t("tagConsistencyCheck")));
-  lines.push("");
-
-  if (sortedResults.length === 1) {
-    lines.push(t("diffConsistencySingle"));
-  } else if (!compared.hasMismatch) {
-    lines.push(t("tagNoMismatch"));
-  } else {
+  if (compared.hasMismatch) {
+    lines.push("");
+    lines.push(formatSeparator());
+    lines.push(formatSectionTitle(t("tagConsistencyCheck")));
+    lines.push("");
     lines.push(`<span class="result-error">${escapeHtml(t("tagMismatchFound"))}</span>`);
     lines.push("");
 

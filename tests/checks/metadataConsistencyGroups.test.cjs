@@ -50,11 +50,39 @@ for (const lang of ["ja", "en"]) {
       assert.ok(!output.includes("Shared"));
       assert.ok(!output.includes(t("baseDiff")));
       assert.equal((output.match(/result-separator-line/g) ?? []).length, 1);
-      const same = section(format([make("Same", "A"), make("Same", "B")], t), `${key}ConsistencyCheck`, next, t);
-      assert.ok(same.includes(t(`${key}NoMismatch`)));
-      assert.ok(!same.includes("[A]"));
-      const single = section(format([make("Same", "Only")], t), `${key}ConsistencyCheck`, next, t);
-      assert.ok(single.includes(t("diffConsistencySingle")));
+    });
+  }
+
+  for (const label of ["Artist", "Title", "Source", "Tag"]) {
+    test(`${label} hides the consistency section and its separator without mismatches (${lang})`, () => {
+      const key = label.toLowerCase();
+      const field = label === "Tag" ? "Tags" : label;
+      const make = (value, diff) => context[`run${label}Check`](
+        `[Metadata]\n${field}:${value}\n${label}Unicode:Shared\n`, fileName(diff)
+      );
+      const format = context[`formatMultiple${label}Results`];
+      const first = label === "Tag" ? "tagTokenView" : "metadataFieldView";
+      const next = label === "Source" ? "sourceCheckTitle"
+        : label === "Tag" ? "tagSpacingCheck" : "metadataSymbolRomanisationCheck";
+      const mismatch = format([make("Same", "A"), make("Other", "B")], t);
+      assert.ok(mismatch.includes(t(`${key}ConsistencyCheck`)));
+      assert.ok(mismatch.includes(t(`${key}MismatchFound`)));
+      const separatorCount = output => (output.match(/result-separator-line/g) ?? []).length;
+
+      for (const results of [
+        [make("Same", "A"), make("Same", "B")],
+        [make("Same", "Only")],
+        [make("", "A"), make("", "B")]
+      ]) {
+        const output = format(results, t);
+        assert.ok(!output.includes(t(`${key}ConsistencyCheck`)), output);
+        assert.ok(!output.includes(t(`${key}NoMismatch`)), output);
+        assert.ok(!output.includes(t("diffConsistencySingle")), output);
+        assert.ok(output.includes(t(first)), output);
+        assert.ok(output.includes(t(next)), output);
+        assert.equal(separatorCount(output), separatorCount(mismatch) - 1);
+        assert.equal(separatorCount(output.slice(0, output.indexOf(t(next)))), 1);
+      }
     });
   }
 

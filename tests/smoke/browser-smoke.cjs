@@ -51,6 +51,8 @@ fs.writeFileSync(osuFile, beatmap);
 const errors = [];
 const failedAssets = [];
 let browser;
+let browserLaunchError;
+let browserStderr = '';
 let socket;
 let id = 0;
 const pending = new Map();
@@ -103,9 +105,16 @@ async function run() {
   fs.writeFileSync(oszFile, await zip.generateAsync({ type: 'nodebuffer' }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
-  browser.on('error', error => errors.push(error.message));
-  await until(() => fs.existsSync(path.join(profile, 'DevToolsActivePort')), 'browser debugger');
+    '--no-first-run', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  browser.stderr.on('data', data => { browserStderr = (browserStderr + data).slice(-16384); });
+  browser.on('error', error => { browserLaunchError = error; errors.push(error.message); });
+  await until(() => {
+    if (browserLaunchError) throw browserLaunchError;
+    if (browser.exitCode !== null || browser.signalCode !== null) {
+      throw new Error(`Browser exited before debugger startup (code=${browser.exitCode}, signal=${browser.signalCode}). ${browserStderr}`);
+    }
+    return fs.existsSync(path.join(profile, 'DevToolsActivePort'));
+  }, 'browser debugger');
   const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
@@ -193,8 +202,9 @@ async function run() {
     await evaluate(`document.getElementById('closeTabSettings').click(); true`);
     assert.equal(await evaluate(`document.getElementById('tabSettingsModal').open`), false);
     assert.equal(await evaluate('document.activeElement.id'), 'toggleTabSettings');
+    await evaluate('window.__browserSmokeBeforeReload = true; true');
     await command('Page.reload');
-    await until(async () => await evaluate(`document.readyState === 'complete' && typeof window.__loadModdingHelperFile === 'function'`), 'settings persistence after reload');
+    await until(async () => await evaluate(`!window.__browserSmokeBeforeReload && document.readyState === 'complete' && typeof window.__loadModdingHelperFile === 'function'`), 'settings persistence after reload');
     assert.equal(await evaluate(`document.querySelector('.tab-visibility-toggle[data-target-tab="clapWhistle"]').checked`), false);
     await evaluate(`document.getElementById('toggleTabSettings').click();
       document.querySelector('.tab-visibility-toggle[data-target-tab="clapWhistle"]').click(); true`);
@@ -210,6 +220,61 @@ async function run() {
     report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/files-charts');
     await selectFile(osuFile, path.basename(osuFile));
     await until(async () => await evaluate(`!document.getElementById('openBeatmapPage').disabled && document.getElementById('output').textContent.includes('Oni')`), 'osu results');
+    report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/metadata-consistency');
+    const separatorCounts = {};
+    for (const scenario of ['mismatch', 'matching', 'single']) {
+      await evaluate(`(async () => {
+        const zip = new JSZip();
+        const base = ${JSON.stringify(beatmap)}.replace('Artist:Test', 'Artist:Test\\nArtistUnicode:Test')
+          .replace('Title:Browser regression test', 'Title:Browser regression test\\nTitleUnicode:Browser regression test\\nSource:Example series\\nTags:example rhythm');
+        zip.file('Metadata [Oni].osu', base);
+        if (${JSON.stringify(scenario)} !== 'single') {
+          const second = base.replace('Version:Oni', 'Version:Muzukashii');
+          zip.file('Metadata [Muzukashii].osu', ${JSON.stringify(scenario)} === 'mismatch'
+            ? second.replaceAll('Artist:Test', 'Artist:Other').replaceAll('ArtistUnicode:Test', 'ArtistUnicode:Other')
+              .replaceAll('Browser regression test', 'Other title').replace('Source:Example series', 'Source:Other series')
+              .replace('Tags:example rhythm', 'Tags:example other') : second);
+        }
+        await window.__loadModdingHelperFile(new File([await zip.generateAsync({ type: 'uint8array' })], 'Metadata.osz'));
+      })()`);
+      assert.equal(await evaluate('window.__loadedDiffs.length'), scenario === 'single' ? 1 : 2);
+      for (const language of ['ja', 'en']) {
+        await evaluate(`document.getElementById('lang${language === 'ja' ? 'Ja' : 'En'}').click(); true`);
+        for (const key of ['artist', 'title', 'tag', 'source']) {
+          const result = await evaluate(`(() => {
+            document.querySelector('.tab-button[data-tab="metadata"][data-bn-subtab-target="metadata-${key}"]').click();
+            const output = document.getElementById('${key}Output');
+            const t = name => window.i18n.${language}[name];
+            const next = '${key}' === 'source' ? 'sourceCheckTitle' : '${key}' === 'tag' ? 'tagSpacingCheck' : 'metadataSymbolRomanisationCheck';
+            const text = output.textContent;
+            const rect = output.getBoundingClientRect();
+            return {
+              visible: rect.width > 0 && rect.height > 0 && getComputedStyle(output).visibility === 'visible',
+              heading: text.includes(t('${key}ConsistencyCheck')),
+              mismatch: text.includes(t('${key}MismatchFound')),
+              success: text.includes(t('${key}NoMismatch')) || text.includes(t('diffConsistencySingle')),
+              otherChecks: text.includes(t(next)),
+              separators: output.querySelectorAll('.result-separator-line').length
+            };
+          })()`);
+          assert.equal(result.visible, true, `${key} output is visible`);
+          assert.equal(result.heading, scenario === 'mismatch', `${key} ${scenario} ${language} heading`);
+          assert.equal(result.mismatch, scenario === 'mismatch', `${key} ${scenario} ${language} result`);
+          assert.equal(result.success, false);
+          assert.equal(result.otherChecks, true);
+          if (scenario === 'mismatch') separatorCounts[key] = result.separators;
+          else assert.equal(result.separators, separatorCounts[key] - 1, `${key} separator hidden`);
+          if (pageUrl.startsWith('http') && language === 'ja') {
+            await evaluate(`document.getElementById('${key}Output').scrollIntoView({ block: 'start' }); true`);
+            const screenshot = await command('Page.captureScreenshot', { format: 'png' });
+            fs.writeFileSync(path.join(output, `metadata-${key}-${scenario}.png`), Buffer.from(screenshot.data, 'base64'));
+          }
+        }
+      }
+    }
+    console.log('PASS metadata consistency headings, results and separators for matching, mismatched and single Diffs in Japanese and English');
+    await selectFile(osuFile, path.basename(osuFile));
+    report.checkpoint((pageUrl.startsWith('http') ? 'http' : 'file') + '/files-charts-continued');
     assert.deepEqual(await evaluate(`document.getElementById('shiftOutput').textContent.split('\\n').find(line => line.startsWith('[Oni]') && line.includes(' | ')).split(' | ').slice(1, 4).map(cell => cell.trim())`), ['3', '0', '0']);
     await evaluate(`document.querySelector('.tab-button[data-tab="shift1ms"]').click(); true`);
     assert.equal(await evaluate(`document.querySelector('#shiftOutput table') === null && document.getElementById('shiftOutput').tagName === 'PRE'`), true);
@@ -488,7 +553,7 @@ function fail(error) {
   console.error(error);
   console.error(JSON.stringify({ errors, failedAssets }));
   failurePromise = report.saveFailure(error, {
-    details: { errors, failedAssets },
+    details: { errors, failedAssets, browserStderr, browserExitCode: browser?.exitCode },
     targets: socket?.readyState === WebSocket.OPEN ? [{
       id: 'page', snapshot: () => evaluate(snapshotExpression),
       screenshot: async () => Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'),

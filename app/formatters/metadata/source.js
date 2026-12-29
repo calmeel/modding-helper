@@ -12,16 +12,12 @@ function formatMultipleSourceResults(results, t) {
   lines.push(formatMetadataFieldView(sortedResults, t, [
     { key: "source", label: "Source" }
   ]));
-  lines.push("");
-  lines.push(formatSeparator());
-  lines.push(formatSectionTitle(t("sourceConsistencyCheck")));
-  lines.push("");
 
-  if (sortedResults.length === 1) {
-    lines.push(t("diffConsistencySingle"));
-  } else if (!compared.hasMismatch) {
-    lines.push(t("sourceNoMismatch"));
-  } else {
+  if (compared.hasMismatch) {
+    lines.push("");
+    lines.push(formatSeparator());
+    lines.push(formatSectionTitle(t("sourceConsistencyCheck")));
+    lines.push("");
     lines.push(`<span class="result-error">${escapeHtml(t("sourceMismatchFound"))}</span>`);
     lines.push("");
 

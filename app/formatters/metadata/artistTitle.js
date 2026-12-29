@@ -14,16 +14,12 @@ function formatMultipleArtistResults(results, t) {
     { key: "artist", label: "Romanised Artist" }
   ];
   lines.push(formatMetadataFieldView(sortedResults, t, fields));
-  lines.push("");
-  lines.push(formatSeparator());
-  lines.push(formatSectionTitle(t("artistConsistencyCheck")));
-  lines.push("");
 
-  if (sortedResults.length === 1) {
-    lines.push(t("diffConsistencySingle"));
-  } else if (!compared.hasMismatch) {
-    lines.push(t("artistNoMismatch"));
-  } else {
+  if (compared.hasMismatch) {
+    lines.push("");
+    lines.push(formatSeparator());
+    lines.push(formatSectionTitle(t("artistConsistencyCheck")));
+    lines.push("");
     lines.push(`<span class="result-error">${escapeHtml(t("artistMismatchFound"))}</span>`);
     lines.push("");
 
@@ -173,16 +169,12 @@ function formatMultipleTitleResults(results, t) {
     { key: "title", label: "Romanised Title" }
   ];
   lines.push(formatMetadataFieldView(sortedResults, t, fields));
-  lines.push("");
-  lines.push(formatSeparator());
-  lines.push(formatSectionTitle(t("titleConsistencyCheck")));
-  lines.push("");
 
-  if (sortedResults.length === 1) {
-    lines.push(t("diffConsistencySingle"));
-  } else if (!compared.hasMismatch) {
-    lines.push(t("titleNoMismatch"));
-  } else {
+  if (compared.hasMismatch) {
+    lines.push("");
+    lines.push(formatSeparator());
+    lines.push(formatSectionTitle(t("titleConsistencyCheck")));
+    lines.push("");
     lines.push(`<span class="result-error">${escapeHtml(t("titleMismatchFound"))}</span>`);
     lines.push("");
 
