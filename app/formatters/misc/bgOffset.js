@@ -185,7 +185,7 @@ function formatBgOffsetTable(rows, t) {
     const yWarning = mismatch?.y;
     const typeWarning = row.imageType === "png" || row.imageTypeMismatch;
     const hasWarning = xWarning || yWarning || typeWarning;
-    const status = row.missingBackground ? t("summaryError") : hasWarning ? t("summaryWarning") : "OK";
+    const status = row.missingBackground ? t("bgOffsetMissingSummary") : hasWarning ? t("summaryWarning") : "OK";
     return { ...row, xWarning, yWarning, typeWarning, status,
       level: row.missingBackground ? "error" : hasWarning ? "warn" : null };
   });

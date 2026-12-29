@@ -42,7 +42,7 @@ test("BG status ends the table and equivalent JPG/JPEG types are ok", () => {
 test("missing BG marks status and file red and takes priority on the tab", () => {
   const missing = { fileName: "song [Kantan].osu", backgrounds: [] };
   const { cells } = render([map("Oni", { imageType: "png" }), missing]);
-  assert.equal(cells[0][6], error("エラー"));
+  assert.equal(cells[0][6], error("BGが設定されていません"));
   assert.equal(cells[0][1], error("-"));
   assert.equal(cells[0][4], "-");
   for (const results of [[missing], [map("Oni", { xOffset: 10 }), missing], [missing, map("Oni")]]) {
