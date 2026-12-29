@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -43,7 +44,7 @@ test("column padding counts rendered text, preserves HTML, and treats literal pi
     ['<span class="result-warn"><a href="osu://edit/00:01:000">00:01:000</a>', "日本 &lt;&amp;&gt;", "x1</span>"],
     ['<span class="ok">00:01:001', "a | b", "x1.2</span>"]
   ];
-  const result = Array.from(ctx.formatAlignedDetailRows(rows));
+  const result = Array.from(ctx.formatAlignedDetailRows(rows), unwrapTextTables);
   assert.ok(result[0].includes(rows[0][0]));
   assert.ok(result[1].endsWith(" | x1.2</span>"));
   assert.equal(ctx.getDetailCellWidth("&amp;lt;"), 4, "entities must be decoded only once");
@@ -60,7 +61,7 @@ for (const lang of ["ja", "en"]) {
     assert.ok(ok.includes('<span class="ok">OK</span>'));
     const warn = ctx.formatPreviewPointSingleResult({ previewTime: 1000, snap: "1/3", diff: -4, level: "warn",
       supplementalSnaps: [{ snap: "1/32", diff: -1 }] }, ctx.t);
-    assert.match(warn, /^<span class="result-warn">.* \| 1\/3 snap \| -4 ms \| /);
+    assert.match(unwrapTextTables(warn), /^<span class="result-warn">.* \| 1\/3 snap \| -4 ms \| /);
     assert.ok(warn.includes(ctx.t("previewPointSnapWarning")));
     assert.ok(!warn.includes('class="ok"'));
   });
@@ -203,7 +204,7 @@ for (const lang of ["ja", "en"]) {
     const table = ctx.formatSpreadLinearSvGradientTable([
       { startTime: 1000, endTime: 2000, startSv: 1, endSv: 2, type: "linear", status: "warn", outliers }
     ], ctx.t);
-    const html = table.split("\n").filter(line => line.startsWith('  <span class="result-warn">')).join("\n");
+    const html = unwrapTextTables(table).split("\n").filter(line => line.startsWith('  <span class="result-warn">')).join("\n");
     aligned(ctx, html);
     assert.ok(html.includes("x12.345"));
     assert.ok(html.includes("x1.000"), "gradient details retain their existing three decimal places");

@@ -122,7 +122,7 @@ function formatSliderSettingsSummaryTable(results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatSliderSettingsSummaryValue(value, suffix, width, isWarning, t) {

@@ -238,7 +238,7 @@ function formatBgOffsetTable(rows, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatBgTableCell(value, width, level, alignRight = false) {

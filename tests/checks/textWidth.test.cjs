@@ -43,7 +43,7 @@ test("escaped filenames and mixed difficulty names align without changing their 
   const widths = ctx.getDetailColumnWidths(cells.map(cell => [cell, "1"]));
   const rows = ctx.formatAlignedDetailRows(cells.map(cell => [cell, "1"]), widths);
   rows.forEach((row, index) => {
-    assert.ok(row.startsWith(cells[index]));
+    assert.ok(row.startsWith(`<span class="text-table">${cells[index]}`));
     assert.equal(ctx.getDetailCellWidth(row.slice(0, row.indexOf(" | "))), widths[0]);
   });
 });

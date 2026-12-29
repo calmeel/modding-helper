@@ -503,7 +503,7 @@ function formatSpreadFinisherTimeTable(times, sortedResults, t) {
     lines.push(row.join(" | "));
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatSpreadFinisherCellPadded(value, padded) {

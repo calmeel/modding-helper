@@ -65,12 +65,12 @@ function formatDoubleSvResult(result, t) {
       const timePadding =
         " ".repeat(timeWidth - visibleWidth(plainTime));
 
-      lines.push(
+      lines.push(formatTextTable(
         `<span class="${item.count > 1 ? "result-error" : "result-warn"}">` +
         `${timeText}${timePadding} | ` +
         `${formatResultCell(svText, svWidth, t)} | ` +
         `${formatResultCell(volumeText, volumeWidth, t)}${message}</span>`
-      );
+      ));
     }
 
     lines.push("");

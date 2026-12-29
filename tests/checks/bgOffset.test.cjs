@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,7 +26,7 @@ function map(diff, overrides = {}) {
   };
 }
 function render(results) {
-  const output = context.formatBgOffsetResult(results, t);
+  const output = unwrapTextTables(context.formatBgOffsetResult(results, t));
   const table = output.split(context.formatSeparator())[0].trimEnd().split("\n");
   return { output, table, cells: table.slice(2).map(line => line.split("|").map(cell => cell.trim())) };
 }
@@ -101,7 +102,7 @@ test("offset details place warnings before grouped difficulty names and values i
   const results = [map("Kantan"), map("Oni", { xOffset: 1 }), map("Inner Oni", { xOffset: 1 })];
   for (const lang of ["ja", "en"]) {
     const translate = key => context.window.i18n[lang][key];
-    const output = context.formatBgOffsetResult(results, translate);
+    const output = unwrapTextTables(context.formatBgOffsetResult(results, translate));
     const mismatchStart = output.indexOf(warn(translate("bgOffsetDifferentOffsets")));
     const nonZeroStart = output.indexOf(warn(translate("bgOffsetNonZeroXWarning")));
     const extensionStart = output.indexOf(context.formatSectionTitle(translate("bgExtensionCheckTitle")));

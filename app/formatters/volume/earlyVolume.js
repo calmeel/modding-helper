@@ -65,12 +65,12 @@ function formatSvVolumeResult(result, t) {
     const timePadding =
       " ".repeat(timeWidth - visibleWidth(plainTime));
 
-    lines.push(
+    lines.push(formatTextTable(
       `<span class="result-warn">${timeText}${timePadding} | ` +
       `${padEndVisual(hitText, hitWidth)} | ` +
       `${padEndVisual(diffText, diffWidth)} | ` +
       `${padEndVisual(volumeText, volumeWidth)}</span>`
-    );
+    ));
   }
 
   return lines.join("\n");

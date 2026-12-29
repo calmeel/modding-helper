@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -18,7 +19,7 @@ function runtime(lang) {
   return ctx;
 }
 const plain = html => html.replace(/<[^>]*>/g, "");
-const rows = html => html.split("\n").filter(line => line.includes(" | ")).slice(1)
+const rows = html => unwrapTextTables(html).split("\n").filter(line => line.includes(" | ")).slice(1)
   .map(line => line.split(" | "));
 const dash = '<span class="ok">-</span>';
 const error = text => `<span class="result-error">${text}</span>`;

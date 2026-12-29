@@ -25,10 +25,10 @@ function formatMultipleCoordinateResults(results, t) {
     );
   }
 
-  lines.push("", formatSeparator(), "");
-  lines.push(formatGroupedNoIssueResults(sorted, formatCoordinateResult, t,
-    result => !result.issues.length, "coordinateNoIssues"));
-  return lines.join("\n").trimEnd();
+  const details = formatGroupedNoIssueResults(sorted, formatCoordinateResult, t,
+    result => !result.issues.length, "coordinateNoIssues");
+  return [formatTextTable(lines.join("\n")), "", formatSeparator(), "", details]
+    .join("\n").trimEnd();
 }
 
 function formatCoordinateResult(result, t) {

@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -126,7 +127,7 @@ for (const lang of ["ja", "en"]) {
         }
       }
       const render = items => ctx.formatMultipleEpilepsyWarningResults(items, ctx.t);
-      const html = render([issueB, normalB, issueA, normalA]);
+      const html = unwrapTextTables(render([issueB, normalB, issueA, normalA]));
       const count = value => html.split(value).length - 1;
       assert.equal(count(ctx.t("epilepsyWarningNotice")), fields.length ? 1 : 0);
       assert.equal(count(ctx.t("epilepsyWarningToggleNote")), fields.length ? 1 : 0);
@@ -187,7 +188,7 @@ for (const lang of ["ja", "en"]) {
       items[1][field] = [issue];
       items[3][field] = [issue];
       const render = values => ctx[`formatMultiple${multiple}Results`](values, ctx.t);
-      const html = render(items);
+      const html = unwrapTextTables(render(items));
       const cleanHeader = [items[0], items[2]].map(item => ctx.getDifficultyName(item)).join(", ");
       const cleanBlock = `${cleanHeader}\n\n${ctx.t(key)}`;
       assert.ok(html.includes(cleanBlock));
@@ -204,7 +205,7 @@ for (const lang of ["ja", "en"]) {
       for (const item of [items[1], items[3]]) {
         const lines = lineFormatter ? ctx[lineFormatter](item, ctx.t)
           : [ctx.formatUnappliedSvIssueLine(issue, ctx.t)];
-        assert.ok(html.includes([ctx.getDifficultyName(item), ...lines].join("\n")));
+        assert.ok(html.includes([ctx.getDifficultyName(item), ...Array.from(lines, unwrapTextTables)].join("\n")));
       }
       // Unaffected sections must still group every difficulty together.
       assert.ok(html.includes(items.map(item => ctx.getDifficultyName(item)).join(", ")));

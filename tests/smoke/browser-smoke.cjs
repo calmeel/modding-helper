@@ -281,7 +281,7 @@ async function run() {
         setResultHtml(output, formatMultipleBarlineResults([{
           ...first, doubleBarlines: [...first.doubleBarlines, ...second.doubleBarlines]
         }], t));
-        const rows = Array.from(output.children).filter(el =>
+        const rows = Array.from(output.querySelectorAll('.text-table > .result-warn, .text-table > .result-error')).filter(el =>
           el.textContent.startsWith('[osu!lazer]') && el.querySelector('.timestamp-link'));
         const result = rows.map(row => {
           const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);

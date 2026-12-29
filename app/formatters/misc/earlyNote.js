@@ -129,7 +129,7 @@ function formatEarlyNoteSummaryTable(results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatEarlyNoteIssueDetail(result, t) {

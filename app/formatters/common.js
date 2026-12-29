@@ -251,17 +251,22 @@ function visibleWidth(text) {
   return width;
 }
 
-/** 元の文字列と色・リンクを保ち、pre内の文字をConsolasの列幅に揃える。 */
+/** 列揃えが必要なテキスト表だけを文字幅補正の対象にする。 */
+function formatTextTable(html) {
+  return `<span class="text-table">${html}</span>`;
+}
+
+/** 表内の文字をConsolasの列幅に揃え、説明文・見出し・リンクは分割しない。 */
 function applyMonospaceTextLayout(root) {
   if (!usesJapaneseUiFont() || typeof root?.querySelectorAll !== "function") return;
-  const pres = root.matches?.("pre") ? [root] : Array.from(root.querySelectorAll("pre"));
-  for (const pre of pres) {
-    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+  const tables = root.matches?.(".text-table") ? [root] : Array.from(root.querySelectorAll(".text-table"));
+  for (const table of tables) {
+    const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
     const nodes = [];
     let node;
     while ((node = walker.nextNode())) {
       if (/[^\x00-\x7f]/.test(node.data) &&
-          !node.parentElement.closest(".text-grid-cell, button, select, textarea, script, style")) nodes.push(node);
+          !node.parentElement.closest(".text-grid-cell, a, h1, h2, h3, h4, h5, h6, button, select, textarea, script, style")) nodes.push(node);
     }
     for (const textNode of nodes) {
       const fragment = document.createDocumentFragment();
@@ -330,10 +335,10 @@ function getDetailColumnWidths(rows) {
 
 /** セル内の文字・数値・HTMLは保ったまま、区切りの直前に空白を補う。 */
 function formatAlignedDetailRows(rows, widths = getDetailColumnWidths(rows)) {
-  return rows.map(cells => cells.map((cell, index) => String(cell) +
+  return rows.map(cells => formatTextTable(cells.map((cell, index) => String(cell) +
     (index < cells.length - 1
       ? " ".repeat(Math.max(0, widths[index] - getDetailCellWidth(cell))) : "")
-  ).join(" | "));
+  ).join(" | ")));
 }
 
 function formatWarningCount(count, width, warn) {

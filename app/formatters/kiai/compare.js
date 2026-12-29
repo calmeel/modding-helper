@@ -44,11 +44,11 @@ function formatKiaiDurationTable(results, t) {
       : '<span class="ok">OK</span>'
   ]);
   const widths = getDetailColumnWidths([headers, ...rows]);
-  return [
+  return formatTextTable([
     ...formatAlignedDetailRows([headers], widths),
     widths.map(width => "-".repeat(width)).join("-+-"),
     ...formatAlignedDetailRows(rows, widths)
-  ].join("\n");
+  ].join("\n"));
 }
 
 function formatKiaiMismatchTable(sections, results, t) {
@@ -128,5 +128,5 @@ function formatKiaiMismatchTable(sections, results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }

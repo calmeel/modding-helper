@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,7 +26,7 @@ for (const lang of ["ja", "en"]) {
     const items = [result("日本語のKantan", true), result("Oni", false, 6000000)];
     const html = ctx.formatKiaiCompareResult(items.toReversed(), ctx.t);
     const boundary = "\n\n" + ctx.formatSeparator() + "\n\n";
-    const table = html.split(boundary)[0].split("\n");
+    const table = unwrapTextTables(html.split(boundary)[0]).split("\n");
     assert.ok(html.includes(boundary + ctx.t("kiaiMismatchSections")));
     assert.ok(!html.includes(ctx.t("kiaiTotalDuration")));
     assert.equal(table.length, 4, "header, divider and exactly two Diff rows");

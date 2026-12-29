@@ -76,7 +76,7 @@ function formatSpreadDiffOrderTable(results, t, diffOrder = null, manualCategori
     );
   }
 
-  return `<pre>${lines.join("\n")}</pre>`;
+  return `<pre>${formatTextTable(lines.join("\n"))}</pre>`;
 }
 
 function getSpreadCategoryOptions(t) {
@@ -361,10 +361,8 @@ function formatSpreadOdHpTable(results, t, diffOrder = null, manualCategories = 
     );
   }
 
-  lines.push("");
-  lines.push(escapeHtml(t("spreadOdHpHpFootnote")));
-
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n")) + "\n\n" +
+    escapeHtml(t("spreadOdHpHpFootnote"));
 }
 
 function sortSpreadResults(results) {
@@ -496,7 +494,7 @@ function formatSpreadNoteCountTable(results, t, diffOrder = null, manualCategori
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatSpreadNoteStatus(level, rule = null, t) {

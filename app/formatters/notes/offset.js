@@ -55,11 +55,11 @@ function formatOffsetSnapSummary(results, t) {
     }
     return index === 0 && !isHeader ? `<span class="diff-name">${text}</span>` : text;
   }).join(" | ");
-  return [
+  return formatTextTable([
     formatRow(labels, true),
     widths.map(width => "-".repeat(width)).join("-+-"),
     ...rows.map(row => formatRow(row.cells, false, row.actionClass))
-  ].join("\n");
+  ].join("\n"));
 }
 
 function formatShiftResult(result, t) {

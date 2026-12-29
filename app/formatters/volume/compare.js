@@ -102,5 +102,5 @@ function formatVolumeCompareResult(result, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }

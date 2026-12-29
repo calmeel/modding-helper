@@ -82,5 +82,5 @@ function formatOsuFileNameSummaryTable(results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }

@@ -97,5 +97,5 @@ function formatKiaiSnapItems(items, t) {
     lines.push(`<span${className ? ` class="${className}"` : ""}>${line}</span>`);
   }
 
-  return lines;
+  return lines.map(formatTextTable);
 }

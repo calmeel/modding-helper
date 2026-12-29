@@ -59,7 +59,7 @@ function formatClapWhistleSummaryTable(results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatResult(result, t, showClap, showWhistle) {

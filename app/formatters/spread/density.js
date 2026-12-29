@@ -180,5 +180,5 @@ function formatSpreadDensityGroupTable(group, results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }

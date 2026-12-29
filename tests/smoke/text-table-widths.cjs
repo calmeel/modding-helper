@@ -19,7 +19,9 @@ const files = ["app/i18n.js", "app/formatters/common.js", "checks/spread/difficu
   "app/formatters/misc/earlyNote.js", "app/formatters/sv/sliderSettings.js", "app/formatters/volume/compare.js",
   "checks/sv/barlineCheck.js", "app/formatters/sv/barline.js", "app/formatters/sv/unappliedSv.js",
   "app/electron/taikoTiming.js", "app/electron/taikoNotes.js",
-  "app/electron/taikoSpreadView.js", "app/electron/spectrogram.js"];
+  "app/electron/taikoSpreadView.js", "app/electron/spectrogram.js",
+  "app/formatters/notes/clapWhistle.js", "app/formatters/notes/coordinates.js",
+  "app/formatters/notes/offset.js", "app/formatters/spread/density.js"];
 
 function renderAndMeasure() {
   const names = ["Kantan", "Δ–— Ω ё Ł", "e\u0301 Oni", "日本語の難易度", "ｶﾝﾀﾝ", "👩‍💻 Oni"];
@@ -30,6 +32,18 @@ function renderAndMeasure() {
   const group = { items: results.slice(1).map(result => ({ fileName: result.fileName, event })) };
   const t = key => window.i18n[document.documentElement.lang][key];
   const cases = [
+    ["Clap and whistle summary", formatClapWhistleSummaryTable(results.map(result => ({
+      ...result, counts: { whistle: 1, clap: 2, both: 3 }
+    })), t)],
+    ["Coordinate summary", formatMultipleCoordinateResults(results.map(result => ({
+      ...result, counts: { center: 10, other: 1 }, issues: []
+    })), t)],
+    ["Offset summary", formatOffsetSnapSummary(results.map(result => ({
+      ...result, summary: { snapped: 10, shifted: 1, unknown: 0, status: 'resnap', usedSnaps: [4], resnapDivisor: 4 }
+    })), t)],
+    ["Density summary", formatSpreadDensityGroupTable({
+      measuresByFileName: new Map(results.map(result => [result.fileName, { noteCount: 10 }]))
+    }, results, t)],
     ["Scroll speed Progression", formatSpreadScrollSpeedProgressionEventTable(group, results, t)],
     ["Scroll change consistency", formatSpreadScrollChangeConsistencyTable(group, results, t)],
     ["Note counts and recommended ranges", formatSpreadNoteCountTable(results, t)],
@@ -132,9 +146,10 @@ function renderAndMeasure() {
     const textProbe = document.createElement("pre");
     document.body.append(textProbe);
     const original = '日本語 ABC e\u0301 カ\u3099 👩‍💻 <&>';
-    setResultHtml(textProbe, `<span class="result-warn">${escapeHtml(original)}</span><a href="#copy">時刻</a>`);
+    const linkLabel = 'DMCA通知（2022年）';
+    setResultHtml(textProbe, `<span class="result-warn">${escapeHtml(original)}</span><a href="#copy">${linkLabel}</a>`);
     if (!getComputedStyle(textProbe).fontFamily.replaceAll('"', '').startsWith("Consolas")) fontErrors.push("Output lost its Consolas font");
-    const expectedText = original + '時刻';
+    const expectedText = original + linkLabel;
     if (textProbe.textContent !== expectedText || textProbe.innerText !== expectedText) fontErrors.push("Display padding changed the text");
     const selection = window.getSelection();
     const selectedRange = document.createRange();
@@ -144,21 +159,42 @@ function renderAndMeasure() {
     if (selection.toString() !== expectedText) fontErrors.push("Display padding changed copied text");
     selection.removeAllRanges();
     const cellCount = textProbe.querySelectorAll('.text-grid-cell').length;
+    if (cellCount) fontErrors.push("Ordinary text or links were split into character cells");
+    if (textProbe.querySelector('a').firstChild?.nodeType !== Node.TEXT_NODE ||
+        textProbe.querySelector('a').childNodes.length !== 1) fontErrors.push("Reference link is not continuous text");
+    if (getComputedStyle(textProbe.querySelector('a')).textDecorationLine !== 'underline') {
+      fontErrors.push("Reference link lost its underline");
+    }
+    const tableProbe = document.createElement("pre");
+    document.body.append(tableProbe);
+    setResultHtml(tableProbe, formatTextTable(`<span class="result-warn">${escapeHtml(original)}</span>` +
+      `<a href="#copy">${linkLabel}</a>${formatSectionTitle('日本語の見出し')}`));
+    if (tableProbe.querySelector('a .text-grid-cell, h3 .text-grid-cell')) {
+      fontErrors.push("Link or heading inside a table was split into character cells");
+    }
+    const tableCellCount = tableProbe.querySelectorAll('.text-grid-cell').length;
     applyMonospaceTextLayout(textProbe);
-    if (textProbe.querySelectorAll('.text-grid-cell').length !== cellCount) fontErrors.push("Repeated formatting nested cells");
+    applyMonospaceTextLayout(tableProbe);
+    if (textProbe.querySelectorAll('.text-grid-cell').length !== cellCount ||
+        tableProbe.querySelectorAll('.text-grid-cell').length !== tableCellCount) fontErrors.push("Repeated formatting nested cells");
     if (japanese) {
-      const cell = textProbe.querySelector('.text-grid-cell');
+      const cell = tableProbe.querySelector('.text-grid-cell');
       const glyph = document.createRange();
       glyph.selectNodeContents(cell);
       const size = parseFloat(getComputedStyle(textProbe).fontSize);
       if (Math.abs(glyph.getBoundingClientRect().width - size) > 0.2) fontErrors.push("Japanese glyph was resized");
-      if (cell.getBoundingClientRect().width <= glyph.getBoundingClientRect().width) fontErrors.push("Japanese cell has no padding");
+      if (cell.getBoundingClientRect().width <= glyph.getBoundingClientRect().width) fontErrors.push("Japanese table cell has no padding");
       if (getComputedStyle(cell).color !== 'rgb(251, 188, 4)') fontErrors.push("Cell lost its warning colour");
-      if (!textProbe.querySelector('a .text-grid-cell')) fontErrors.push("Link text was not padded");
-    } else if (cellCount) fontErrors.push("English output was padded");
+    } else if (tableCellCount) fontErrors.push("English output was padded");
+    tableProbe.remove();
     textProbe.remove();
     for (const section of document.querySelectorAll("section")) {
       const pre = section.querySelector("pre");
+      for (const cell of pre.querySelectorAll('.text-grid-cell')) {
+        if (!cell.closest('.text-table') || cell.closest('a, h1, h2, h3, h4, h5, h6')) {
+          fontErrors.push("Character layout escaped the table scope");
+        }
+      }
       const nodes = [], walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
       let node, offset = 0;
       while ((node = walker.nextNode())) {

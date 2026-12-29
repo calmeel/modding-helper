@@ -220,7 +220,7 @@ function formatSpreadLinearSvGradientTable(gradients, t) {
     }
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function getSpreadSvGradientTypeLabel(gradient, t) {
@@ -353,17 +353,17 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
     );
   }
 
-  lines.push("");
-  lines.push(escapeHtml(t("spreadScrollSummaryP90Help")));
+  const table = formatTextTable(lines.join("\n"));
+  const notes = ["", escapeHtml(t("spreadScrollSummaryP90Help"))];
 
   const tooFastRows = rows.filter(row => row.tooFastLevel === "warn");
 
   if (tooFastRows.length) {
-    lines.push(formatSeparator());
-    lines.push(formatSpreadScrollSpeedSectionTitle(t("spreadScrollSummaryTooFast")));
+    notes.push(formatSeparator());
+    notes.push(formatSpreadScrollSpeedSectionTitle(t("spreadScrollSummaryTooFast")));
 
     for (const row of tooFastRows) {
-      lines.push(
+      notes.push(
         `<span class="result-warn">` +
         `${getDifficultyName(row.result.fileName)}: ` +
         escapeHtml(t("spreadScrollSummaryTooFastDetail")
@@ -374,7 +374,7 @@ function formatSpreadScrollSpeedSummaryTable(results, t, manualCategories = {}) 
     }
   }
 
-  return lines.join("\n");
+  return [table, ...notes].join("\n");
 }
 
 function formatSpreadRapidScrollChanges(results, t, manualCategories = {}) {
@@ -607,7 +607,7 @@ function formatSpreadScrollSpeedProgressionEventTable(group, results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 function formatSpreadScrollChangeConsistencyTable(group, results, t) {
@@ -685,7 +685,7 @@ function formatSpreadScrollChangeConsistencyTable(group, results, t) {
     );
   }
 
-  return lines.join("\n");
+  return formatTextTable(lines.join("\n"));
 }
 
 /** イベントなしのハイフンだけを灰色にし、空白・区切り文字には着色しない。 */

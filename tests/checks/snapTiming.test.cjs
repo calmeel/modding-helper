@@ -1,3 +1,4 @@
+const { unwrapTextTables } = require("../helpers/textTables.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -327,7 +328,7 @@ test("offset overview renders one compact row per difficulty in both languages",
   for (const lang of ["ja", "en"]) {
     const html = run(`formatMultipleShiftResults(items, k => i18n.${lang}[k] || k)`, { items });
     const table = run(`formatOffsetSnapSummary(items, k => i18n.${lang}[k] || k)`, { items });
-    const lines = table.split("\n");
+    const lines = unwrapTextTables(table).split("\n");
     assert.deepEqual(lines[0].split(" | ").map(cell => cell.trim()),
       lang === "ja" ? ["Diff", "スナップ済み", "1msズレ", "スナップ不明", "再スナップ"]
         : ["Diff", "Snapped", "1ms offsets", "Unknown snap", "Resnap with"]);
