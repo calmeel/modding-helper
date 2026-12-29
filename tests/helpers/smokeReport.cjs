@@ -61,8 +61,9 @@ function createSmokeReport({ output, name, metadata = {}, captureTimeoutMs = 200
     terminal = true;
     close('completed');
     report.status = 'passed';
-    write('report.json');
-    log(`Smoke report: ${path.join(directory, 'report.json')}`);
+    report.durationMs = Math.round((now() - started) * 1000) / 1000;
+    log(`Smoke test passed: ${(report.durationMs / 1000).toFixed(3)}s`);
+    return report;
   }
   function saveFailure(error, { targets = [], details = {} } = {}) {
     if (failure) return failure;

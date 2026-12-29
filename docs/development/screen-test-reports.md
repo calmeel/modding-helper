@@ -41,10 +41,22 @@ on failure.
 
 ## Saved files
 
-Each invocation creates its own `report-*` directory beneath its existing test
-output directory in `electron/dist-verify/`. The console prints its absolute path.
+Each invocation creates its own `run-*` directory beneath its test output
+directory in `electron/dist-verify/`. A supervising Node.js process waits for the test
+process to exit before removing a successful run, including its temporary
+profile, fixture data and screenshots. Timings and results remain in the console;
+successful runs do not retain diagnostic files.
 
-- `report.json` on success: run metadata, section timings and total duration.
+Invoke smoke-test scripts with `node`, including the Electron scripts (or use
+`npm run test:electron`). The supervisor launches Electron for the actual test
+and remains outside Chromium so it does not lock the files it needs to remove.
+
+Failed runs retain their `run-*` directory. `process.json` records the exit code,
+signal or launch error and the final 64 KiB of console output, including failures
+that occur before the reporter starts. A later successful run leaves these files
+intact. The reporter saves additional diagnostics in a `report-*` subdirectory
+of the failed run. The console prints the retained paths.
+
 - `failure.json` on failure: the original error/stack/cause, failed section,
   timings, runtime errors or loading events, and capture results.
 - `<target>.png`: the failing page, or each available Electron window.
@@ -65,7 +77,8 @@ run timeouts use the same recording path.
 
 Reports come from isolated test profiles and fixture pages. Electron windows
 remain hidden, and source userscript checks continue to assemble only in memory.
-Specialized one-off smoke scripts do not use this reporter.
+The audio and text-table scripts use the same run cleanup and process log;
+they do not use this reporter. The navigation test also captures the failing page.
 
 ## Checking failure capture
 
@@ -85,6 +98,7 @@ try {
 
 This intentionally exits with a failure and saves diagnostics without changing
 application sources. Leave the variable unset for ordinary verification.
-The shared implementation is `tests/helpers/smokeReport.cjs`; its regression tests
+The shared reporting implementation is `tests/helpers/smokeReport.cjs`; its regression tests
 cover timings, original-error preservation, partial captures, capture timeouts,
-and repeated failure requests.
+and repeated failure requests. `tests/helpers/smokeRun.cjs` supervises process
+exit and cleanup; its tests verify success cleanup, failure retention and crashes.

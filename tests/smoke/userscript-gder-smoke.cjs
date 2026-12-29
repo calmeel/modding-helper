@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { withTimeout } = require('../helpers/wait.cjs');
 const { createSmokeReport, snapshotExpression } = require('../helpers/smokeReport.cjs');
+const { startSmokeRun } = require('../helpers/smokeRun.cjs');
 const { assembleUserscript } = require('../../userscripts/build.cjs');
 const root = path.resolve(__dirname, '../..');
 const args = process.argv.slice(2);
@@ -17,8 +18,8 @@ if (args.length > 1 || args[0]?.startsWith('--')) {
 const mode = distributed ? 'distributed' : 'source';
 const executable = args[0] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let script;
-const output = path.join(root, `electron/dist-verify/userscript-gder-${mode}`);
-fs.mkdirSync(output, { recursive: true });
+const output = startSmokeRun({ output: path.join(root, `electron/dist-verify/userscript-gder-${mode}`) });
+if (!output) return;
 const profile = fs.mkdtempSync(path.join(output, 'profile-'));
 console.log(`Testing userscript: ${distributed ? 'distributed file' : 'latest source assembled in memory'}`);
 const report = createSmokeReport({ output, name: 'userscript', metadata: { executable, profile, mode } });

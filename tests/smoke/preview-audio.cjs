@@ -1,11 +1,13 @@
-// Run with: node_modules/.bin/electron tests/smoke/preview-audio.cjs
+// Run with: node tests/smoke/preview-audio.cjs
 // Render through Chromium's real Web Audio graph without playing system audio.
 const { app, BrowserWindow } = require('electron');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const output = path.resolve(__dirname, '../../electron/dist-verify/audio');
-fs.mkdirSync(output, { recursive: true });
+const { startSmokeRun } = require('../helpers/smokeRun.cjs');
+const output = startSmokeRun({ output: path.resolve(__dirname, '../../electron/dist-verify/audio'),
+  executable: require('electron') });
+if (!output) return;
 app.setPath('userData', fs.mkdtempSync(path.join(output, 'profile-')));
 const code = fs.readFileSync(path.resolve(__dirname, '../../electron/inject/previewAudio.js'), 'utf8');
 

@@ -3,14 +3,14 @@
 // Run: node tests/smoke/text-table-widths.cjs [path-to-chrome-or-edge]
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { spawnSync } = require("node:child_process");
+const { startSmokeRun } = require("../helpers/smokeRun.cjs");
 
 const root = path.resolve(__dirname, "../..");
-const out = path.join(root, "electron/dist-verify/text-table-widths");
-fs.mkdirSync(out, { recursive: true });
+const out = startSmokeRun({ output: path.join(root, "electron/dist-verify/text-table-widths") });
+if (!out) return;
 const browser = process.argv[2] || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const source = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = ["app/i18n.js", "app/formatters/common.js", "checks/spread/difficulty.js",
@@ -284,7 +284,7 @@ for (const mode of ["web", "electron"]) {
         <script>${files.map(source).join("\n").replaceAll("</script>", "<\\/script>")}</script>
         <body><script>(${renderAndMeasure.toString()})();</script></body></html>`;
       fs.writeFileSync(file, html);
-      const profile = fs.mkdtempSync(path.join(os.tmpdir(), "modding-table-test-"));
+      const profile = fs.mkdtempSync(path.join(out, "profile-"));
       const args = ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
         `--user-data-dir=${profile}`, "--virtual-time-budget=2000", "--window-size=1500,3300", "--dump-dom"];
       if (mode === "electron" && lang === "ja" && size === 13) {

@@ -62,13 +62,14 @@ palettes, cancellation, and rendering geometry.
 
 `npm run test:electron` also exercises real stereo WAV decoding, channel
 selection, width-dependent reanalysis, and rapid changes in a hidden Electron
-window. Its spectrogram screenshot is saved under
-`electron/dist-verify/smoke/spectrogram.png`.
+window. Failed runs retain their screenshots under
+`electron/dist-verify/smoke/<selected-suite-names>/run-*/`, including
+`spectrogram.png` if the run reached that capture. Successful runs remove these files.
 
 The preview adds a separate spectrum row below the waveform. It is initially
 off, is independently toggled in Preview Settings, and shares the full-song
 tab's channel and palette. Its visibility is saved; Test mode hides both audio
-rows. The preview screenshot is `electron/dist-verify/smoke/preview-spectrogram.png`.
+rows. Its screenshot is `preview-spectrogram.png` in the failed run's directory.
 
 `node --test tests/electron/spectrogramAudio.test.cjs` exercises the bundled
 binary with synthetic MP3/Vorbis overshoot fixtures, verifies native rates and
@@ -163,4 +164,5 @@ is ready. Electron
 smoke tests cover initial OFF, independent toggles, shared channel/palette,
 Test mode, fixed display conditions and saved visibility after reload. An original
 synthetic harmonic/transient fixture is captured in
-`electron/dist-verify/smoke/preview-spectrogram-mel.png` for visual inspection.
+`preview-spectrogram-mel.png` in a failed run's directory for visual inspection,
+if the run reached that capture.

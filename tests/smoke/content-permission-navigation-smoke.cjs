@@ -1,13 +1,17 @@
-// Run with: node_modules/.bin/electron tests/smoke/content-permission-navigation-smoke.cjs
+// Run with: node tests/smoke/content-permission-navigation-smoke.cjs
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, BrowserWindow } = require("electron");
 const { waitFor } = require("../helpers/wait.cjs");
+const { startSmokeRun } = require("../helpers/smokeRun.cjs");
+const { createSmokeReport, snapshotExpression } = require("../helpers/smokeReport.cjs");
 const root = path.resolve(__dirname, "../..");
-const output = path.join(root, "electron/dist-verify/permission-navigation");
-fs.mkdirSync(output, { recursive: true });
+const output = startSmokeRun({ output: path.join(root, "electron/dist-verify/permission-navigation"),
+  executable: require("electron") });
+if (!output) return;
 app.setPath("userData", fs.mkdtempSync(path.join(output, "profile-")));
+const report = createSmokeReport({ output, name: "permission-navigation" });
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
@@ -20,6 +24,7 @@ app.whenReady().then(async () => {
   });
   const run = code => win.webContents.executeJavaScript(code);
   try {
+    report.checkpoint("navigation");
     for (const lang of ["ja", "en"]) {
       await win.loadFile(path.join(root, `docs/contentPermissionList${lang === "en" ? ".en" : ""}.html`));
       await waitFor(() => run('document.querySelectorAll(".permission-sidebar .permission-toc > li").length === 3'), "navigation setup");
@@ -51,10 +56,14 @@ app.whenReady().then(async () => {
       console.log(`${lang}: scroll tracking, anchors, desktop/sidebar and mobile layouts passed.`);
     }
     assert.deepEqual(errors, []);
-    console.log(`Screenshots: ${output}`);
+    report.finish();
     app.exit(0);
   } catch (error) {
     console.error(error);
+    await report.saveFailure(error, { details: { errors }, targets: [{
+      id: "page", snapshot: () => run(snapshotExpression),
+      screenshot: async () => (await win.webContents.capturePage()).toPNG(),
+    }] });
     app.exit(1);
   }
 });

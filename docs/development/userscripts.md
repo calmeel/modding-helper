@@ -109,10 +109,12 @@ with a missing or stale distributed file and is the default for direct invocatio
 of `tests/smoke/userscript-gder-smoke.cjs`.
 
 Screenshots and a separate browser profile are written under
-`electron/dist-verify/userscript-gder-source/`. The test uses the existing GDer
+`electron/dist-verify/userscript-gder-source/run-*/`. Successful runs remove their
+temporary profile and all generated files after the browser and test exit.
+Failed runs retain these files and console diagnostics. The test uses the existing GDer
 rule JS and library HTML; it does not regenerate Excel-derived outputs.
-Section timings and a unique `report-*` directory are also produced. On failure,
-the report saves available screenshots, DOM and state with bounded capture waits;
+Section timings are printed to the console. On failure, a unique `report-*` directory
+saves available screenshots, DOM and state with bounded capture waits;
 see [screen-test reports](screen-test-reports.md).
 
 To use Edge or a different Chrome installation:

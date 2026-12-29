@@ -12,7 +12,7 @@
     "test:userscript": "node --test tests/files/websiteImport.test.cjs \"tests/userscripts/*.test.cjs\" tests/checks/gderTagCheck.test.cjs tests/checks/gderTagLibrary.test.cjs tests/checks/gderTagRules.test.cjs",
     "test:userscript:browser": "node tests/smoke/userscript-gder-smoke.cjs --source",
     "test:artifacts": "node --test \"tests/artifacts/*.check.cjs\"",
-    "test:electron": "electron tests/smoke/electron-smoke.cjs",
+    "test:electron": "node tests/smoke/electron-smoke.cjs",
     "build:userscript": "node userscripts/build.cjs",
     "check:userscript": "node userscripts/build.cjs --check",
     "generate:gder-tags": "node checks/metadata/data/generate-gder-tag-rules.cjs",

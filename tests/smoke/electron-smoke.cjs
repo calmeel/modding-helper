@@ -1,10 +1,11 @@
-// Run with: node_modules/.bin/electron tests/smoke/electron-smoke.cjs
+// Run with: node tests/smoke/electron-smoke.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, clipboard, shell, dialog } = require('electron');
 const { withTimeout, waitFor } = require('../helpers/wait.cjs');
 const { createSmokeReport, snapshotExpression } = require('../helpers/smokeReport.cjs');
+const { startSmokeRun } = require('../helpers/smokeRun.cjs');
 const { suites, previewSuites, parseSmokeArgs } = require('./electron-suites.cjs');
 const { createPreviewFixture } = require('./electron-preview-fixture.cjs');
 let selection;
@@ -12,24 +13,26 @@ try {
   selection = parseSmokeArgs(process.argv.slice(2));
 } catch (error) {
   console.error(error.message);
-  app.exit(1);
+  if (app) app.exit(1);
+  else process.exitCode = 1;
   return;
 }
 const { list, selected } = selection;
 if (list) {
   console.log(suites.map(([name, description]) => `${name}: ${description}`).join('\n'));
-  app.exit(0);
+  if (app) app.exit(0);
   return;
 }
 const hasSuite = name => selected.includes(name);
 const hasPreviewPart = name => hasSuite('preview') || hasSuite(name);
 const executedPreviewSuites = previewSuites.map(([name]) => name).filter(hasPreviewPart);
 const needsPreviewAudio = executedPreviewSuites.some(name => name !== 'preview-canvas');
-console.log(`Electron smoke suites: ${selected.join(', ')}`);
 const sourceRoot = path.resolve(__dirname, '../..');
 const root = process.env.MODDING_HELPER_SMOKE_APP || sourceRoot;
-const output = path.join(sourceRoot, 'electron', 'dist-verify', 'smoke', selected.join('+'));
-fs.mkdirSync(output, { recursive: true });
+const output = startSmokeRun({ output: path.join(sourceRoot, 'electron', 'dist-verify', 'smoke', selected.join('+')),
+  executable: require('electron') });
+if (!output) return;
+console.log(`Electron smoke suites: ${selected.join(', ')}`);
 app.setPath('userData', fs.mkdtempSync(path.join(output, 'profile-')));
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const report = createSmokeReport({ output, name: 'electron', metadata: { suites: selected, previewSuites: executedPreviewSuites, root, profile: app.getPath('userData') } });

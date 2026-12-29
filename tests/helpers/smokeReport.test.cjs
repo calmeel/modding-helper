@@ -15,15 +15,14 @@ function fixture(t, options = {}) {
   return { report, messages, read };
 }
 
-test('section timings are displayed and persisted separately from the total', t => {
+test('successful timings are displayed without saving diagnostic files', t => {
   let clock = 100;
   const f = fixture(t, { now: () => clock });
   f.report.checkpoint('startup');
   clock += 25;
   f.report.checkpoint('settings');
   clock += 75;
-  f.report.finish();
-  const saved = f.read('report.json');
+  const saved = f.report.finish();
   assert.equal(saved.status, 'passed');
   assert.equal(saved.durationMs, 100);
   assert.deepEqual(saved.timings, [
@@ -31,6 +30,7 @@ test('section timings are displayed and persisted separately from the total', t 
     { section: 'settings', durationMs: 75, status: 'completed' },
   ]);
   assert.ok(f.messages.some(message => message.includes('[TIME] settings: 0.075s')));
+  assert.deepEqual(fs.readdirSync(f.report.directory), []);
 });
 
 test('failure is saved first and survives hung/crashed captures while other captures complete', async t => {

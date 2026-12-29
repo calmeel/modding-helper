@@ -65,12 +65,13 @@ by those assertions. With other preview parts, source checks prepare the require
 saved values through the real controls.
 
 Profiles, generated fixture data, and screenshots are under
-`electron/dist-verify/smoke/<selected-suite-names>/`. Each invocation creates a
-fresh profile. The test replaces clipboard, external-link/folder, file-dialog,
+`electron/dist-verify/smoke/<selected-suite-names>/run-*/`. Each invocation creates a
+fresh profile and removes its run directory after a successful exit. Failed runs
+retain their profile and diagnostics. The test replaces clipboard, external-link/folder, file-dialog,
 and game-watcher operations; it does not attach to a running osu! process or use
 the regular app's settings. The final JSON lists selected and skipped suites.
-Section timings are printed during execution. Success/failure reports are saved
-in a unique `report-*` subdirectory; failure reports include available window
+Section timings are printed during execution. Failure reports are saved
+in a unique `report-*` subdirectory and include available window
 screenshots, DOM and state. See [screen-test reports](screen-test-reports.md).
 
 ## Editing the tests
