@@ -254,6 +254,52 @@ app.whenReady().then(async () => {
   }
   }
   if (hasSuite('startup')) {
+  report.checkpoint('startup/update-progress');
+  const updateState = () => evaluate(main, `(() => {
+    const toast = document.getElementById('etb-update-toast');
+    const track = toast.querySelector('[role="progressbar"]');
+    return { visible: getComputedStyle(toast).display !== 'none' && toast.getBoundingClientRect().height > 0,
+      label: document.getElementById('etb-update-label').textContent,
+      percentage: document.getElementById('etb-update-pct').textContent,
+      now: track.getAttribute('aria-valuenow'),
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      animation: getComputedStyle(document.getElementById('etb-update-fill')).animationName,
+      width: document.getElementById('etb-update-fill').style.width };
+  })()`);
+  assert.equal((await updateState()).visible, false);
+  for (const [pct, phase, key, percentage] of [
+    [0, 'preparing', 'electronUpdatePreparingDownload', ''],
+    [0, 'downloading', 'electronUpdateDownloading', ' 0%'],
+    [42, 'downloading', 'electronUpdateDownloading', ' 42%'],
+    [99, 'downloading', 'electronUpdateDownloading', ' 99%'],
+    [100, 'finalizing', 'electronUpdateFinalizing', '']
+  ]) {
+    main.webContents.send('update-progress', pct, phase);
+    await until(async () => {
+      const state = await updateState();
+      return state.visible && state.percentage === percentage && state.width === pct + '%';
+    }, 'update progress ' + phase + ' ' + pct);
+    for (const language of ['en', 'ja']) {
+      const expected = await evaluate(main, `(() => {
+        document.getElementById(${JSON.stringify(language === 'ja' ? 'langJa' : 'langEn')}).click();
+        return i18n[${JSON.stringify(language)}][${JSON.stringify(key)}];
+      })()`);
+      const state = await updateState();
+      assert.equal(state.label, expected);
+      assert.equal(state.now, phase === 'downloading' ? String(pct) : null);
+      assert.equal(state.animation, phase === 'downloading' || state.reducedMotion ? 'none' : 'etb-update-progress');
+    }
+  }
+  // Completion and failure use the same hide event; the next attempt must show again.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    main.webContents.send('update-progress', -1);
+    await until(async () => !(await updateState()).visible, 'hide update progress');
+    main.webContents.send('update-progress', 0, 'preparing');
+    await until(async () => (await updateState()).visible, 'retry update progress');
+  }
+  main.webContents.send('update-progress', -1);
+  await until(async () => !(await updateState()).visible, 'clear update progress');
+  console.log('PASS update progress visibility, preparation, percentages, completion, retry and localization');
   report.checkpoint('startup/fonts');
   for (const language of ['ja', 'en', 'ja']) {
     const fonts = await evaluate(main, `(() => {

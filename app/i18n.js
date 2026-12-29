@@ -811,6 +811,8 @@ const i18n = {
     electronFileMetaWaiting: "Load a file to<br>display its metadata",
     electronOsuMetaWaiting: "Select a beatmap in osu!<br>to display info here",
     electronUpdateDownloading: "Downloading update",
+    electronUpdatePreparingDownload: "Preparing download…",
+    electronUpdateFinalizing: "Preparing update…",
   },
 
   ja: {
@@ -1623,6 +1625,8 @@ const i18n = {
     electronFileMetaWaiting: "ファイルを読み込むと<br>メタデータが表示されます",
     electronOsuMetaWaiting: "osu! で譜面を選択すると<br>ここに情報が表示されます",
     electronUpdateDownloading: "アップデートをダウンロード中",
+    electronUpdatePreparingDownload: "ダウンロードを準備しています…",
+    electronUpdateFinalizing: "アップデートを準備しています…",
   }
 };
 

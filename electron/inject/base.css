@@ -42,6 +42,17 @@
       .etb-update-text { font-size: 12px; color: #cfcfe0; margin-bottom: 6px; text-align: center; }
       .etb-update-track { height: 6px; background: #15151a; border-radius: 3px; overflow: hidden; }
       #etb-update-fill { height: 100%; width: 0%; background: #5b9bd5; transition: width 0.15s; }
+      #etb-update-toast.etb-update-indeterminate #etb-update-fill {
+        width: 35% !important; transition: none;
+        animation: etb-update-progress 1.3s ease-in-out infinite;
+      }
+      @keyframes etb-update-progress {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(290%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #etb-update-toast.etb-update-indeterminate #etb-update-fill { animation: none; }
+      }
 
       .app {
         height: 100vh !important;

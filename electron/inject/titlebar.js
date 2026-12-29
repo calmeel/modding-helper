@@ -47,15 +47,26 @@ function createElectronTitlebar({ iconUrl, version, text: electronText }) {
         var upToast = document.createElement('div');
         upToast.id = 'etb-update-toast';
         upToast.innerHTML =
-          '<div class="etb-update-text"><span data-i18n="electronUpdateDownloading">' +
+          '<div class="etb-update-text"><span id="etb-update-label" data-i18n="electronUpdateDownloading">' +
             electronText('electronUpdateDownloading') +
-          '</span> <span id="etb-update-pct">0</span>%</div>' +
-          '<div class="etb-update-track"><div id="etb-update-fill"></div></div>';
+          '</span><span id="etb-update-pct"> 0%</span></div>' +
+          '<div class="etb-update-track" role="progressbar" aria-labelledby="etb-update-label" aria-valuemin="0" aria-valuemax="100"><div id="etb-update-fill"></div></div>';
         document.body.appendChild(upToast);
-        window.electronAPI.onUpdateProgress(function(pct) {
-          if (pct < 0 || pct >= 100) { upToast.style.display = 'none'; return; }
-          upToast.style.display = '';
-          document.getElementById('etb-update-pct').textContent = pct;
+        var label = document.getElementById('etb-update-label');
+        var percentage = document.getElementById('etb-update-pct');
+        var track = upToast.querySelector('.etb-update-track');
+        window.electronAPI.onUpdateProgress(function(pct, phase) {
+          if (pct < 0) { upToast.style.display = 'none'; return; }
+          var indeterminate = phase === 'preparing' || phase === 'finalizing' || pct >= 100;
+          var key = phase === 'preparing' ? 'electronUpdatePreparingDownload' :
+            indeterminate ? 'electronUpdateFinalizing' : 'electronUpdateDownloading';
+          label.setAttribute('data-i18n', key);
+          label.textContent = electronText(key);
+          upToast.style.display = 'block';
+          upToast.classList.toggle('etb-update-indeterminate', indeterminate);
+          percentage.textContent = indeterminate ? '' : ' ' + pct + '%';
+          if (indeterminate) track.removeAttribute('aria-valuenow');
+          else track.setAttribute('aria-valuenow', pct);
           document.getElementById('etb-update-fill').style.width = pct + '%';
         });
       }

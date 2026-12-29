@@ -65,11 +65,12 @@ function setupAutoUpdate() {
   let dialogOpen = false;
   let updating = false;
 
-  const sendProgress = (pct) => {
+  const sendProgress = (pct, phase = 'downloading') => {
     const w = liveWin();
     if (!w) return;
-    w.setProgressBar(pct >= 0 && pct < 100 ? pct / 100 : -1);  // タスクバー進捗
-    try { w.webContents.send('update-progress', pct); } catch (_) {}  // アプリ内進捗バー
+    // 準備中も動作中と分かるよう、タスクバーを不定進捗表示にする。
+    w.setProgressBar(pct < 0 ? -1 : phase === 'downloading' ? pct / 100 : 2);
+    try { w.webContents.send('update-progress', pct, phase); } catch (_) {}
   };
 
   const onUpdateError = (err) => {
@@ -101,13 +102,17 @@ function setupAutoUpdate() {
       dialogOpen = false;
       if (res.response === 0) {
         updating = true;
-        sendProgress(0);  // ダウンロード開始を即時表示
+        sendProgress(0, 'preparing');  // ダウンロード開始前から即時表示
         autoUpdater.downloadUpdate().catch(onUpdateError);
       }
     }).catch(() => { dialogOpen = false; });
   });
 
-  autoUpdater.on('download-progress', (p) => { sendProgress(Math.round(p.percent)); });
+  autoUpdater.on('download-progress', (p) => {
+    if (!updating) return;
+    const pct = Math.max(0, Math.min(100, Math.floor(p.percent)));
+    sendProgress(pct, pct >= 100 ? 'finalizing' : 'downloading');
+  });
 
   autoUpdater.on('update-downloaded', (info) => {
     updating = false;
